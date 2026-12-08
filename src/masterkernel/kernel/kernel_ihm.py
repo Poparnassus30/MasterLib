@@ -220,17 +220,19 @@ class KernelIhm:
             tid = entry.get("tid", entry.get("ident"))
             parent_id = entry.get("parent_entry_id")
             element = Text()
-            element.append(f"[{entry.get('type', '—')}] ", style="magenta")
+            type_label = f"[{entry.get('type', '—')}] "
             prefix_budget = max(
                 0,
                 element_width
-                - cell_len(f"[{entry.get('type', '—')}] ")
+                - cell_len(type_label)
                 - cell_len(str(entry.get("nom", "—"))),
             )
             element.append(
                 raccourcir_prefixe_arbre(tree_prefix, prefix_budget),
                 style="dim cyan",
             )
+            # La branche commence au même bord pour tous les types d'entrée.
+            element.append(type_label, style="magenta")
             element.append(str(entry.get("nom", "—")), style="cyan")
             structural_relations = {parent_id, *children.get(entry_id, [])}
             relations = ", ".join(
