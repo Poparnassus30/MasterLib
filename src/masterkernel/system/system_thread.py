@@ -1,5 +1,6 @@
 # system/system_manager_thread.py
 
+import os
 import threading
 import traceback
 
@@ -28,6 +29,8 @@ class ManagerThread:
 
             entry = ThreadEntry(name)
             entry.source = owner_name
+            # Un thread partage le processus courant : son PID est celui du noyau hôte.
+            entry.pid = os.getpid()
             entry.meta.update({"owner": owner_name, "thread_name": name})
             if parent_entry_id:
                 entry.ajouter_relation(parent_entry_id)
@@ -39,11 +42,11 @@ class ManagerThread:
             self.entries[name] = entry
 
             def wrapper():
-                entry.ident = threading.get_native_id()
+                entry.tid = threading.get_native_id()
                 entry.is_daemon = threading.current_thread().daemon
                 entry.heartbeat()
                 self.system.logger.info(
-                    f"[🧵] Thread '{name}' actif (ID {entry.ident}, propriétaire {owner_name})."
+                    f"[🧵] Thread '{name}' actif (PID {entry.pid}, TID {entry.tid}, propriétaire {owner_name})."
                 )
                 try:
                     cible(*args, **kwargs)
@@ -61,8 +64,10 @@ class ManagerThread:
                 entry.set_state(EntryState.CRASHED, error=str(exc))
                 raise
             self.threads[name] = thread
-            entry.ident = thread.native_id
-            self.system.logger.info(f"[🧵] Thread '{name}' démarré (TID {entry.ident}).")
+            entry.tid = thread.native_id
+            self.system.logger.info(
+                f"[🧵] Thread '{name}' démarré (PID {entry.pid}, TID {entry.tid})."
+            )
             return thread
 
     def is_alive(self, name: str) -> bool:

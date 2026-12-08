@@ -27,11 +27,15 @@ class RestartPolicy(str, Enum):
 
 # 🌟 Classe de base ultra-flexible
 class RegistreEntry:
-    def __init__(self, nom: str, type_objet: str = "generic", meta: dict = None):
+    def __init__(self, nom: str, type_objet: str = "generic", meta: dict = None,
+                 pid: Optional[int] = None, tid: Optional[int] = None):
         self.uuid_noeud = None 
         self.id = str(uuid.uuid4())         # identifiant unique
         self.nom = nom                      # identifiant logique, nom du script ex: vpn.py
         self.type = type_objet              # module, thread, subprocess,, socket unix, socket ip, etc
+        # PID et TID sont des identifiants système distincts; None signifie non applicable.
+        self.pid: Optional[int] = pid
+        self.tid: Optional[int] = tid
         self.meta = meta or {}              # Dictionnaire d'info supplémentaire
         self.timestamp = datetime.now()     # derniere mise à jour
         self.relations = []                 # liste des id d'autre obljet, mise ne relation
@@ -82,6 +86,8 @@ class RegistreEntry:
             "id": self.id,
             "nom": self.nom,
             "type": self.type,
+            "pid": self.pid,
+            "tid": self.tid,
             "meta": self.meta,
             "timestamp": self.timestamp.isoformat(),
             "relations": self.relations,
@@ -210,11 +216,21 @@ class SubprocessEntry(RegistreEntry):
 class ThreadEntry(RegistreEntry):
     def __init__(self, name: str):
         super().__init__(name, type_objet="thread")
-        self.ident = None
+        # ident reste disponible comme alias historique de tid.
+        self.tid = None
         self.is_daemon = None
         #self.actif = False
         self.last_heartbeat = datetime.utcnow()
         self.timestamp = datetime.utcnow()
+
+    @property
+    def ident(self) -> Optional[int]:
+        """Alias historique du TID natif, conservé pour les anciens consommateurs."""
+        return self.tid
+
+    @ident.setter
+    def ident(self, value: Optional[int]) -> None:
+        self.tid = value
 
     # Compat : actif devient un alias de state
     @property
@@ -417,12 +433,10 @@ class ManagerRegistre:
             type_str = entry.type
             nom = entry.nom
 
-            # PID ou identifiant thread
-            pid = "—"
-            if hasattr(entry, "pid") and entry.pid is not None:
-                pid = str(entry.pid)
-            elif hasattr(entry, "ident") and entry.ident is not None:
-                pid = str(entry.ident)
+            # Les identifiants restent distincts : un identifiant Python n'est pas un PID.
+            pid = str(entry.pid) if getattr(entry, "pid", None) is not None else "—"
+            tid_value = getattr(entry, "tid", getattr(entry, "ident", None))
+            tid = str(tid_value) if tid_value is not None else "—"
 
             # État (via méthode .est_actif() si disponible)
             etat = "—"
@@ -444,7 +458,7 @@ class ManagerRegistre:
                     parent = parent_entry.nom
                     break
 
-            ligne = (type_str, nom, pid, etat, parent, rel_str, horodatage)
+            ligne = (type_str, nom, pid, tid, etat, parent, rel_str, horodatage)
 
 
             if grouped:

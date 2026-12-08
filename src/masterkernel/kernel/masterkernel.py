@@ -42,6 +42,8 @@ class Kernel:
             raise RuntimeError("Entrée 'kernel' absente du registre")
         self.kernel_entry = kernel_entries[0]
         self.kernel_entry.pid = os.getpid()
+        # Le noyau s'exécute ici sur le thread principal de ce processus.
+        self.kernel_entry.tid = threading.get_native_id()
         self.kernel_entry.set_desired(DesiredState.RUNNING)
 
         self.bus = KernelBus(system=self.system, registre=self.system.registre)

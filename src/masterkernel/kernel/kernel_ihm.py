@@ -75,9 +75,14 @@ class KernelIhm:
         table = Table(title="Registre local", expand=True)
         table.add_column("Type", style="magenta")
         table.add_column("Nom", style="cyan")
-        table.add_column("PID / TID", justify="right")
+        table.add_column("PID", justify="right")
+        table.add_column("TID", justify="right")
+        # Colonnes réservées aux métriques système ajoutées dans une étape suivante.
+        table.add_column("CPU", justify="right")
+        table.add_column("Mémoire", justify="right")
         table.add_column("État", style="green")
         table.add_column("Relances", justify="right")
+        table.add_column("Durée active", justify="right")
         table.add_column("Souhaité")
         table.add_column("Relations", style="dim")
         table.add_column("Erreur", style="red")
@@ -87,7 +92,8 @@ class KernelIhm:
             for entry_id, entry in entries.items()
         }
         for entry in entries.values():
-            pid = entry.get("pid", entry.get("ident", "—"))
+            pid = entry.get("pid")
+            tid = entry.get("tid", entry.get("ident"))
             relations = ", ".join(
                 entry_names.get(relation_id, relation_id)
                 for relation_id in entry.get("relations", [])
@@ -96,8 +102,12 @@ class KernelIhm:
                 str(entry.get("type", "—")),
                 str(entry.get("nom", "—")),
                 str(pid if pid is not None else "—"),
+                str(tid if tid is not None else "—"),
+                "—",  # CPU : réservé à la future collecte de métriques.
+                "—",  # Mémoire : réservée à la future collecte de métriques.
                 str(entry.get("state", "—")),
                 str(entry.get("restart_count", 0)),
+                "—",  # Durée active : affichage prévu, collecte à ajouter.
                 str(entry.get("desired_state", "—")),
                 relations,
                 str(entry.get("last_error") or "—"),
