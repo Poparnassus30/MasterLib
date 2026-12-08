@@ -17,11 +17,23 @@ class EntryState(str, Enum):
     STOPPING = "STOPPING"
     STOPPED = "STOPPED"
     CRASHED = "CRASHED"
+    ERROR = "ERROR"
 
 class RestartPolicy(str, Enum):
     NEVER = "NEVER"
     ON_FAILURE = "ON_FAILURE"
     ALWAYS = "ALWAYS"
+
+
+ERROR_REGISTRY = {
+    "E-THR-001": "Exception non interceptée dans un thread géré.",
+    "E-THR-002": "Échec du démarrage d'un thread géré.",
+    "E-KERNEL-001": "La boucle principale du noyau s'est terminée anormalement.",
+    "E-PROC-001": "Échec du lancement d'un sous-processus.",
+    "E-PROC-002": "Échec de l'arrêt d'un sous-processus.",
+    "E-PROC-003": "Sous-processus terminé avec un code de retour non nul.",
+    "E-SUP-001": "Nombre limite de redémarrages atteint; intervention requise.",
+}
 
 
 
@@ -36,6 +48,10 @@ class RegistreEntry:
         # PID et TID sont des identifiants système distincts; None signifie non applicable.
         self.pid: Optional[int] = pid
         self.tid: Optional[int] = tid
+        # parent_entry_id désigne l'entrée qui a créé ou héberge directement cette entrée.
+        self.parent_entry_id: Optional[str] = None
+        # PPID est le parent au niveau du système d'exploitation (processus uniquement).
+        self.ppid: Optional[int] = None
         self.meta = meta or {}              # Dictionnaire d'info supplémentaire
         self.timestamp = datetime.now()     # derniere mise à jour
         self.relations = []                 # liste des id d'autre obljet, mise ne relation
@@ -46,9 +62,12 @@ class RegistreEntry:
         self.restart_policy: str = RestartPolicy.ON_FAILURE.value
         self.restart_count: int = 0
         self.last_error: Optional[str] = None
+        self.last_error_code: Optional[str] = None
 
         self.created_at: datetime = datetime.utcnow()
         self.updated_at: datetime = datetime.utcnow()
+        self.started_at: Optional[datetime] = None
+        self.finished_at: Optional[datetime] = None
 
 
     def maj_timestamp(self):
@@ -73,11 +92,34 @@ class RegistreEntry:
         # accepte "RUNNING"/"STOPPED" ou DesiredState.RUNNING
         self.desired_state = desired.value if isinstance(desired, Enum) else desired
         self.touch()
-    def set_state(self, state, error: Optional[str] = None):
-        # accepte "RUNNING"/... ou EntryState.RUNNING
-        self.state = state.value if isinstance(state, Enum) else state
-        if error:
+    def set_state(
+        self,
+        state,
+        error: Optional[str] = None,
+        error_code: Optional[str] = None,
+    ):
+        """Met à jour l'état et horodate les transitions de cycle de vie."""
+        new_state = state.value if isinstance(state, Enum) else state
+        previous_state = self.state
+        now = datetime.utcnow()
+        self.state = new_state
+        if new_state == EntryState.RUNNING.value and previous_state != new_state:
+            self.started_at = now
+            self.finished_at = None
+        elif (
+            new_state in {
+                EntryState.STOPPED.value,
+                EntryState.CRASHED.value,
+                EntryState.ERROR.value,
+            }
+            and previous_state != new_state
+            and self.started_at is not None
+        ):
+            self.finished_at = now
+        if error is not None:
             self.last_error = error
+        if error_code is not None:
+            self.last_error_code = error_code
         self.touch()
         
     def to_dict(self) -> dict:
@@ -88,6 +130,8 @@ class RegistreEntry:
             "type": self.type,
             "pid": self.pid,
             "tid": self.tid,
+            "parent_entry_id": self.parent_entry_id,
+            "ppid": self.ppid,
             "meta": self.meta,
             "timestamp": self.timestamp.isoformat(),
             "relations": self.relations,
@@ -97,8 +141,11 @@ class RegistreEntry:
             "restart_policy": self.restart_policy,
             "restart_count": self.restart_count,
             "last_error": self.last_error,
+            "last_error_code": self.last_error_code,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
+            "started_at": self.started_at.isoformat() if self.started_at else None,
+            "finished_at": self.finished_at.isoformat() if self.finished_at else None,
 
         }
 #Spécialisation pour Job distribué au noyau
@@ -318,9 +365,15 @@ class ManagerRegistre:
 
     #############################################################
     # Commande principale du registre
-    def creer_subprocess(self, nom: str, chemin_exec: str, terminal: bool) -> SubprocessEntry:
-        """Crée et ajoute une entrée SubprocessEntry dans le registre."""
+    def creer_subprocess(
+        self, nom: str, chemin_exec: str, terminal: bool,
+        parent_entry_id: str | None = None,
+    ) -> SubprocessEntry:
+        """Crée et ajoute un sous-processus relié à son créateur dans le registre."""
         entry = SubprocessEntry(nom)
+        entry.parent_entry_id = parent_entry_id
+        if parent_entry_id:
+            entry.ajouter_relation(parent_entry_id)
         entry.path_exec = chemin_exec
         entry.terminal = terminal
         entry.demarrage = True
@@ -482,6 +535,7 @@ class ManagerRegistre:
         """Enregistre avant démarrage un composant non-thread (service, serveur, transport…)."""
         entry = RegistreEntry(nom, type_objet=type_objet, meta=meta or {})
         entry.source = source
+        entry.parent_entry_id = parent_id
         entry.set_desired(DesiredState.RUNNING)
         entry.set_state(EntryState.STARTING)
         if parent_id:

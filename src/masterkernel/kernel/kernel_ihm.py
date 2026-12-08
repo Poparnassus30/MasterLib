@@ -5,12 +5,15 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
 from pathlib import Path
 
+from rich.cells import cell_len
 from rich.console import Console, Group
 from rich.live import Live
 from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 from masterservice.transport.ipc.transport_ipc import TransportIpc
 
@@ -72,45 +75,193 @@ class KernelIhm:
             border_style="cyan",
         )
 
-        table = Table(title="Registre local", expand=True)
-        table.add_column("Type", style="magenta")
-        table.add_column("Nom", style="cyan")
-        table.add_column("PID", justify="right")
-        table.add_column("TID", justify="right")
-        # Colonnes réservées aux métriques système ajoutées dans une étape suivante.
-        table.add_column("CPU", justify="right")
-        table.add_column("Mémoire", justify="right")
-        table.add_column("État", style="green")
-        table.add_column("Relances", justify="right")
-        table.add_column("Durée active", justify="right")
-        table.add_column("Souhaité")
-        table.add_column("Relations", style="dim")
-        table.add_column("Erreur", style="red")
-
         entry_names = {
             entry_id: f"{entry.get('type', '—')}/{entry.get('nom', '—')}"
             for entry_id, entry in entries.items()
         }
-        for entry in entries.values():
+        children = {}
+        roots = []
+        for entry_id, entry in entries.items():
+            parent_id = entry.get("parent_entry_id")
+            if parent_id in entries and parent_id != entry_id:
+                children.setdefault(parent_id, []).append(entry_id)
+            else:
+                roots.append(entry_id)
+
+        ordered_entries = []
+        visited = set()
+
+        def visit(
+            entry_id: str,
+            depth: int,
+            indent: str = "",
+            branch: str = "",
+            is_last: bool = True,
+        ) -> None:
+            if entry_id in visited:
+                return
+            visited.add(entry_id)
+            ordered_entries.append(
+                (entry_id, entries[entry_id], depth, indent + branch)
+            )
+            child_ids = children.get(entry_id, [])
+            child_indent = (
+                indent + ("    " if is_last else "│   ")
+                if branch else ""
+            )
+            for index, child_id in enumerate(child_ids):
+                child_branch = "└── " if index == len(child_ids) - 1 else "├── "
+                visit(
+                    child_id,
+                    depth + 1,
+                    child_indent,
+                    child_branch,
+                    index == len(child_ids) - 1,
+                )
+
+        for root_id in roots:
+            visit(root_id, 0)
+        # Garde visibles les entrées orphelines ou les relations cycliques mal formées.
+        for entry_id in entries:
+            visit(entry_id, 0)
+
+        # La largeur cible suit le chemin le plus long et la taille courante du terminal.
+        longest_element = max(
+            (
+                cell_len(f"[{entry.get('type', '—')}] ")
+                + cell_len(tree_prefix)
+                + cell_len(str(entry.get("nom", "—")))
+                for _entry_id, entry, _depth, tree_prefix in ordered_entries
+            ),
+            default=cell_len("Élément"),
+        )
+        fixed_columns_width = 73  # PID, TID, PPID, CPU, mémoire, durée et souhaité
+        flexible_headers_width = cell_len("État / diagnostic") + cell_len("Relations")
+        table_frame_width = 2 * 10 + 11  # padding des cellules et bordures Rich
+        element_width_limit = max(
+            cell_len("Élément"),
+            self.console.size.width
+            - fixed_columns_width
+            - flexible_headers_width
+            - table_frame_width,
+        )
+        element_width = min(longest_element, element_width_limit)
+
+        def raccourcir_prefixe_arbre(prefix: str, largeur: int) -> str:
+            """Compresse les niveaux anciens en gardant la branche la plus proche."""
+            if cell_len(prefix) <= largeur:
+                return prefix
+            branche = next(
+                (suffixe for suffixe in ("├── ", "└── ") if prefix.endswith(suffixe)),
+                "",
+            )
+            if not branche:
+                return "…" if largeur else ""
+            if largeur < cell_len(branche):
+                return "…" * largeur
+            ancetres = prefix[:-len(branche)]
+            budget_ancetres = largeur - cell_len(branche)
+            if cell_len(ancetres) <= budget_ancetres:
+                return prefix
+            if budget_ancetres == 0:
+                return branche
+            groupes_a_garder = max(0, (budget_ancetres - 1) // 4)
+            suffixe_ancetres = ancetres[-groupes_a_garder * 4:] if groupes_a_garder else ""
+            return "…" + suffixe_ancetres + branche
+
+        def formater_duree(entry: dict) -> str:
+            """Affiche la durée depuis le dernier passage à RUNNING."""
+            started_at = entry.get("started_at")
+            if not started_at:
+                return "—"
+            try:
+                debut = datetime.fromisoformat(started_at)
+                fin_brute = entry.get("finished_at")
+                fin = datetime.fromisoformat(fin_brute) if fin_brute else None
+                if debut.tzinfo is None:
+                    fin = fin.replace(tzinfo=None) if fin and fin.tzinfo else fin
+                    maintenant = datetime.utcnow()
+                else:
+                    fin = fin.astimezone(debut.tzinfo) if fin else None
+                    maintenant = datetime.now(debut.tzinfo)
+                secondes = max(0, int(((fin or maintenant) - debut).total_seconds()))
+            except (TypeError, ValueError, OverflowError):
+                return "—"
+            jours, reste = divmod(secondes, 86400)
+            heures, reste = divmod(reste, 3600)
+            minutes, secondes = divmod(reste, 60)
+            horloge = f"{heures:02}:{minutes:02}:{secondes:02}"
+            return f"{jours}j {horloge}" if jours else horloge
+
+        # L'arbre porte la hiérarchie : pas de quadrillage entre ses lignes.
+        # Le tableau est reconstruit à chaque snapshot, donc sa largeur suit aussi
+        # les redimensionnements du terminal.
+        table = Table(title="Registre local", expand=True)
+        table.add_column(
+            "Élément", width=element_width, no_wrap=True, overflow="ellipsis"
+        )
+        table.add_column("PID", justify="right", width=10, no_wrap=True)
+        table.add_column("TID", justify="right", width=10, no_wrap=True)
+        table.add_column("PPID", justify="right", width=10, no_wrap=True)
+        # Colonnes réservées aux métriques système ajoutées dans une étape suivante.
+        table.add_column("CPU", justify="right", width=8, no_wrap=True)
+        table.add_column("Mémoire", justify="right", width=10, no_wrap=True)
+        table.add_column(
+            "État / diagnostic", ratio=2, no_wrap=True, overflow="ellipsis"
+        )
+        table.add_column("Durée active", justify="right", width=13, no_wrap=True)
+        table.add_column("Souhaité", width=12, no_wrap=True)
+        table.add_column(
+            "Relations", style="dim", ratio=2, no_wrap=True, overflow="ellipsis"
+        )
+
+        for entry_id, entry, depth, tree_prefix in ordered_entries:
             pid = entry.get("pid")
             tid = entry.get("tid", entry.get("ident"))
+            parent_id = entry.get("parent_entry_id")
+            element = Text()
+            element.append(f"[{entry.get('type', '—')}] ", style="magenta")
+            prefix_budget = max(
+                0,
+                element_width
+                - cell_len(f"[{entry.get('type', '—')}] ")
+                - cell_len(str(entry.get("nom", "—"))),
+            )
+            element.append(
+                raccourcir_prefixe_arbre(tree_prefix, prefix_budget),
+                style="dim cyan",
+            )
+            element.append(str(entry.get("nom", "—")), style="cyan")
+            structural_relations = {parent_id, *children.get(entry_id, [])}
             relations = ", ".join(
                 entry_names.get(relation_id, relation_id)
                 for relation_id in entry.get("relations", [])
+                if relation_id not in structural_relations
             ) or "—"
+            state_value = str(entry.get("state", "—"))
+            state_style = {
+                "RUNNING": "green",
+                "STARTING": "yellow",
+                "STOPPING": "yellow",
+                "STOPPED": "dim",
+                "CRASHED": "bold red",
+                "ERROR": "bold red",
+            }.get(state_value, "white")
+            state_text = Text(state_value, style=state_style)
+            error_code = entry.get("last_error_code")
+            if error_code and state_value in {"CRASHED", "ERROR"}:
+                state_text.append(f" · {error_code}", style="bold red")
             table.add_row(
-                str(entry.get("type", "—")),
-                str(entry.get("nom", "—")),
+                element,
                 str(pid if pid is not None else "—"),
                 str(tid if tid is not None else "—"),
+                str(entry.get("ppid") if entry.get("ppid") is not None else "—"),
                 "—",  # CPU : réservé à la future collecte de métriques.
                 "—",  # Mémoire : réservée à la future collecte de métriques.
-                str(entry.get("state", "—")),
-                str(entry.get("restart_count", 0)),
-                "—",  # Durée active : affichage prévu, collecte à ajouter.
+                state_text,
+                formater_duree(entry),
                 str(entry.get("desired_state", "—")),
                 relations,
-                str(entry.get("last_error") or "—"),
             )
 
         return Group(header, table)

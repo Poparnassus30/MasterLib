@@ -4,7 +4,11 @@ import os
 import threading
 import traceback
 
-from masterkernel.system.system_registre import DesiredState, EntryState, ThreadEntry
+from masterkernel.system.system_registre import (
+    DesiredState,
+    EntryState,
+    ThreadEntry,
+)
 
 
 class ManagerThread:
@@ -18,57 +22,164 @@ class ManagerThread:
         self._launch_counts = {}
         self._lock = threading.RLock()
 
+    def get_current_entry(self):
+        """Retourne l'entrée du thread géré qui appelle actuellement le gestionnaire."""
+        current = threading.current_thread()
+        with self._lock:
+            for name, thread in self.threads.items():
+                if thread is current:
+                    return self.entries.get(name)
+        return None
+
+    def _root_entry_id(self) -> str | None:
+        """Retourne le processus noyau comme parent par défaut, s'il est enregistré."""
+        entries = self.registre.get_by_type("kernel")
+        return entries[0].id if entries else None
+
     def run(self, name: str, cible, *args, owner_name: str = "system",
             parent_entry_id: str | None = None, daemon: bool = True, **kwargs):
         """Enregistre puis démarre un thread et retourne son handle."""
         with self._lock:
-            current = self.threads.get(name)
+            creator_entry = self.get_current_entry()
+            resolved_parent_id = (
+                creator_entry.id if creator_entry is not None
+                else parent_entry_id or self._root_entry_id()
+            )
+            managed_name = name
+            current = self.threads.get(managed_name)
             if current is not None and current.is_alive():
-                self.system.logger.warning(f"[⚠️] Thread '{name}' déjà actif.")
-                return current
+                current_entry = self.entries.get(managed_name)
+                if current_entry and current_entry.parent_entry_id == resolved_parent_id:
+                    self.system.logger.warning(f"[⚠️] Thread '{managed_name}' déjà actif.")
+                    return current
+                parent = self.registre.get_by_id(resolved_parent_id) if resolved_parent_id else None
+                scope = parent.nom if parent else owner_name
+                base_name = f"{scope}/{name}"
+                managed_name = base_name
+                suffix = 2
+                while managed_name in self.threads and self.threads[managed_name].is_alive():
+                    candidate = self.entries.get(managed_name)
+                    if candidate and candidate.parent_entry_id == resolved_parent_id:
+                        self.system.logger.warning(f"[⚠️] Thread '{managed_name}' déjà actif.")
+                        return self.threads[managed_name]
+                    managed_name = f"{base_name}#{suffix}"
+                    suffix += 1
 
-            entry = ThreadEntry(name)
+            entry = ThreadEntry(managed_name)
             entry.source = owner_name
-            # Un thread partage le processus courant : son PID est celui du noyau hôte.
+            # Le PID est celui du processus hôte; le TID est celui du nouveau thread.
             entry.pid = os.getpid()
-            entry.meta.update({"owner": owner_name, "thread_name": name})
-            if parent_entry_id:
+            entry.parent_entry_id = resolved_parent_id
+            entry.meta.update({"owner": owner_name, "thread_name": managed_name, "requested_name": name})
+            if resolved_parent_id:
+                entry.ajouter_relation(resolved_parent_id)
+            # Conserve aussi le lien au composant demandé par l'appelant, s'il diffère.
+            if parent_entry_id and parent_entry_id != resolved_parent_id:
                 entry.ajouter_relation(parent_entry_id)
-            entry.restart_count = self._launch_counts.get(name, 0)
-            self._launch_counts[name] = entry.restart_count + 1
+            entry.restart_count = self._launch_counts.get(managed_name, 0)
+            self._launch_counts[managed_name] = entry.restart_count + 1
             entry.set_desired(DesiredState.RUNNING)
             entry.set_state(EntryState.STARTING)
             self.registre.ajouter(entry)
-            self.entries[name] = entry
+            self.entries[managed_name] = entry
 
             def wrapper():
                 entry.tid = threading.get_native_id()
                 entry.is_daemon = threading.current_thread().daemon
+                entry.set_state(EntryState.RUNNING)
                 entry.heartbeat()
                 self.system.logger.info(
-                    f"[🧵] Thread '{name}' actif (PID {entry.pid}, TID {entry.tid}, propriétaire {owner_name})."
+                    f"[🧵] Thread '{managed_name}' actif (PID {entry.pid}, TID {entry.tid}, propriétaire {owner_name})."
                 )
                 try:
                     cible(*args, **kwargs)
                 except Exception as exc:
-                    entry.set_state(EntryState.CRASHED, error=str(exc))
-                    self.system.logger.error(f"[💥] Thread '{name}' a échoué : {exc}")
+                    error_code = "E-THR-001"
+                    entry.set_state(
+                        EntryState.CRASHED,
+                        error=str(exc),
+                        error_code=error_code,
+                    )
+                    self.system.logger.error(
+                        "[%s] Thread '%s' a échoué : %s",
+                        error_code,
+                        managed_name,
+                        exc,
+                    )
                     self.system.logger.error(traceback.format_exc())
                 else:
                     entry.set_state(EntryState.STOPPED)
 
-            thread = threading.Thread(target=wrapper, name=name, daemon=daemon)
+            thread = threading.Thread(target=wrapper, name=managed_name, daemon=daemon)
+            # Publie le handle avant start() : le thread enfant peut créer ses propres enfants dès son entrée.
+            self.threads[managed_name] = thread
             try:
                 thread.start()
             except Exception as exc:
-                entry.set_state(EntryState.CRASHED, error=str(exc))
+                self.threads.pop(managed_name, None)
+                entry.set_state(
+                    EntryState.CRASHED,
+                    error=str(exc),
+                    error_code="E-THR-002",
+                )
+                self.system.logger.exception(
+                    "[E-THR-002] Échec du démarrage du thread '%s'",
+                    managed_name,
+                )
                 raise
-            self.threads[name] = thread
             entry.tid = thread.native_id
             self.system.logger.info(
-                f"[🧵] Thread '{name}' démarré (PID {entry.pid}, TID {entry.tid})."
+                f"[🧵] Thread '{managed_name}' démarré (PID {entry.pid}, TID {entry.tid})."
             )
             return thread
+
+    def adopt_current(
+        self, name: str, *, owner_name: str = "kernel",
+        parent_entry_id: str | None = None,
+    ) -> ThreadEntry:
+        """Enregistre le thread principal déjà créé par Python sans le redémarrer."""
+        current = threading.current_thread()
+        with self._lock:
+            existing = self.threads.get(name)
+            if existing is current:
+                return self.entries[name]
+            if existing is not None and existing.is_alive():
+                raise RuntimeError(f"Un thread actif porte déjà le nom '{name}'.")
+
+            entry = ThreadEntry(name)
+            entry.source = owner_name
+            entry.pid = os.getpid()
+            entry.tid = threading.get_native_id()
+            entry.is_daemon = current.daemon
+            entry.parent_entry_id = parent_entry_id or self._root_entry_id()
+            entry.meta.update({
+                "owner": owner_name,
+                "thread_name": name,
+                "adopted": True,
+            })
+            if entry.parent_entry_id:
+                entry.ajouter_relation(entry.parent_entry_id)
+            entry.set_desired(DesiredState.RUNNING)
+            entry.set_state(EntryState.RUNNING)
+            self.registre.ajouter(entry)
+            self.threads[name] = current
+            self.entries[name] = entry
+            return entry
+
+    def finish_current(
+        self,
+        name: str,
+        error: str | None = None,
+        error_code: str | None = None,
+    ) -> None:
+        """Enregistre la fin du thread courant adopté par le gestionnaire."""
+        entry = self.entries.get(name)
+        if entry and self.threads.get(name) is threading.current_thread():
+            entry.set_state(
+                EntryState.CRASHED if error else EntryState.STOPPED,
+                error=error,
+                error_code=error_code,
+            )
 
     def is_alive(self, name: str) -> bool:
         thread = self.threads.get(name)

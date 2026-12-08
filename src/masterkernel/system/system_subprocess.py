@@ -17,7 +17,10 @@ class ManagerSubprocess:
         self.process_registry = {}  # Clé : nom du module, Valeur : Popen
         self.entry_registry = {}
 
-    def run(self, name: str, chemin_module: str = "modules", terminal_visible: bool = False):
+    def run(
+        self, name: str, chemin_module: str = "modules",
+        terminal_visible: bool = False, *, parent_entry_id: str | None = None,
+    ):
         """
         Démarre un subprocess identifié par `name` (ex: vpn), dans le dossier modules/
         - chemin_module est résolu via system.chemin_absolu() sauf si None
@@ -47,12 +50,28 @@ class ManagerSubprocess:
                 self.system.logger.error(f"[❌] Fichier introuvable : {chemin_script}")
                 return
             
-            # Creation d'une entrée dans le registre global
+            # Relie le sous-processus au thread créateur ou, à défaut, au noyau.
+            thread_manager = getattr(self.system, "thread_manager", None)
+            creator_entry = (
+                thread_manager.get_current_entry() if thread_manager else None
+            )
+            resolved_parent_id = (
+                creator_entry.id if creator_entry is not None
+                else parent_entry_id
+            )
+            if not resolved_parent_id:
+                kernel_entries = self.system.registre.get_by_type("kernel")
+                resolved_parent_id = kernel_entries[0].id if kernel_entries else None
+
+            # Création de l'entrée avant le lancement pour ne pas perdre l'origine.
             entry = self.system.registre.creer_subprocess(
                 nom=name,
                 chemin_exec=chemin_script,
                 terminal=terminal_visible,
+                parent_entry_id=resolved_parent_id,
             )
+            if parent_entry_id and parent_entry_id != resolved_parent_id:
+                entry.ajouter_relation(parent_entry_id)
             self.entry_registry[name] = entry
             
             # lancement du subprocess
@@ -73,6 +92,7 @@ class ManagerSubprocess:
             entry.set_desired("RUNNING")
             entry.set_state("RUNNING")
             entry.meta["manager_pid"] = proc.pid
+            entry.ppid = self._get_parent_pid(entry.pid)
             self.process_registry[name] = proc
             self.entry_registry[name] = entry
 
@@ -85,6 +105,7 @@ class ManagerSubprocess:
             if true_pid:
                 entry.pid = int(true_pid)
                 entry.meta["pid_module"] = int(true_pid)
+                entry.ppid = self._get_parent_pid(entry.pid)
                 self.system.logger.info(f"[🔎] PID réel reçu via socket : {true_pid}")
             else:
                 self.system.logger.warning(f"[❌] Impossible d’obtenir le PID réel de '{name}' via socket.")
@@ -103,9 +124,13 @@ class ManagerSubprocess:
 
         except Exception as e:
             if entry is not None:
-                entry.set_state("CRASHED", error=str(e))
+                entry.set_state(
+                    "CRASHED", error=str(e), error_code="E-PROC-001"
+                )
                 entry.en_cours = False
-            self.system.logger.error(f"[❌] Erreur au lancement de '{name}' : {e}")
+            self.system.logger.error(
+                "[E-PROC-001] Erreur au lancement de '%s' : %s", name, e
+            )
             self.system.logger.error(f"[📋] Trace complète :\n{traceback.format_exc()}")
 
     def stop(self, name: str):
@@ -136,8 +161,12 @@ class ManagerSubprocess:
                 entry.set_state("STOPPED")
         except Exception as exc:
             if entry:
-                entry.set_state("CRASHED", error=str(exc))
-            self.system.logger.exception("Erreur pendant l'arrêt de '%s'", name)
+                entry.set_state(
+                    "CRASHED", error=str(exc), error_code="E-PROC-002"
+                )
+            self.system.logger.exception(
+                "[E-PROC-002] Erreur pendant l'arrêt de '%s'", name
+            )
         finally:
             self.process_registry.pop(name, None)
 
@@ -170,7 +199,14 @@ class ManagerSubprocess:
                 entry.set_state(
                     "STOPPED" if stopped_as_requested or normal_exit else "CRASHED",
                     error=None if stopped_as_requested or normal_exit else f"code retour {proc.returncode}",
+                    error_code=None if stopped_as_requested or normal_exit else "E-PROC-003",
                 )
+                if not stopped_as_requested and not normal_exit:
+                    self.system.logger.error(
+                        "[E-PROC-003] Processus '%s' terminé avec le code %s",
+                        name,
+                        proc.returncode,
+                    )
             self.system.logger.warning(f"[⚠️] Processus '{name}' enregistré mais terminé.")
 
         # 💡 Vérification alternative via psutil
@@ -182,6 +218,7 @@ class ManagerSubprocess:
                         self.system.logger.debug(f"[🔍] Processus Python '{name}' toujours actif via psutil (PID {p.pid})")
                         if entry:
                             entry.pid = p.pid
+                            entry.ppid = p.ppid()
                             entry.en_cours = True
                             entry.set_state("RUNNING")
                         return True
@@ -189,6 +226,16 @@ class ManagerSubprocess:
                 continue
 
         return False
+
+    @staticmethod
+    def _get_parent_pid(pid: int | None) -> int | None:
+        """Lit le PPID réel du processus suivi, sans faire échouer son lancement."""
+        if pid is None:
+            return None
+        try:
+            return psutil.Process(int(pid)).ppid()
+        except (psutil.Error, TypeError, ValueError):
+            return None
 
     def refresh_status(self) -> None:
         """Rafraîchit les états des processus avant la production d'un snapshot."""

@@ -42,9 +42,13 @@ class Kernel:
             raise RuntimeError("Entrée 'kernel' absente du registre")
         self.kernel_entry = kernel_entries[0]
         self.kernel_entry.pid = os.getpid()
-        # Le noyau s'exécute ici sur le thread principal de ce processus.
-        self.kernel_entry.tid = threading.get_native_id()
+        self.kernel_entry.tid = None  # Le PID appartient au processus; le thread principal aura sa propre ligne.
         self.kernel_entry.set_desired(DesiredState.RUNNING)
+
+        self.main_thread_entry = self.system.thread_manager.adopt_current(
+            "kernel.main", owner_name="kernel",
+            parent_entry_id=self.kernel_entry.id,
+        )
 
         self.bus = KernelBus(system=self.system, registre=self.system.registre)
         self.bus.register_handler("kernel.ping", lambda _message: {"pong": True})
@@ -154,6 +158,15 @@ class Kernel:
             self.stop(reason="keyboard_interrupt")
         finally:
             self.running = False
+            if not self._shutdown_event.is_set():
+                self.logger.error(
+                    "[E-KERNEL-001] La boucle principale du noyau s'est terminée sans arrêt demandé."
+                )
+            self.system.thread_manager.finish_current(
+                "kernel.main",
+                error=None if self._shutdown_event.is_set() else "boucle principale terminée sans arrêt demandé",
+                error_code=None if self._shutdown_event.is_set() else "E-KERNEL-001",
+            )
         return 0
 
     def stop(self, reason: str = "requested") -> None:
