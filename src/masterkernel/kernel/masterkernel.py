@@ -111,7 +111,6 @@ class Kernel:
             self.system,
             kernel_status_provider=lambda: self._handle_status({}),
             transport_provider=self._handle_transport_status,
-            runtime_refresh=self.system.process_manager.refresh_status,
         )
         self.ihm_service.register(self.bus)
 
@@ -150,7 +149,7 @@ class Kernel:
         }
 
     def _handle_registry_snapshot(self, _message: dict) -> dict:
-        self.system.process_manager.refresh_status()
+        """Retourne l'état supervisé courant sans lancer de contrôle runtime."""
         return {"entries": self.system.registre.to_dict()}
 
     def _handle_transport_status(self) -> dict:
@@ -264,19 +263,9 @@ class Kernel:
                 self._app_restart_times.clear()
             return
 
-        # Le gestionnaire met à jour le registre et rapporte les sorties en échec.
-        self.system.process_manager.is_alive(self._app_core_process_key)
+        # ManagerSubprocess observe la sortie et enregistre l'incident lors du
+        # rafraîchissement runtime. Le Kernel applique uniquement la relance.
         entry = self.system.process_manager.entry_registry.get(self._app_core_process_key)
-        if return_code == 0 and entry is not None and entry.desired_state == DesiredState.RUNNING.value:
-            self.system.errors.report(
-                RuntimeError("Le processus métier s'est terminé sans arrêt demandé."),
-                code=ErrorCodes.KERNEL_PROCESS_UNEXPECTED_EXIT,
-                component="masterkernel.app_core",
-                operation="monitor_exit",
-                entry=entry,
-                state=EntryState.CRASHED.value,
-                context={"app_name": self.app_core_name, "return_code": return_code},
-            )
 
         self._app_core_process = None
         self._app_core_entry = entry
@@ -303,6 +292,8 @@ class Kernel:
 
         try:
             while not self._shutdown_event.wait(0.25):
+                # Le Kernel rafraîchit l'état runtime; les interfaces ne font que lire.
+                self.system.process_manager.refresh_status()
                 self._supervise_app_core()
         except KeyboardInterrupt:
             self.stop(reason="keyboard_interrupt")

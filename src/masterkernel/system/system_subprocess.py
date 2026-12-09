@@ -6,6 +6,7 @@ import signal
 import psutil
 import socket
 import time
+import threading
 from pathlib import Path
 
 from masterkernel.system.system_registre import SubprocessEntry
@@ -17,6 +18,10 @@ class ManagerSubprocess:
         self.system = system_ref
         self.process_registry = {}  # Clé : nom du module, Valeur : Popen
         self.entry_registry = {}
+        # Sérialise les observations concurrentes du Kernel et des appels runtime.
+        self._state_lock = threading.RLock()
+        # Une seule transition de fin par instance Popen, quel que soit l'observateur.
+        self._reported_exit_processes: dict[str, subprocess.Popen] = {}
 
     def run_script(
         self,
@@ -107,8 +112,7 @@ class ManagerSubprocess:
         entry.meta["manager_pid"] = process.pid
         entry.set_desired("RUNNING")
         entry.set_state("RUNNING")
-        self.process_registry[name] = process
-        self.entry_registry[name] = entry
+        self._register_process(name, process, entry)
         self.system.logger.info(
             "[🚀] Point d'entrée '%s' démarré (PID %s, PPID %s).",
             entry.nom, process.pid, entry.ppid,
@@ -197,8 +201,7 @@ class ManagerSubprocess:
             entry.set_state("RUNNING")
             entry.meta["manager_pid"] = proc.pid
             entry.ppid = self._get_parent_pid(entry.pid)
-            self.process_registry[name] = proc
-            self.entry_registry[name] = entry
+            self._register_process(name, proc, entry)
 
             #Attente confirmation socket
             self.system.logger.info(f"[⏳] Attente de confirmation via socket pour '{name}'...")
@@ -251,8 +254,20 @@ class ManagerSubprocess:
                 context={"process_name": name},
             )
 
+    def _register_process(self, name: str, process: subprocess.Popen, entry: SubprocessEntry) -> None:
+        """Publie un nouveau lancement et réarme le suivi pour cette instance."""
+        with self._state_lock:
+            self._reported_exit_processes.pop(name, None)
+            self.process_registry[name] = process
+            self.entry_registry[name] = entry
+
     def stop(self, name: str):
-        """Arrête un subprocess sans effacer son historique du registre."""
+        """Arrête un subprocess sans concurrence avec les sondages runtime."""
+        with self._state_lock:
+            self._stop_locked(name)
+
+    def _stop_locked(self, name: str):
+        """Arrête le subprocess en tenant le verrou d'état."""
         proc = self.process_registry.get(name)
         entry = self.entry_registry.get(name)
         if entry:
@@ -288,67 +303,99 @@ class ManagerSubprocess:
                 context={"process_name": name},
             )
         finally:
-            self.process_registry.pop(name, None)
+            with self._state_lock:
+                self.process_registry.pop(name, None)
+                self._reported_exit_processes.pop(name, None)
 
 
     def stop_all(self):
         """Arrête tous les subprocess gérés."""
-        for name in list(self.process_registry.keys()):
+        with self._state_lock:
+            names = list(self.process_registry)
+        for name in names:
             self.stop(name)
 
     def is_alive(self, name: str) -> bool:
         """
-        Vérifie si le processus est encore actif.
-        - Cas 1 : PID enregistré => contrôle standard
-        - Cas 2 : terminal visible => vérifie si le script Python tourne via psutil
+        Observe l'état du processus géré et publie sa fin une seule fois.
+        Les processus lancés dans un terminal visible gardent le contrôle
+        secondaire par psutil après la fermeture du lanceur de terminal.
         """
-        proc = self.process_registry.get(name)
-        entry = self.entry_registry.get(name)
+        with self._state_lock:
+            proc = self.process_registry.get(name)
+            entry = self.entry_registry.get(name)
 
-        if proc:
-            if proc.poll() is None:
-                if entry:
-                    entry.en_cours = True
-                    entry.set_state("RUNNING")
-                return True
-            if entry:
-                entry.en_cours = False
-                entry.en_ligne = False
-                normal_exit = proc.returncode == 0
-                stopped_as_requested = entry.desired_state == "STOPPED"
-                entry.set_state(
-                    "STOPPED" if stopped_as_requested or normal_exit else "CRASHED",
-                    error=None if stopped_as_requested or normal_exit else f"code retour {proc.returncode}",
+            if proc:
+                return_code = proc.poll()
+                if return_code is None:
+                    if entry:
+                        entry.en_cours = True
+                        entry.set_state("RUNNING")
+                    return True
+
+                # Toute sortie non sollicitée est inattendue, code 0 compris.
+                stopped_as_requested = bool(
+                    entry and entry.desired_state == "STOPPED"
                 )
-                if not stopped_as_requested and not normal_exit:
-                    self.system.errors.report(
-                        RuntimeError(f"Processus terminé avec le code {proc.returncode}"),
-                        code=ErrorCodes.KERNEL_PROCESS_UNEXPECTED_EXIT,
-                        component="masterkernel.process",
-                        operation="monitor_exit",
-                        entry=entry,
-                        state="CRASHED",
-                        context={"process_name": name, "return_code": proc.returncode},
+                if entry:
+                    entry.en_cours = False
+                    entry.en_ligne = False
+                    entry.set_state(
+                        "STOPPED" if stopped_as_requested else "CRASHED",
+                        error=None if stopped_as_requested else f"code retour {return_code}",
                     )
-            self.system.logger.warning(f"[⚠️] Processus '{name}' enregistré mais terminé.")
 
-        # 💡 Vérification alternative via psutil
-        for p in psutil.process_iter(['pid', 'cmdline']):
-            try:
-                cmd = p.info['cmdline']
-                if cmd and any(name in part for part in cmd):
-                    if self.system.python_path in cmd[0] or "python" in cmd[0]:
-                        self.system.logger.debug(f"[🔍] Processus Python '{name}' toujours actif via psutil (PID {p.pid})")
+                already_reported = self._reported_exit_processes.get(name) is proc
+                if not already_reported:
+                    self._reported_exit_processes[name] = proc
+                    if entry and not stopped_as_requested:
+                        self.system.errors.report(
+                            RuntimeError(f"Processus terminé avec le code {return_code}"),
+                            code=ErrorCodes.KERNEL_PROCESS_UNEXPECTED_EXIT,
+                            component="masterkernel.process",
+                            operation="monitor_exit",
+                            entry=entry,
+                            state="CRASHED",
+                            context={
+                                "process_name": name,
+                                "return_code": return_code,
+                                "pid": proc.pid,
+                            },
+                        )
+                    self.system.logger.warning(
+                        "[⚠️] Processus '%s' terminé (code %s, PID %s).",
+                        name, return_code, proc.pid,
+                    )
+
+                # Popen est la source de vérité pour un processus directement
+                # lancé. N'identifie pas un autre processus par sous-chaîne.
+                if not entry or not entry.terminal:
+                    return False
+
+            # psutil reste utile pour les lanceurs graphiques et les entrées
+            # historiques pour lesquelles aucun Popen n'est enregistré.
+            for process in psutil.process_iter(["pid", "cmdline"]):
+                try:
+                    cmd = process.info["cmdline"]
+                    if (
+                        cmd
+                        and any(name in part for part in cmd)
+                        and (self.system.python_path in cmd[0] or "python" in cmd[0])
+                    ):
+                        self.system.logger.debug(
+                            "[🔍] Processus Python '%s' toujours actif via psutil (PID %s)",
+                            name, process.pid,
+                        )
                         if entry:
-                            entry.pid = p.pid
-                            entry.ppid = p.ppid()
+                            entry.pid = process.pid
+                            entry.ppid = process.ppid()
                             entry.en_cours = True
                             entry.set_state("RUNNING")
                         return True
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                continue
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    continue
 
-        return False
+            return False
 
     @staticmethod
     def _get_parent_pid(pid: int | None) -> int | None:
@@ -361,8 +408,10 @@ class ManagerSubprocess:
             return None
 
     def refresh_status(self) -> None:
-        """Rafraîchit les états des processus avant la production d'un snapshot."""
-        for name in list(self.process_registry):
+        """Observe les processus; chaque fin ne produit qu'une transition."""
+        with self._state_lock:
+            names = list(self.process_registry)
+        for name in names:
             self.is_alive(name)
 
     def est_enregistre_et_vivant(self, name: str) -> bool:

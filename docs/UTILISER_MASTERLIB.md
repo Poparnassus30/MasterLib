@@ -54,6 +54,13 @@ Les sous-processus de modules passent par `system.process_manager.run(...)`,
 puis `stop(...)` ou `stop_all()`. Cette API cherche un script
 `<chemin_module>/<nom>.py` (par défaut le répertoire configuré `modules`).
 
+La boucle du Kernel rafraîchit périodiquement les processus enregistrés.
+`ManagerSubprocess` constate leurs sorties, met à jour leur état et enregistre
+au plus un incident pour chaque lancement de processus. Le Kernel applique la
+politique de relance à partir de cet état et ne signale pas une seconde fois
+la même sortie. `ServiceIhm` et Rich ne font que lire le snapshot : leur
+rafraîchissement ne déclenche ni sondage ni incident.
+
 Le processus métier principal est déclaré par le point d'entrée
 `<racine_du_projet>/src/app.py`. Lorsqu'il existe, `master start` le transmet au
 noyau comme `app_core`. Le noyau le lance comme processus enfant via
