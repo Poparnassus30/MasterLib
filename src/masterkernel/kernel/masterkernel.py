@@ -51,6 +51,28 @@ class Kernel:
         self._app_restart_limit = 3
         self._app_restart_window = 60.0
         self._app_restart_delays = (1.0, 2.0, 4.0)
+        # MasterBus est un processus enfant distinct, supervisé par le Kernel.
+        self._masterbus_process_key = "masterbus"
+        self._masterbus_process = None
+        self._masterbus_entry = None
+        self._masterbus_thread_entry = None
+        self._masterbus_restart_times: list[float] = []
+        self._masterbus_restart_deadline: float | None = None
+        self._masterbus_supervisor_exhausted = False
+        self._masterbus_restart_limit = 3
+        self._masterbus_restart_window = 60.0
+        self._masterbus_restart_delays = (1.0, 2.0, 4.0)
+        self._masterbus_ready = False
+        self._masterbus_ready_deadline: float | None = None
+        self._masterbus_startup_kill_requested = False
+        self._masterbus_healthcheck_at = 0.0
+        self._masterbus_healthcheck_failures = 0
+        self.masterbus_entrypoint = Path(__file__).resolve().parents[2] / "masterservice" / "bus" / "runtime.py"
+        self.masterbus_endpoint = self.paths.master_endpoint.with_name(
+            f"{self.system.app_name}.bus.endpoint.json"
+        )
+        # Le gestionnaire de processus transmettra l'endpoint aux subprocess métier.
+        self.system.masterbus_endpoint = self.masterbus_endpoint
         self.running = False
         self.stopping = False
         self.started_at: str | None = None
@@ -174,6 +196,202 @@ class Kernel:
         self._shutdown_event.wait(0.2)
         self.stop(reason=reason)
 
+    def _launch_masterbus(self) -> None:
+        """Lance le broker sans bloquer la boucle principale sur son initialisation."""
+        try:
+            process, entry = self.system.process_manager.run_script(
+                self._masterbus_process_key,
+                self.masterbus_entrypoint,
+                entry_name="masterbus",
+                cwd=self.paths.app_root,
+                parent_entry_id=self.kernel_entry.id,
+                restart_count=max(0, len(self._masterbus_restart_times)),
+                env={
+                    "MASTERLIB_BUS_ENDPOINT_FILE": str(self.masterbus_endpoint),
+                    "MASTERLIB_NODE_ID": str(self.system.uuid_noeud),
+                },
+            )
+            self._masterbus_process = process
+            self._masterbus_entry = entry
+            self._masterbus_ready = False
+            self._masterbus_startup_kill_requested = False
+            self._masterbus_healthcheck_at = 0.0
+            self._masterbus_healthcheck_failures = 0
+            self._masterbus_ready_deadline = time.monotonic() + 5.0
+            entry.meta.update({
+                "managed_by": "MasterKernel",
+                "endpoint": str(self.masterbus_endpoint),
+                "node_id": str(self.system.uuid_noeud),
+            })
+            entry.set_state(EntryState.STARTING)
+            self.logger.info("Démarrage du broker MasterBus (PID %s).", process.pid)
+        except Exception as exc:
+            self._masterbus_entry = self.system.process_manager.entry_registry.get(
+                self._masterbus_process_key
+            )
+            self.logger.exception("Échec du lancement du subprocess MasterBus.")
+            self.system.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_BUS_BROKER_START_FAILED,
+                component="masterkernel.masterbus",
+                operation="start_broker",
+                entry=self._masterbus_entry,
+                state=EntryState.CRASHED.value,
+            )
+            self._schedule_masterbus_restart(self._masterbus_entry)
+
+    def _record_masterbus_thread(self, status: dict) -> None:
+        """Expose dans le registre le thread IPC interne au processus broker."""
+        tid = status.get("tid")
+        pid = status.get("pid")
+        if not isinstance(tid, int) or not isinstance(pid, int) or self._masterbus_entry is None:
+            return
+        if self._masterbus_thread_entry is None:
+            self._masterbus_thread_entry = self.system.registre.creer_composant_runtime(
+                "masterbus.transport.ipc", "thread", source="masterbus",
+                parent_id=self._masterbus_entry.id,
+                meta={"managed_by": "MasterBusBroker", "thread_name": "ipc.listener"},
+            )
+        self._masterbus_thread_entry.pid = pid
+        self._masterbus_thread_entry.tid = tid
+        self._masterbus_thread_entry.set_desired(DesiredState.RUNNING)
+        self._masterbus_thread_entry.set_state(EntryState.RUNNING)
+
+    def _schedule_masterbus_restart(self, entry) -> None:
+        """Planifie une relance bornée du broker après une sortie ou un échec."""
+        now = time.monotonic()
+        self._masterbus_restart_times = [
+            started for started in self._masterbus_restart_times
+            if now - started <= self._masterbus_restart_window
+        ]
+        self._masterbus_restart_times.append(now)
+        restart_count = len(self._masterbus_restart_times)
+        if restart_count > self._masterbus_restart_limit:
+            error = RuntimeError("La limite de relances du broker MasterBus est atteinte.")
+            self.system.errors.report(
+                error,
+                code=ErrorCodes.KERNEL_BUS_SUPERVISION_RESTART_LIMIT_REACHED,
+                component="masterkernel.masterbus",
+                operation="restart_limit",
+                entry=entry,
+                state=EntryState.ERROR.value,
+                context={"restart_count": restart_count,
+                         "restart_limit": self._masterbus_restart_limit,
+                         "window_seconds": self._masterbus_restart_window},
+            )
+            self._masterbus_supervisor_exhausted = True
+            self._masterbus_restart_deadline = None
+            return
+        if entry is not None:
+            entry.restart_count = restart_count
+            entry.set_state(EntryState.RESTARTING)
+        delay = self._masterbus_restart_delays[min(restart_count - 1, len(self._masterbus_restart_delays) - 1)]
+        self._masterbus_restart_deadline = now + delay
+        self.logger.warning("Relance MasterBus %s/%s planifiée dans %.0f s.",
+                            restart_count, self._masterbus_restart_limit, delay)
+
+    def _supervise_masterbus(self) -> None:
+        """Observe le broker, confirme sa disponibilité et traite ses arrêts inattendus."""
+        if self._masterbus_supervisor_exhausted:
+            return
+        process = self._masterbus_process
+        if process is None:
+            if self._masterbus_restart_deadline is not None and time.monotonic() >= self._masterbus_restart_deadline:
+                self._launch_masterbus()
+            return
+
+        return_code = process.poll()
+        if return_code is not None:
+            was_ready = self._masterbus_ready
+            self._masterbus_process = None
+            self._masterbus_ready = False
+            self._masterbus_ready_deadline = None
+            self._masterbus_startup_kill_requested = False
+            self._masterbus_healthcheck_failures = 0
+            self._masterbus_entry = self.system.process_manager.entry_registry.get(self._masterbus_process_key)
+            if self._masterbus_thread_entry is not None:
+                self._masterbus_thread_entry.set_state(
+                    EntryState.STOPPED if self.stopping else EntryState.CRASHED
+                )
+            if not self.stopping:
+                self.logger.warning(
+                    "Le broker MasterBus s'est arrêté (code %s, prêt=%s).", return_code, was_ready,
+                )
+                self._schedule_masterbus_restart(self._masterbus_entry)
+            return
+
+        if self._masterbus_startup_kill_requested:
+            return
+
+        if not self._masterbus_ready:
+            try:
+                response = TransportIpc.request(
+                    self.masterbus_endpoint,
+                    {"topic": "bus.ping", "source": "kernel", "data": {}},
+                    timeout=0.1,
+                )
+                if response.get("ok") and response.get("ready"):
+                    self._masterbus_ready = True
+                    self._masterbus_ready_deadline = None
+                    self._masterbus_restart_deadline = None
+                    self._masterbus_healthcheck_at = time.monotonic()
+                    self._masterbus_healthcheck_failures = 0
+                    self._masterbus_entry.set_state(EntryState.RUNNING)
+                    self._record_masterbus_thread(response)
+                    self.logger.info("MasterBus prêt (PID %s, TID IPC %s).", process.pid, response.get("tid"))
+                    if self.app_core_entrypoint is not None and self._app_core_process is None:
+                        self._launch_app_core()
+                    return
+            except Exception:
+                pass
+
+            if (self._masterbus_ready_deadline is not None
+                    and time.monotonic() >= self._masterbus_ready_deadline):
+                error = TimeoutError("MasterBus n'a pas répondu au contrôle de disponibilité sous 5 secondes.")
+                self.system.errors.report(
+                    error,
+                    code=ErrorCodes.KERNEL_BUS_BROKER_START_FAILED,
+                    component="masterkernel.masterbus",
+                    operation="readiness_check",
+                    entry=self._masterbus_entry,
+                    state=EntryState.CRASHED.value,
+                )
+                # Le Kernel ne patiente pas sur wait() : il demande l'arrêt et
+                # traitera la sortie du processus au prochain passage de boucle.
+                process.kill()
+                self._masterbus_startup_kill_requested = True
+            return
+
+        # Un broker vivant mais bloqué ne serait pas détecté par poll().
+        now = time.monotonic()
+        if now - self._masterbus_healthcheck_at >= 2.0:
+            self._masterbus_healthcheck_at = now
+            try:
+                response = TransportIpc.request(
+                    self.masterbus_endpoint,
+                    {"topic": "bus.ping", "source": "kernel", "data": {}},
+                    timeout=0.1,
+                )
+                if response.get("ok") and response.get("ready"):
+                    self._masterbus_healthcheck_failures = 0
+                    return
+            except Exception:
+                pass
+            self._masterbus_healthcheck_failures += 1
+            if self._masterbus_healthcheck_failures >= 3:
+                error = TimeoutError("Le broker MasterBus ne répond plus à ses contrôles périodiques.")
+                self.system.errors.report(
+                    error,
+                    code=ErrorCodes.KERNEL_BUS_BROKER_UNRESPONSIVE,
+                    component="masterkernel.masterbus",
+                    operation="healthcheck",
+                    entry=self._masterbus_entry,
+                    state=EntryState.CRASHED.value,
+                    context={"failed_checks": self._masterbus_healthcheck_failures},
+                )
+                process.kill()
+                self._masterbus_startup_kill_requested = True
+
     def _launch_app_core(self) -> None:
         """Lance le point d'entrée métier via le gestionnaire de sous-processus."""
         if self.app_core_entrypoint is None:
@@ -186,6 +404,11 @@ class Kernel:
                 cwd=self.paths.app_root,
                 parent_entry_id=self.kernel_entry.id,
                 restart_count=max(0, len(self._app_restart_times)),
+                env={
+                    "MASTERLIB_BUS_ENDPOINT_FILE": str(self.masterbus_endpoint),
+                    "MASTERLIB_NODE_ID": str(self.system.uuid_noeud),
+                    "MASTERLIB_COMPONENT_ID": f"{self.system.app_name}.app_core",
+                },
             )
             self._app_core_process = process
             self._app_core_entry = entry
@@ -247,12 +470,14 @@ class Kernel:
 
     def _supervise_app_core(self) -> None:
         """Détecte la fin du processus métier et applique la politique de relance."""
-        if self.app_core_entrypoint is None or self._app_supervisor_exhausted:
+        if (self.app_core_entrypoint is None or self._app_supervisor_exhausted
+                or not self._masterbus_ready or self._masterbus_process is None
+                or self._masterbus_process.poll() is not None):
             return
 
         process = self._app_core_process
         if process is None:
-            if self._app_restart_deadline is not None and time.monotonic() >= self._app_restart_deadline:
+            if self._app_restart_deadline is None or time.monotonic() >= self._app_restart_deadline:
                 self._launch_app_core()
             return
 
@@ -287,13 +512,14 @@ class Kernel:
             parent_entry_id=self.kernel_entry.id,
         )
 
-        if self.app_core_entrypoint is not None:
-            self._launch_app_core()
+        # Le bus démarre avant l'application métier afin que celle-ci puisse s'y inscrire.
+        self._launch_masterbus()
 
         try:
             while not self._shutdown_event.wait(0.25):
                 # Le Kernel rafraîchit l'état runtime; les interfaces ne font que lire.
                 self.system.process_manager.refresh_status()
+                self._supervise_masterbus()
                 self._supervise_app_core()
         except KeyboardInterrupt:
             self.stop(reason="keyboard_interrupt")

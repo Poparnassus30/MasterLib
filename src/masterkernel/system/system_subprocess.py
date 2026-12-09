@@ -32,6 +32,7 @@ class ManagerSubprocess:
         cwd: str | Path | None = None,
         parent_entry_id: str | None = None,
         restart_count: int = 0,
+        env: dict[str, str] | None = None,
     ) -> tuple[subprocess.Popen, SubprocessEntry]:
         """Lance un point d'entrée Python arbitraire sans contrôle de socket de module.
 
@@ -85,11 +86,24 @@ class ManagerSubprocess:
             "restart_count": restart_count,
         })
         try:
+            child_env = os.environ.copy()
+            bus_endpoint = getattr(self.system, "masterbus_endpoint", None)
+            node_id = getattr(self.system, "uuid_noeud", None)
+            app_name = getattr(self.system, "app_name", None)
+            if bus_endpoint:
+                child_env["MASTERLIB_BUS_ENDPOINT_FILE"] = str(bus_endpoint)
+            if node_id:
+                child_env["MASTERLIB_NODE_ID"] = str(node_id)
+            if app_name:
+                child_env["MASTERLIB_COMPONENT_ID"] = f"{app_name}.{name}"
+            if env:
+                child_env.update({str(key): str(value) for key, value in env.items()})
             process = subprocess.Popen(
                 [self.system.python_path, str(script)],
                 cwd=str(Path(cwd).resolve() if cwd else script.parent),
                 stdin=subprocess.DEVNULL,
                 start_new_session=(os.name != "nt"),
+                env=child_env,
             )
         except Exception as exc:
             entry.en_cours = False

@@ -43,6 +43,15 @@ class ErrorCodes:
     KERNEL_BUS_HANDLER_FAILED = "MLIB.KERNEL.BUS.HANDLER_FAILED"
     KERNEL_BUS_MESSAGE_INVALID = "MLIB.KERNEL.BUS.MESSAGE_INVALID"
     KERNEL_BUS_HANDLER_UNAVAILABLE = "MLIB.KERNEL.BUS.HANDLER_UNAVAILABLE"
+    KERNEL_BUS_CLIENT_CONFIGURATION_INVALID = "MLIB.KERNEL.BUS.CLIENT_CONFIGURATION_INVALID"
+    KERNEL_BUS_CLIENT_ID_CONFLICT = "MLIB.KERNEL.BUS.CLIENT_ID_CONFLICT"
+    KERNEL_BUS_CLIENT_NOT_REGISTERED = "MLIB.KERNEL.BUS.CLIENT_NOT_REGISTERED"
+    KERNEL_BUS_DESTINATION_UNAVAILABLE = "MLIB.KERNEL.BUS.DESTINATION_UNAVAILABLE"
+    KERNEL_BUS_ENVELOPE_INVALID = "MLIB.KERNEL.BUS.ENVELOPE_INVALID"
+    KERNEL_BUS_MAILBOX_FULL = "MLIB.KERNEL.BUS.MAILBOX_FULL"
+    KERNEL_BUS_BROKER_START_FAILED = "MLIB.KERNEL.BUS.BROKER_START_FAILED"
+    KERNEL_BUS_SUPERVISION_RESTART_LIMIT_REACHED = "MLIB.KERNEL.BUS.SUPERVISION_RESTART_LIMIT_REACHED"
+    KERNEL_BUS_BROKER_UNRESPONSIVE = "MLIB.KERNEL.BUS.BROKER_UNRESPONSIVE"
 
     KERNEL_IPC_ENDPOINT_INVALID = "MLIB.KERNEL.IPC.ENDPOINT_INVALID"
     KERNEL_IPC_LISTENER_ALREADY_RUNNING = "MLIB.KERNEL.IPC.LISTENER_ALREADY_RUNNING"
@@ -109,6 +118,15 @@ class ErrorCodes:
         KERNEL_BUS_HANDLER_FAILED: "Un handler du KernelBus a échoué.",
         KERNEL_BUS_MESSAGE_INVALID: "Le message reçu par le KernelBus est invalide.",
         KERNEL_BUS_HANDLER_UNAVAILABLE: "Aucun handler n'est enregistré pour ce sujet.",
+        KERNEL_BUS_CLIENT_CONFIGURATION_INVALID: "La configuration du client MasterBus est absente ou invalide.",
+        KERNEL_BUS_CLIENT_ID_CONFLICT: "Un processus actif utilise déjà cet identifiant de composant MasterBus.",
+        KERNEL_BUS_CLIENT_NOT_REGISTERED: "Le composant n'est pas enregistré auprès du MasterBus.",
+        KERNEL_BUS_DESTINATION_UNAVAILABLE: "Le composant destinataire n'est pas connecté au MasterBus.",
+        KERNEL_BUS_ENVELOPE_INVALID: "L'enveloppe du message MasterBus est invalide.",
+        KERNEL_BUS_MAILBOX_FULL: "La boîte de réception MasterBus du composant est pleine.",
+        KERNEL_BUS_BROKER_START_FAILED: "Le broker MasterBus n'a pas pu démarrer ou devenir disponible.",
+        KERNEL_BUS_SUPERVISION_RESTART_LIMIT_REACHED: "La limite de redémarrages du broker MasterBus est atteinte.",
+        KERNEL_BUS_BROKER_UNRESPONSIVE: "Le broker MasterBus ne répond plus aux contrôles de santé.",
         KERNEL_IPC_ENDPOINT_INVALID: "Le fichier endpoint IPC est invalide ou non sécurisé.",
         KERNEL_IPC_LISTENER_ALREADY_RUNNING: "Un listener IPC utilise déjà l'endpoint demandé.",
         KERNEL_IPC_START_FAILED: "Le transport IPC n'a pas pu démarrer.",
