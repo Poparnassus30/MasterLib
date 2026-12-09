@@ -9,7 +9,6 @@ import sys
 import time
 import uuid
 import shutil
-import traceback
 import pkgutil
 import select
 
@@ -29,6 +28,7 @@ from masterkernel.system.system_subprocess import ManagerSubprocess
 from masterkernel.system.system_registre import (SystemEntry, KernelEntry, ConfigEntry, EntryState, DesiredState, ManagerRegistre)
 from masterkernel.system.system_thread import ManagerThread
 from masterkernel.system.system_config import ManagerConfig
+from masterservice.errors.codes import ErrorCodes
 
 class System:
     def __init__(self, base_path: str = None, app_name: str = None, paths=None, shutdown_cb=None) -> None:
@@ -48,7 +48,18 @@ class System:
         self.logger.info(f"📂 base_path (pré-config) : {self.base_path}")
         
         #3. initialise la configuration
-        self.config_manager = ManagerConfig(base_path=self.base_path, logger=self.logger)
+        try:
+            self.config_manager = ManagerConfig(base_path=self.base_path, system=self, logger=self.logger)
+        except Exception as exc:
+            self.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_CONFIG_INITIALIZATION_FAILED,
+                component="masterkernel.system",
+                operation="initialize_config",
+                severity="critical",
+                context={"base_path": self.base_path},
+            )
+            raise
         self.python_path = self.config_manager.get_python_path()
 
         self.uuid_noeud = self.config_manager.uuid_noeud
@@ -94,7 +105,13 @@ class System:
             self.registre.ajouter(cfg_entry)
             
         except Exception as e:
-            self.logger.error(f"❌ Impossible d'initialiser l'entrée système du registre : {e}")
+            self.errors.report(
+                e,
+                code=ErrorCodes.KERNEL_REGISTRY_INITIALIZATION_FAILED,
+                component="masterkernel.system",
+                operation="initialize_registry",
+                severity="critical",
+            )
 
         #. les threads
         self.threads: dict = {}
@@ -197,7 +214,7 @@ class System:
             return
 
         except Exception as e:
-            self.logger.warning(f"⚠️ pynput indisponible/KO ({e}) -> fallback TTY")
+            self.logger.warning("pynput indisponible (%s) ; tentative du fallback TTY.", e)
 
         # --- Mode 2 : fallback TTY (CTRL+Q) ---
         self._ecoute_clavier_tty()
@@ -209,7 +226,14 @@ class System:
         Fonctionne en SSH/Termux/headless. Doit être lancée en thread.
         """
         if not sys.stdin.isatty():
-            self.logger.warning("stdin n'est pas un TTY -> pas de fallback clavier possible")
+            self.errors.report(
+                RuntimeError("stdin n'est pas un TTY et aucune écoute pynput n'est disponible."),
+                code=ErrorCodes.SYSTEM_KEYBOARD_UNAVAILABLE,
+                component="masterkernel.system",
+                operation="keyboard_listener",
+                severity="warning",
+                context={"stdin_is_tty": False},
+            )
             return
 
         fd = sys.stdin.fileno()
@@ -239,7 +263,12 @@ class System:
                     break
 
         except Exception as e:
-            self.logger.error(f"❌ Erreur fallback clavier TTY : {e}")
+            self.errors.report(
+                e,
+                code=ErrorCodes.SYSTEM_TTY_LISTENER_FAILED,
+                component="masterkernel.system",
+                operation="keyboard_tty_listener",
+            )
 
         finally:
             termios.tcsetattr(fd, termios.TCSADRAIN, old)
@@ -258,12 +287,22 @@ class System:
                 for fichier in files:
                     if fichier.endswith(".py"):
                         chemin = os.path.join(root, fichier)
-                        with open(chemin, "r", encoding="utf-8", errors="ignore") as f:
-                            for ligne in f:
-                                match = regex_import.match(ligne)
-                                if match:
-                                    nom_module = match.group(1).split('.')[0]
-                                    modules_requis.add(nom_module)
+                        try:
+                            with open(chemin, "r", encoding="utf-8", errors="ignore") as f:
+                                for ligne in f:
+                                    match = regex_import.match(ligne)
+                                    if match:
+                                        nom_module = match.group(1).split('.')[0]
+                                        modules_requis.add(nom_module)
+                        except OSError as exc:
+                            self.errors.report(
+                                exc,
+                                code=ErrorCodes.SYSTEM_DEPENDENCY_SCAN_FAILED,
+                                component="masterkernel.system",
+                                operation="scan_dependencies",
+                                severity="warning",
+                                context={"file": chemin},
+                            )
 
             modules_installes = {pkg.name for pkg in pkgutil.iter_modules()}
 
@@ -277,7 +316,13 @@ class System:
                             subprocess.check_call([sys.executable, "-m", "pip", "install", module])
                             self.logger.info(f"✅ Module '{module}' installé.")
                         except Exception as e:
-                            self.logger.error(f"❌ Échec de l'installation du module '{module}' : {e}")    
+                            self.errors.report(
+                                e,
+                                code=ErrorCodes.SYSTEM_DEPENDENCY_INSTALL_FAILED,
+                                component="masterkernel.system",
+                                operation="install_dependency",
+                                context={"dependency": module},
+                            )
         
     def verifier_environnement_graphique(self):
         session_type = os.environ.get("XDG_SESSION_TYPE", "").lower()

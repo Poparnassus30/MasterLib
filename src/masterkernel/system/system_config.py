@@ -16,6 +16,7 @@ import logging
 from datetime import datetime, timezone
 from configparser import ConfigParser
 from typing import Optional
+from masterservice.errors.codes import ErrorCodes
 
 
 class ManagerConfig:
@@ -292,9 +293,16 @@ class ManagerConfig:
                     cfg.set_state(state)
                 else:
                     cfg.touch()
-            except Exception:
+            except Exception as exc:
                 # pas de crash du watcher si le registre n'est pas prêt
-                pass
+                if getattr(noyau_ref.system, "errors", None):
+                    noyau_ref.system.errors.report(
+                        exc,
+                        code=ErrorCodes.KERNEL_CONFIG_STATUS_MIRROR_FAILED,
+                        component="masterkernel.config",
+                        operation="mirror_status",
+                        severity="warning",
+                    )
 
         while stop_event is None or not stop_event.is_set():
             try:
@@ -314,7 +322,16 @@ class ManagerConfig:
             except Exception as e:
                 noyau_ref.status_update_config = f"Erreur de mise à jour : {e}"
                 push_config_status_to_registre(f"Erreur de mise à jour : {e}", state="CRASHED", error=str(e))
-                self.logger.error(f"❌ Erreur lors du rechargement de la config : {e}")
+                entries = noyau_ref.system.registre.get_by_name("config")
+                noyau_ref.system.errors.report(
+                    e,
+                    code=ErrorCodes.KERNEL_CONFIG_RELOAD_FAILED,
+                    component="masterkernel.config",
+                    operation="reload",
+                    entry=entries[0] if entries else None,
+                    state="CRASHED",
+                    context={"config_path": self._chemin_config},
+                )
 
             if stop_event is None:
                 time.sleep(5)
@@ -344,7 +361,16 @@ class ManagerConfig:
                         break
                     head_lines.append(line)
                 header = "".join(head_lines).rstrip() + "\n\n"
-        except Exception:
+        except Exception as exc:
+            if self.system and getattr(self.system, "errors", None):
+                self.system.errors.report(
+                    exc,
+                    code=ErrorCodes.KERNEL_CONFIG_READ_FAILED,
+                    component="masterkernel.config",
+                    operation="read_existing_header",
+                    severity="warning",
+                    context={"config_path": self._chemin_config},
+                )
             header = self._header_text() + "\n"
 
         from io import StringIO
@@ -352,10 +378,20 @@ class ManagerConfig:
         self.config.write(buf)
         body = buf.getvalue()
 
-        with open(self._chemin_config, "w", encoding="utf-8") as f:
-            f.write(header + body)
-
-        self._ensure_header()
+        try:
+            with open(self._chemin_config, "w", encoding="utf-8") as f:
+                f.write(header + body)
+            self._ensure_header()
+        except Exception as exc:
+            if self.system and getattr(self.system, "errors", None):
+                self.system.errors.report(
+                    exc,
+                    code=ErrorCodes.KERNEL_CONFIG_SAVE_FAILED,
+                    component="masterkernel.config",
+                    operation="save",
+                    context={"config_path": self._chemin_config},
+                )
+            raise
 
         if self.logger:
             self.logger.info("💾 Fichier de configuration sauvegardé.")

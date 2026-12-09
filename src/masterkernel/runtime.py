@@ -7,6 +7,7 @@ from typing import Any, Optional
 from .paths import build_paths, Paths
 from .system.system import System
 from .kernel.masterkernel import Kernel
+from masterservice.errors.codes import ErrorCodes
 
 
 @dataclass
@@ -26,11 +27,22 @@ def run(
     name = app_name or getattr(app_core, "name", None) or app_core.__class__.__name__
     paths = build_paths(name, app_root=app_root, mode=paths_mode)
 
-    system = System(app_name=name, paths=paths)  # <- c’est lui qui setup logger/config/registre
-    ctx = Context(app_core=app_core, paths=paths, system=system)
-
-    kernel = Kernel(ctx)
-    return kernel.run()
+    system = None
+    try:
+        system = System(app_name=name, paths=paths)  # configure logger/config/registre
+        ctx = Context(app_core=app_core, paths=paths, system=system)
+        kernel = Kernel(ctx)
+        return kernel.run()
+    except Exception as exc:
+        if system is not None and getattr(system, "errors", None):
+            system.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_STARTUP_FAILED,
+                component="masterkernel.runtime",
+                operation="run",
+                context={"app_name": name, "app_root": app_root},
+            )
+        raise
 
 def main(argv: Optional[list[str]] = None) -> int:
     """

@@ -10,7 +10,8 @@ import configparser
 import os, sys
 import logging
 import time
-import traceback
+from masterservice.errors.codes import ErrorCodes
+from masterservice.errors.exceptions import MasterLibError
 
 from masterkernel.system.system_registre import DesiredState, EntryState, RegistreEntry
 
@@ -81,7 +82,13 @@ class ManagerSocket:
                     except socket.timeout:
                         continue
                     except Exception as e:
-                        print(f"[{self.nom_module}] ❌ Erreur socket : {e}")
+                        self.system.errors.report(
+                            e,
+                            code=ErrorCodes.FRAMEWORK_SOCKET_FAILED,
+                            component="masterservice.framework",
+                            operation="socket_loop",
+                            context={"module": self.nom_module},
+                        )
                         raise
 
         self.socket_thread = self.system.thread_manager.run(
@@ -100,7 +107,12 @@ class ManagerSocket:
 class ModuleSystem(ManagerConfig, ManagerSocket):
     def __init__(self, nom_module, system_ref, parent_entry_id=None):
         if system_ref is None or not hasattr(system_ref, "thread_manager"):
-            raise ValueError("ModuleSystem doit recevoir le System MasterLib et son thread_manager")
+            raise MasterLibError(
+                ErrorCodes.KERNEL_CONTEXT_INVALID,
+                "ModuleSystem doit recevoir le System MasterLib et son thread_manager.",
+                component="masterservice.framework",
+                operation="initialize",
+            )
         self.nom_module = nom_module
         self.system = system_ref
         self.thread_manager = system_ref.thread_manager
@@ -186,9 +198,15 @@ class ModuleNoyau(ModuleSystem):
         except KeyboardInterrupt:
             self.logger.warning(f"[{self.nom_module}] ⛔ Interruption manuelle")
         except Exception as e:
-            self.framework_entry.set_state(EntryState.CRASHED, error=str(e))
-            self.logger.error(f"[{self.nom_module}] 💥 Erreur dans la boucle : {e}")
-            self.logger.error(f"[{self.nom_module}] 📋 Traceback :\n{traceback.format_exc()}")
+            self.system.errors.report(
+                e,
+                code=ErrorCodes.FRAMEWORK_LOOP_FAILED,
+                component="masterservice.framework",
+                operation="run",
+                entry=self.framework_entry,
+                state=EntryState.CRASHED.value,
+                context={"module": self.nom_module},
+            )
         finally:
             self.arreter_module()
             if self.framework_entry.state != EntryState.CRASHED.value:

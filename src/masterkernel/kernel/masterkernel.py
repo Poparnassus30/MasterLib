@@ -13,6 +13,8 @@ from masterkernel.kernel.kernel_bus import KernelBus
 from masterkernel.system.system_registre import DesiredState, EntryState, RegistreEntry
 from masterservice.transport.ipc.transport_ipc import TransportIpc
 from masterservice.service.ihm import ServiceIhm
+from masterservice.errors.codes import ErrorCodes
+from masterservice.errors.exceptions import MasterLibError
 
 
 class Kernel:
@@ -26,7 +28,12 @@ class Kernel:
             self.system = self.system or ctx.get("system")
             self.paths = self.paths or ctx.get("paths")
         if self.system is None or self.paths is None:
-            raise RuntimeError("runtime doit fournir ctx.system et ctx.paths")
+            raise MasterLibError(
+                ErrorCodes.KERNEL_CONTEXT_INVALID,
+                "runtime doit fournir ctx.system et ctx.paths.",
+                component="masterkernel.kernel",
+                operation="initialize",
+            )
 
         self.logger = getattr(self.system, "logger", logging.getLogger("MasterKernel"))
         self.running = False
@@ -39,7 +46,13 @@ class Kernel:
 
         kernel_entries = self.system.registre.get_by_name("kernel")
         if not kernel_entries:
-            raise RuntimeError("Entrée 'kernel' absente du registre")
+            raise MasterLibError(
+                ErrorCodes.KERNEL_REGISTRY_ENTRY_MISSING,
+                "Entrée 'kernel' absente du registre.",
+                component="masterkernel.kernel",
+                operation="initialize",
+                context={"entry_name": "kernel"},
+            )
         self.kernel_entry = kernel_entries[0]
         self.kernel_entry.pid = os.getpid()
         self.kernel_entry.tid = None  # Le PID appartient au processus; le thread principal aura sa propre ligne.
@@ -91,9 +104,20 @@ class Kernel:
         try:
             self.bus.start()
         except Exception as exc:
-            self.transport_entry.set_state(EntryState.CRASHED, error=str(exc))
-            self.ihm_entry.set_state(EntryState.CRASHED, error=str(exc))
-            self.kernel_entry.set_state(EntryState.CRASHED, error=str(exc))
+            self.system.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_STARTUP_FAILED,
+                component="masterkernel.kernel",
+                operation="start_bus",
+                entry=self.kernel_entry,
+                state=EntryState.CRASHED.value,
+                context={"transport": self.transport.name},
+            )
+            self.transport_entry.set_state(EntryState.CRASHED, error=str(exc),
+                                           error_code=getattr(exc, "_masterlib_error_envelope", None).code
+                                           if getattr(exc, "_masterlib_error_envelope", None) else ErrorCodes.KERNEL_STARTUP_FAILED)
+            self.ihm_entry.set_state(EntryState.CRASHED, error=str(exc),
+                                     error_code=ErrorCodes.KERNEL_STARTUP_FAILED)
             raise
         self.transport_entry.set_state(EntryState.RUNNING)
         self.ihm_entry.set_state(EntryState.RUNNING)
@@ -159,13 +183,23 @@ class Kernel:
         finally:
             self.running = False
             if not self._shutdown_event.is_set():
-                self.logger.error(
-                    "[E-KERNEL-001] La boucle principale du noyau s'est terminée sans arrêt demandé."
+                error = RuntimeError("La boucle principale du noyau s'est terminée sans arrêt demandé.")
+                envelope = self.system.errors.report(
+                    error,
+                    code=ErrorCodes.KERNEL_MAIN_UNEXPECTED_EXIT,
+                    component="masterkernel.kernel",
+                    operation="run",
+                    entry=self.kernel_entry,
+                    state=EntryState.CRASHED.value,
                 )
+                error_id, error_code = envelope.error_id, envelope.code
+            else:
+                error_id = error_code = None
             self.system.thread_manager.finish_current(
                 "kernel.main",
                 error=None if self._shutdown_event.is_set() else "boucle principale terminée sans arrêt demandé",
-                error_code=None if self._shutdown_event.is_set() else "E-KERNEL-001",
+                error_code=error_code,
+                error_id=error_id,
             )
         return 0
 
@@ -186,8 +220,12 @@ class Kernel:
 
         try:
             self.system.process_manager.stop_all()
-        except Exception:
-            self.logger.exception("Erreur pendant l'arrêt des processus enfants")
+        except Exception as exc:
+            self.system.errors.report(
+                exc, code=ErrorCodes.KERNEL_SHUTDOWN_PROCESS_STOP_FAILED,
+                component="masterkernel.kernel", operation="stop_processes",
+                entry=self.kernel_entry, state=EntryState.ERROR.value,
+            )
 
         self.bus.stop()
         self.transport_entry.set_desired(DesiredState.STOPPED)
@@ -196,13 +234,22 @@ class Kernel:
         self.ihm_entry.set_state(EntryState.STOPPED)
         try:
             self.system.thread_manager.join_all()
-        except Exception:
-            self.logger.exception("Erreur pendant l'attente des threads")
+        except Exception as exc:
+            self.system.errors.report(
+                exc, code=ErrorCodes.KERNEL_SHUTDOWN_THREAD_JOIN_FAILED,
+                component="masterkernel.kernel", operation="join_threads",
+                entry=self.kernel_entry, state=EntryState.ERROR.value,
+            )
 
         self.kernel_entry.set_state(EntryState.STOPPED)
         self.kernel_entry.meta.update({"running": False, "stopping": False})
         try:
             self.system.registre.sauvegarder_json(str(self.paths.registry_file))
-        except Exception:
-            self.logger.exception("Impossible de sauvegarder le registre à l'arrêt")
+        except Exception as exc:
+            self.system.errors.report(
+                exc, code=ErrorCodes.KERNEL_SHUTDOWN_REGISTRY_SAVE_FAILED,
+                component="masterkernel.kernel", operation="save_registry",
+                entry=self.kernel_entry, state=EntryState.ERROR.value,
+                context={"registry_path": str(self.paths.registry_file)},
+            )
         self.logger.info("Arrêt propre terminé.")

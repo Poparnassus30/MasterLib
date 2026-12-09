@@ -2,13 +2,14 @@
 
 import os
 import threading
-import traceback
 
 from masterkernel.system.system_registre import (
     DesiredState,
     EntryState,
     ThreadEntry,
 )
+from masterservice.errors.codes import ErrorCodes
+from masterservice.errors.exceptions import MasterLibError
 
 
 class ManagerThread:
@@ -94,19 +95,15 @@ class ManagerThread:
                 try:
                     cible(*args, **kwargs)
                 except Exception as exc:
-                    error_code = "E-THR-001"
-                    entry.set_state(
-                        EntryState.CRASHED,
-                        error=str(exc),
-                        error_code=error_code,
-                    )
-                    self.system.logger.error(
-                        "[%s] Thread '%s' a échoué : %s",
-                        error_code,
-                        managed_name,
+                    self.system.errors.report(
                         exc,
+                        code=ErrorCodes.KERNEL_THREAD_UNHANDLED_EXCEPTION,
+                        component="masterkernel.thread",
+                        operation="run",
+                        entry=entry,
+                        state=EntryState.CRASHED.value,
+                        context={"thread_name": managed_name, "owner": owner_name},
                     )
-                    self.system.logger.error(traceback.format_exc())
                 else:
                     entry.set_state(EntryState.STOPPED)
 
@@ -117,14 +114,14 @@ class ManagerThread:
                 thread.start()
             except Exception as exc:
                 self.threads.pop(managed_name, None)
-                entry.set_state(
-                    EntryState.CRASHED,
-                    error=str(exc),
-                    error_code="E-THR-002",
-                )
-                self.system.logger.exception(
-                    "[E-THR-002] Échec du démarrage du thread '%s'",
-                    managed_name,
+                self.system.errors.report(
+                    exc,
+                    code=ErrorCodes.KERNEL_THREAD_START_FAILED,
+                    component="masterkernel.thread",
+                    operation="start",
+                    entry=entry,
+                    state=EntryState.CRASHED.value,
+                    context={"thread_name": managed_name, "owner": owner_name},
                 )
                 raise
             entry.tid = thread.native_id
@@ -144,7 +141,13 @@ class ManagerThread:
             if existing is current:
                 return self.entries[name]
             if existing is not None and existing.is_alive():
-                raise RuntimeError(f"Un thread actif porte déjà le nom '{name}'.")
+                raise MasterLibError(
+                    ErrorCodes.KERNEL_THREAD_NAME_CONFLICT,
+                    f"Un thread actif porte déjà le nom '{name}'.",
+                    component="masterkernel.thread",
+                    operation="adopt_current",
+                    context={"thread_name": name},
+                )
 
             entry = ThreadEntry(name)
             entry.source = owner_name
@@ -171,6 +174,7 @@ class ManagerThread:
         name: str,
         error: str | None = None,
         error_code: str | None = None,
+        error_id: str | None = None,
     ) -> None:
         """Enregistre la fin du thread courant adopté par le gestionnaire."""
         entry = self.entries.get(name)
@@ -179,6 +183,7 @@ class ManagerThread:
                 EntryState.CRASHED if error else EntryState.STOPPED,
                 error=error,
                 error_code=error_code,
+                error_id=error_id,
             )
 
     def is_alive(self, name: str) -> bool:

@@ -7,6 +7,7 @@ import sys
 import subprocess
 import importlib
 import logging
+from masterservice.errors import ErrorCodes, ErrorManager
 
 # Dossier racine du projet
 DOSSIER_SOURCE = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -18,6 +19,18 @@ EXCLUSIONS = {
     "ast", "threading", "keyboard","core","noyau","variation_analyzer","ia_core",
 }
 logger = None
+
+def _report_error(error, *, code, operation, context=None, severity="error"):
+    """Use le même normaliseur d'erreurs que le noyau pour cet outil système."""
+    active_logger = logger or logging.getLogger("verificateur")
+    ErrorManager(active_logger, component="masterkernel.dependency_checker").report(
+        error,
+        code=code,
+        component="masterkernel.dependency_checker",
+        operation=operation,
+        context=context,
+        severity=severity,
+    )
 
 def setup_logger_brut():
     logs_dir = os.path.join(os.path.dirname(__file__), "..", "logs")
@@ -48,7 +61,13 @@ def extraire_imports(fichier):
         with open(fichier, "r", encoding="utf-8") as f:
             node = ast.parse(f.read(), filename=fichier)
     except Exception as e:
-        logger.info(f"⚠️ Erreur d'analyse AST pour {fichier} : {e}")
+        _report_error(
+            e,
+            code=ErrorCodes.SYSTEM_DEPENDENCY_SCAN_FAILED,
+            operation="parse_source",
+            context={"file": fichier},
+            severity="warning",
+        )
         return set()
     imports = set()
     for elem in ast.walk(node):
@@ -71,8 +90,13 @@ def verifier_et_installer(imports):
             logger.info(f"📦 Installation de : {module}")
             try:
                 subprocess.check_call([sys.executable, "-m", "pip", "install", module])
-            except subprocess.CalledProcessError:
-                logger.warning(f"❌ Impossible d’installer le module : {module}")
+            except subprocess.CalledProcessError as exc:
+                _report_error(
+                    exc,
+                    code=ErrorCodes.SYSTEM_DEPENDENCY_INSTALL_FAILED,
+                    operation="install_dependency",
+                    context={"dependency": module, "return_code": exc.returncode},
+                )
 
 def main():
     global logger

@@ -4,11 +4,11 @@ import subprocess
 import os
 import signal
 import psutil
-import traceback
 import socket
 import time
 
 from masterkernel.system.system_registre import SubprocessEntry
+from masterservice.errors.codes import ErrorCodes
 
 
 class ManagerSubprocess:
@@ -47,7 +47,13 @@ class ManagerSubprocess:
             chemin_script = os.path.join(base_path, f"{name}.py")
 
             if not os.path.exists(chemin_script):
-                self.system.logger.error(f"[❌] Fichier introuvable : {chemin_script}")
+                self.system.errors.report(
+                    FileNotFoundError(chemin_script),
+                    code=ErrorCodes.KERNEL_PROCESS_SCRIPT_NOT_FOUND,
+                    component="masterkernel.process",
+                    operation="run",
+                    context={"process_name": name, "script_path": chemin_script},
+                )
                 return
             
             # Relie le sous-processus au thread créateur ou, à défaut, au noyau.
@@ -99,6 +105,19 @@ class ManagerSubprocess:
             #Attente confirmation socket
             self.system.logger.info(f"[⏳] Attente de confirmation via socket pour '{name}'...")
             entry.en_ligne = self._verifier_socket_module(name)
+            if not entry.en_ligne:
+                readiness_error = TimeoutError("Le sous-processus n'a pas confirmé son démarrage via socket.")
+                self.system.errors.report(
+                    readiness_error,
+                    code=ErrorCodes.KERNEL_PROCESS_STARTUP_UNCONFIRMED,
+                    component="masterkernel.process",
+                    operation="readiness_check",
+                    entry=entry,
+                    state="ERROR",
+                    severity="warning",
+                    retryable=True,
+                    context={"process_name": name, "pid": proc.pid},
+                )
 
             # 🆕 Récupération du vrai PID via socket
             true_pid = self._obtenir_pid_via_socket(name)
@@ -114,7 +133,6 @@ class ManagerSubprocess:
      
             """
             if not self._verifier_socket_module(name):
-                self.system.logger.error(f"[❌] Le module '{name}' n’a pas confirmé son démarrage via socket.")
                 proc.terminate()
                 return
             """
@@ -124,14 +142,16 @@ class ManagerSubprocess:
 
         except Exception as e:
             if entry is not None:
-                entry.set_state(
-                    "CRASHED", error=str(e), error_code="E-PROC-001"
-                )
                 entry.en_cours = False
-            self.system.logger.error(
-                "[E-PROC-001] Erreur au lancement de '%s' : %s", name, e
+            self.system.errors.report(
+                e,
+                code=ErrorCodes.KERNEL_PROCESS_START_FAILED,
+                component="masterkernel.process",
+                operation="run",
+                entry=entry,
+                state="CRASHED",
+                context={"process_name": name},
             )
-            self.system.logger.error(f"[📋] Trace complète :\n{traceback.format_exc()}")
 
     def stop(self, name: str):
         """Arrête un subprocess sans effacer son historique du registre."""
@@ -160,12 +180,14 @@ class ManagerSubprocess:
                 entry.en_ligne = False
                 entry.set_state("STOPPED")
         except Exception as exc:
-            if entry:
-                entry.set_state(
-                    "CRASHED", error=str(exc), error_code="E-PROC-002"
-                )
-            self.system.logger.exception(
-                "[E-PROC-002] Erreur pendant l'arrêt de '%s'", name
+            self.system.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_PROCESS_STOP_FAILED,
+                component="masterkernel.process",
+                operation="stop",
+                entry=entry,
+                state="CRASHED",
+                context={"process_name": name},
             )
         finally:
             self.process_registry.pop(name, None)
@@ -199,13 +221,16 @@ class ManagerSubprocess:
                 entry.set_state(
                     "STOPPED" if stopped_as_requested or normal_exit else "CRASHED",
                     error=None if stopped_as_requested or normal_exit else f"code retour {proc.returncode}",
-                    error_code=None if stopped_as_requested or normal_exit else "E-PROC-003",
                 )
                 if not stopped_as_requested and not normal_exit:
-                    self.system.logger.error(
-                        "[E-PROC-003] Processus '%s' terminé avec le code %s",
-                        name,
-                        proc.returncode,
+                    self.system.errors.report(
+                        RuntimeError(f"Processus terminé avec le code {proc.returncode}"),
+                        code=ErrorCodes.KERNEL_PROCESS_UNEXPECTED_EXIT,
+                        component="masterkernel.process",
+                        operation="monitor_exit",
+                        entry=entry,
+                        state="CRASHED",
+                        context={"process_name": name, "return_code": proc.returncode},
                     )
             self.system.logger.warning(f"[⚠️] Processus '{name}' enregistré mais terminé.")
 

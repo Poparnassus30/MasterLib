@@ -49,6 +49,7 @@ class ServiceIhm:
                 "kernel": self.kernel_status_provider(),
                 "transport": self.transport_provider(),
                 "registry": {"entries": self.system.registre.to_dict()},
+                "errors": self.system.errors.snapshot(),
             }
             return {"snapshot": snapshot}
         except Exception as exc:

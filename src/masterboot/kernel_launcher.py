@@ -8,6 +8,8 @@ from pathlib import Path
 from dataclasses import dataclass
 import logging
 import time
+from masterservice.errors.codes import ErrorCodes
+from masterservice.errors.exceptions import MasterLibError
 
 
 @dataclass
@@ -114,7 +116,12 @@ class Launcher:
 
     def wait(self) -> int:
         if not self.proc:
-            raise RuntimeError("kernel not started")
+            raise MasterLibError(
+                ErrorCodes.BOOT_KERNEL_START_FAILED,
+                "Le launcher ne peut pas attendre un noyau qui n'a pas été démarré.",
+                component="masterboot.launcher",
+                operation="wait",
+            )
 
         # boucle de vie du launcher (future supervision ici)
         while True:

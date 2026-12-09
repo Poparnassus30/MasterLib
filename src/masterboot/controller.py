@@ -20,6 +20,7 @@ import sys
 import signal
 import time
 import subprocess
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -27,6 +28,7 @@ import psutil
 
 from masterkernel.paths import build_paths
 from masterservice.transport.ipc.transport_ipc import TransportIpc
+from masterservice.errors import ErrorCodes, ErrorManager, MasterLibError
 
 
 @dataclass
@@ -90,7 +92,7 @@ def _ensure_workspace(paths: BootPaths) -> None:
     paths.scan.mkdir(parents=True, exist_ok=True)
 
 
-def _run_prepare_workspace_sh(project_root: Path, paths: BootPaths) -> None:
+def _run_prepare_workspace_sh(project_root: Path, paths: BootPaths) -> int:
     """
     Lance prepare_workspace.sh si présent.
     Le script est optionnel (il ne doit jamais empêcher le boot).
@@ -102,7 +104,7 @@ def _run_prepare_workspace_sh(project_root: Path, paths: BootPaths) -> None:
 
     if not script.exists():
         _log(paths, f"[BOOT] (skip) prepare_workspace.sh introuvable: {script}")
-        return
+        return 0
 
     env = os.environ.copy()
     env["PROJECT_ROOT"] = str(project_root)
@@ -112,7 +114,7 @@ def _run_prepare_workspace_sh(project_root: Path, paths: BootPaths) -> None:
     _log(paths, f"[BOOT] run prepare_workspace.sh -> data/scan/")
     out = paths.scan / "prepare_workspace.log"
     with out.open("a", encoding="utf-8") as f:
-        subprocess.run(
+        result = subprocess.run(
             ["sh", str(script)],
             cwd=str(project_root),
             env=env,
@@ -120,6 +122,9 @@ def _run_prepare_workspace_sh(project_root: Path, paths: BootPaths) -> None:
             stderr=subprocess.STDOUT,
             check=False,
         )
+    if result.returncode:
+        _log(paths, f"[BOOT] ⚠️ prepare_workspace.sh terminé avec le code {result.returncode}")
+    return result.returncode
 
 
 def _start_kernel(project_root: Path, project_name: str, paths: BootPaths) -> subprocess.Popen:
@@ -210,6 +215,23 @@ class ProjectController:
         self.config_path = Path(config_path).resolve() if config_path else (self.project_root / "config_projet.ini")
 
         self.paths = BootPaths(self.project_root)
+        self._errors = None
+
+    def _error_manager(self) -> ErrorManager:
+        """Construit le gestionnaire commun du processus masterboot à la demande."""
+        if self._errors is None:
+            logger = logging.getLogger(f"masterboot.{self.project_name}")
+            logger.setLevel(logging.INFO)
+            logger.propagate = False
+            if not logger.handlers:
+                if self.paths.logs.exists():
+                    handler = logging.FileHandler(self.paths.boot_log, encoding="utf-8")
+                else:
+                    handler = logging.StreamHandler()
+                handler.setFormatter(logging.Formatter("[%(asctime)s] %(levelname)s - %(message)s"))
+                logger.addHandler(handler)
+            self._errors = ErrorManager(logger, component="masterboot")
+        return self._errors
 
     def init_project(self) -> None:
         _ensure_workspace(self.paths)
@@ -247,6 +269,14 @@ class ProjectController:
             try:
                 pid = int(pid_s)
             except ValueError:
+                self._error_manager().report(
+                    ValueError("Le fichier PID ne contient pas un entier."),
+                    code=ErrorCodes.BOOT_PID_FILE_INVALID,
+                    component="masterboot.controller",
+                    operation="read_pid_file",
+                    severity="warning",
+                    context={"pid_file": str(self.paths.pid_file)},
+                )
                 self.paths.pid_file.unlink(missing_ok=True)
             else:
                 if self._pid_matches_kernel(pid):
@@ -260,13 +290,42 @@ class ProjectController:
 
 
         # optionnel : tree + snapshot
-        _run_prepare_workspace_sh(self.project_root, self.paths)
+        try:
+            prepare_rc = _run_prepare_workspace_sh(self.project_root, self.paths)
+            if prepare_rc:
+                self._error_manager().report(
+                    RuntimeError(f"prepare_workspace.sh a terminé avec le code {prepare_rc}."),
+                    code=ErrorCodes.BOOT_WORKSPACE_PREPARE_FAILED,
+                    component="masterboot.controller",
+                    operation="prepare_workspace",
+                    severity="warning",
+                    context={"returncode": prepare_rc},
+                )
+        except Exception as exc:
+            self._error_manager().report(
+                exc,
+                code=ErrorCodes.BOOT_WORKSPACE_PREPARE_FAILED,
+                component="masterboot.controller",
+                operation="prepare_workspace",
+                severity="warning",
+                context={"project_root": str(self.project_root)},
+            )
 
         if not self._confirm_before_start(self.paths, self.project_name, self.project_root):
             return 1
 
         # start kernel
-        p = _start_kernel(self.project_root, self.project_name, self.paths)
+        try:
+            p = _start_kernel(self.project_root, self.project_name, self.paths)
+        except Exception as exc:
+            self._error_manager().report(
+                exc,
+                code=ErrorCodes.BOOT_KERNEL_START_FAILED,
+                component="masterboot.controller",
+                operation="start_kernel",
+                context={"project_root": str(self.project_root)},
+            )
+            return 1
 
         deadline = time.monotonic() + 10.0
         while time.monotonic() < deadline:
@@ -281,15 +340,32 @@ class ProjectController:
                     _log(self.paths, f"[BOOT] ✅ kernel prêt (pid={p.pid}, transport=IPC)")
                     _log(self.paths, f"[BOOT] log={self.paths.kernel_log}")
                     return 0
-            except (OSError, ValueError, TimeoutError):
+            except (OSError, ValueError, TimeoutError, MasterLibError):
                 time.sleep(0.2)
 
-        _log(self.paths, "[BOOT] ❌ le noyau n'a pas répondu au contrôle IPC en 10 s")
+        self._error_manager().report(
+            TimeoutError("Le noyau n'a pas répondu au contrôle IPC en 10 secondes."),
+            code=ErrorCodes.BOOT_KERNEL_NOT_READY,
+            component="masterboot.controller",
+            operation="wait_ready",
+            retryable=True,
+            context={"pid": p.pid, "timeout_seconds": 10},
+        )
         try:
             p.terminate()
             p.wait(timeout=3)
-        except Exception:
-            p.kill()
+        except Exception as exc:
+            try:
+                p.kill()
+                p.wait(timeout=3)
+            except Exception as kill_exc:
+                self._error_manager().report(
+                    kill_exc,
+                    code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
+                    component="masterboot.controller",
+                    operation="force_stop_after_startup_failure",
+                    context={"pid": p.pid},
+                )
         self.paths.pid_file.unlink(missing_ok=True)
         return 1
 
@@ -300,6 +376,14 @@ class ProjectController:
         try:
             pid = int(pid_s)
         except ValueError:
+            self._error_manager().report(
+                ValueError("Le fichier PID ne contient pas un entier."),
+                code=ErrorCodes.BOOT_PID_FILE_INVALID,
+                component="masterboot.controller",
+                operation="read_pid_file",
+                severity="warning",
+                context={"pid_file": str(self.paths.pid_file)},
+            )
             self.paths.pid_file.unlink(missing_ok=True)
             return "STOPPED (invalid pid file removed)"
 
@@ -311,7 +395,7 @@ class ProjectController:
             response = self._kernel_request("kernel.status")
             if response.get("ok"):
                 return f"RUNNING PID={pid} state={response.get('state', 'unknown')}"
-        except (OSError, ValueError, TimeoutError):
+        except (OSError, ValueError, TimeoutError, MasterLibError):
             pass
         return f"RUNNING PID={pid} (IPC not responding; inspect {self.paths.kernel_log})"
 
@@ -326,6 +410,14 @@ class ProjectController:
         try:
             pid = int(pid_s)
         except ValueError:
+            self._error_manager().report(
+                ValueError("Le fichier PID ne contient pas un entier."),
+                code=ErrorCodes.BOOT_PID_FILE_INVALID,
+                component="masterboot.controller",
+                operation="read_pid_file",
+                severity="warning",
+                context={"pid_file": str(self.paths.pid_file)},
+            )
             self.paths.pid_file.unlink(missing_ok=True)
             _log(self.paths, "[BOOT] pid invalide supprimé")
             return 0
@@ -341,7 +433,14 @@ class ProjectController:
                 raise RuntimeError(response.get("error", "accusé IPC négatif"))
             _log(self.paths, f"[BOOT] arrêt propre accepté par le noyau (pid={pid})")
         except Exception as exc:
-            _log(self.paths, f"[BOOT] IPC indisponible, arrêt du processus en secours : {exc}")
+            self._error_manager().report(
+                exc,
+                code=ErrorCodes.KERNEL_IPC_CONNECTION_FAILED,
+                component="masterboot.controller",
+                operation="request_shutdown",
+                severity="warning",
+                context={"pid": pid},
+            )
             try:
                 process = psutil.Process(pid)
                 process.terminate()
@@ -349,7 +448,13 @@ class ProjectController:
                 self.paths.pid_file.unlink(missing_ok=True)
                 return 0
             except Exception as e:
-                _log(self.paths, f"[BOOT] stop error: {e}")
+                self._error_manager().report(
+                    e,
+                    code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
+                    component="masterboot.controller",
+                    operation="terminate_kernel",
+                    context={"pid": pid},
+                )
                 return 1
 
         try:
@@ -363,6 +468,15 @@ class ProjectController:
                 psutil.Process(pid).kill()
             except psutil.NoSuchProcess:
                 pass
+            except Exception as exc:
+                self._error_manager().report(
+                    exc,
+                    code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
+                    component="masterboot.controller",
+                    operation="force_kill_kernel",
+                    context={"pid": pid},
+                )
+                return 1
         self.paths.pid_file.unlink(missing_ok=True)
         _log(self.paths, "[BOOT] noyau arrêté")
         return 0

@@ -106,6 +106,8 @@
 from __future__ import annotations
 from typing import Any, Dict, Callable, Optional
 import time, uuid
+from masterservice.errors.codes import ErrorCodes
+from masterservice.errors.exceptions import MasterLibError
 
 Handler = Callable[[Dict[str, Any]], Dict[str, Any]]
 
@@ -126,7 +128,12 @@ class KernelBus:
     def register_transport(self, transport: Any) -> None:
         # transport = BaseTransport (duck typing)
         if self._running:
-            raise RuntimeError("Les transports doivent être enregistrés avant le démarrage du bus")
+            raise MasterLibError(
+                ErrorCodes.KERNEL_BUS_TRANSPORT_START_FAILED,
+                "Les transports doivent être enregistrés avant le démarrage du bus.",
+                component="masterkernel.bus",
+                operation="register_transport",
+            )
         self._transports.append(transport)
 
     def start(self) -> None:
@@ -138,13 +145,26 @@ class KernelBus:
                 t.start(self.handle)   # handler = bus.handle
                 started.append(t)
                 self.logger.info("🔌 Transport démarré: %s", getattr(t, "name", t.__class__.__name__))
-        except Exception:
+        except Exception as exc:
             for transport in reversed(started):
                 try:
                     transport.stop()
-                except Exception:
-                    self.logger.exception("Échec de l'arrêt du transport %s", transport)
-            self.logger.exception("❌ Démarrage du KernelBus impossible")
+                except Exception as stop_exc:
+                    self.system.errors.report(
+                        stop_exc,
+                        code=ErrorCodes.KERNEL_BUS_TRANSPORT_STOP_FAILED,
+                        component="masterkernel.bus",
+                        operation="rollback_transport_start",
+                        severity="critical",
+                        context={"transport": getattr(transport, "name", type(transport).__name__)},
+                    )
+            self.system.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_BUS_TRANSPORT_START_FAILED,
+                component="masterkernel.bus",
+                operation="start",
+                context={"transports_started": [getattr(t, "name", type(t).__name__) for t in started]},
+            )
             raise
 
         self._running = True
@@ -155,8 +175,14 @@ class KernelBus:
         for t in self._transports:
             try:
                 t.stop()
-            except Exception:
-                self.logger.exception("Échec de l'arrêt du transport %s", t)
+            except Exception as exc:
+                self.system.errors.report(
+                    exc,
+                    code=ErrorCodes.KERNEL_BUS_TRANSPORT_STOP_FAILED,
+                    component="masterkernel.bus",
+                    operation="stop",
+                    context={"transport": getattr(t, "name", type(t).__name__)},
+                )
         self.logger.info("🛑 KernelBus stop")
 
     def publish(self, topic: str, data: Optional[dict] = None, source: str = "kernel") -> Dict[str, Any]:
@@ -174,20 +200,44 @@ class KernelBus:
     def handle(self, msg: Dict[str, Any]) -> Dict[str, Any]:
         """Entrée unique pour TOUS les messages (thread/module/subprocess)."""
         if not isinstance(msg, dict):
-            return {"ok": False, "error": "invalid_message:expected_object"}
+            error = TypeError("Le message KernelBus doit être un objet.")
+            return self.system.errors.to_response(
+                error,
+                code=ErrorCodes.KERNEL_BUS_MESSAGE_INVALID,
+                component="masterkernel.bus",
+                operation="handle",
+            )
         msg = self._normalize(msg)
         topic = msg["topic"]
 
         handler = self._handlers.get(topic)
         if handler is None:
-            return {"ok": False, "id": msg["id"], "error": f"no_handler:{topic}"}
+            error = LookupError(f"Aucun handler enregistré pour le sujet '{topic}'.")
+            response = self.system.errors.to_response(
+                error,
+                code=ErrorCodes.KERNEL_BUS_HANDLER_UNAVAILABLE,
+                component="masterkernel.bus",
+                operation="dispatch",
+                severity="warning",
+                context={"topic": topic, "source": msg.get("source")},
+            )
+            response["id"] = msg["id"]
+            return response
 
         try:
             resp = handler(msg) or {}
             return {"ok": True, "id": msg["id"], **resp}
-        except Exception as e:
-            self.logger.exception(f"💥 Handler crash topic={topic}: {e}")
-            return {"ok": False, "id": msg["id"], "error": str(e)}
+        except Exception as exc:
+            response = self.system.errors.to_response(
+                exc,
+                code=ErrorCodes.KERNEL_BUS_HANDLER_FAILED,
+                component="masterkernel.bus",
+                operation="dispatch",
+                correlation_id=msg.get("id"),
+                context={"topic": topic, "source": msg.get("source")},
+            )
+            response["id"] = msg["id"]
+            return response
 
     def _normalize(self, msg: Dict[str, Any]) -> Dict[str, Any]:
         # garde-fous (contract stable)

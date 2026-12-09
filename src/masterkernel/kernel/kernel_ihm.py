@@ -16,6 +16,7 @@ from rich.table import Table
 from rich.text import Text
 
 from masterservice.transport.ipc.transport_ipc import TransportIpc
+from masterservice.errors.exceptions import MasterLibError
 
 
 class _ServiceIhmError(Exception):
@@ -56,6 +57,12 @@ class KernelIhm:
                 title=f"{self.app_name} — supervision Rich",
                 border_style="red",
             )
+        except MasterLibError as exc:
+            return Panel(
+                f"[bold]{exc.code}[/bold]\n{exc.message}",
+                title=f"{self.app_name} — supervision Rich",
+                border_style="red",
+            )
         except Exception as exc:
             return Panel(
                 f"Transport local indisponible : {exc}\n\nVérifie que le noyau est démarré.",
@@ -66,6 +73,7 @@ class KernelIhm:
         status = snapshot.get("kernel", {})
         transport = snapshot.get("transport", {})
         entries = snapshot.get("registry", {}).get("entries", {})
+        errors = snapshot.get("errors", [])
         header = Panel(
             f"État : [bold green]{status.get('state', 'inconnu')}[/bold green]   "
             f"PID : {status.get('pid', '—')}   "
@@ -266,7 +274,26 @@ class KernelIhm:
                 relations,
             )
 
-        return Group(header, table)
+        error_table = Table(title="Incidents récents", expand=True)
+        error_table.add_column("Heure", width=20, no_wrap=True)
+        error_table.add_column("Code", width=43, no_wrap=True, overflow="ellipsis")
+        error_table.add_column("Composant", width=28, no_wrap=True, overflow="ellipsis")
+        error_table.add_column("Opération", width=22, no_wrap=True, overflow="ellipsis")
+        error_table.add_column("Diagnostic", ratio=2, overflow="ellipsis")
+        error_table.add_column("ID", width=36, no_wrap=True, overflow="ellipsis")
+        for error in reversed(errors[-8:]):
+            error_table.add_row(
+                str(error.get("occurred_at", "—")),
+                str(error.get("code", "—")),
+                str(error.get("component", "—")),
+                str(error.get("operation") or "—"),
+                str(error.get("message", "—")),
+                str(error.get("error_id", "—")),
+            )
+        if not errors:
+            error_table.add_row("—", "Aucun incident récent", "—", "—", "—", "—")
+
+        return Group(header, table, error_table)
 
     def run(self, refresh_seconds: float = 1.0, once: bool = False) -> None:
         if once:

@@ -3,7 +3,7 @@
 import os
 import time
 import subprocess
-import traceback
+from masterservice.errors.codes import ErrorCodes
 from masterkernel.system.system_registre import RegistreEntry
 from configparser import NoOptionError
 
@@ -114,11 +114,22 @@ class ModuleScanner:
                             terminal_visible= True  # ou True pour debug    
                         )
                     else:
-                        self.system.logger.warning(f"⚠️ Fichier d'entrée introuvable pour le module : {chemin}")
-                        self.system.logger.error(f"📋 Trace:\n{traceback.format_exc()}")
+                        self.system.errors.report(
+                            FileNotFoundError(chemin_script),
+                            code=ErrorCodes.KERNEL_MODULE_ENTRY_NOT_FOUND,
+                            component="masterkernel.module_scanner",
+                            operation="load_module",
+                            severity="warning",
+                            context={"module": module, "script_path": chemin_script},
+                        )
             except Exception as e :
-                self.system.logger.error(f"[❌] Erreur lors du traitement du module '{module}' : {e}")
-                self.system.logger.debug(traceback.format_exc())
+                self.system.errors.report(
+                    e,
+                    code=ErrorCodes.KERNEL_MODULE_SCAN_FAILED,
+                    component="masterkernel.module_scanner",
+                    operation="process_module",
+                    context={"module": module},
+                )
         
     def enregistrer_module_dans_registre(self, module: str):
         from masterstruct.system.system_registre import ModuleEntry
@@ -148,7 +159,13 @@ class ModuleScanner:
                 time.sleep(5)
 
         except Exception as e:
-            self.system.logger.error(f"[❌] Erreur fatale dans ModuleScanner : {e}")
+            self.system.errors.report(
+                e,
+                code=ErrorCodes.KERNEL_MODULE_SCAN_FAILED,
+                component="masterkernel.module_scanner",
+                operation="scan",
+                severity="critical",
+            )
         finally:
             if self._stop:
                 self.system.logger.info("🛑 ModuleScanner : signal d’arrêt local reçu")

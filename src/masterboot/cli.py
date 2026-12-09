@@ -46,7 +46,7 @@ import argparse
 import os
 import sys
 from pathlib import Path
-import traceback
+from masterservice.errors import ErrorCodes
 
 
 
@@ -217,21 +217,15 @@ def _cmd_start(args: argparse.Namespace) -> int:
     try:
         return ctl.start()
     except Exception as e:
-        tb = traceback.format_exc()
-        _print(f"[BOOT] ❌ erreur: {e!r}")
-        print(tb)
+        envelope = ctl._error_manager().report(
+            e,
+            code=ErrorCodes.BOOT_COMMAND_FAILED,
+            component="masterboot.cli",
+            operation="start",
+            context={"project_root": str(project_root)},
+        )
+        print(f"[BOOT] ❌ {envelope.code} error_id={envelope.error_id}: {envelope.message}")
         return 1
-
-    """
-    try:
-        # si paths est dispo, log direct
-        from .controller import _log
-        _log(ctl.paths, tb)
-    except Exception:
-        pass
-    raise
-    """
-
 
 def _cmd_status(args: argparse.Namespace) -> int:
     project_root = _resolve_project_root(args.project_root)

@@ -4,6 +4,7 @@ from datetime import datetime
 from enum import Enum
 import json
 import threading
+from masterservice.errors.codes import ErrorCodes
 
 class DesiredState(str, Enum):
     RUNNING = "RUNNING"
@@ -25,15 +26,9 @@ class RestartPolicy(str, Enum):
     ALWAYS = "ALWAYS"
 
 
-ERROR_REGISTRY = {
-    "E-THR-001": "Exception non interceptée dans un thread géré.",
-    "E-THR-002": "Échec du démarrage d'un thread géré.",
-    "E-KERNEL-001": "La boucle principale du noyau s'est terminée anormalement.",
-    "E-PROC-001": "Échec du lancement d'un sous-processus.",
-    "E-PROC-002": "Échec de l'arrêt d'un sous-processus.",
-    "E-PROC-003": "Sous-processus terminé avec un code de retour non nul.",
-    "E-SUP-001": "Nombre limite de redémarrages atteint; intervention requise.",
-}
+# Compatibilité pour les consommateurs historiques du Rich : le catalogue
+# affiché provient désormais du même registre que ErrorManager.
+ERROR_REGISTRY = ErrorCodes.DESCRIPTIONS
 
 
 
@@ -63,6 +58,7 @@ class RegistreEntry:
         self.restart_count: int = 0
         self.last_error: Optional[str] = None
         self.last_error_code: Optional[str] = None
+        self.last_error_id: Optional[str] = None
 
         self.created_at: datetime = datetime.utcnow()
         self.updated_at: datetime = datetime.utcnow()
@@ -97,6 +93,7 @@ class RegistreEntry:
         state,
         error: Optional[str] = None,
         error_code: Optional[str] = None,
+        error_id: Optional[str] = None,
     ):
         """Met à jour l'état et horodate les transitions de cycle de vie."""
         new_state = state.value if isinstance(state, Enum) else state
@@ -120,6 +117,8 @@ class RegistreEntry:
             self.last_error = error
         if error_code is not None:
             self.last_error_code = error_code
+        if error_id is not None:
+            self.last_error_id = error_id
         self.touch()
         
     def to_dict(self) -> dict:
@@ -142,6 +141,7 @@ class RegistreEntry:
             "restart_count": self.restart_count,
             "last_error": self.last_error,
             "last_error_code": self.last_error_code,
+            "last_error_id": self.last_error_id,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
             "started_at": self.started_at.isoformat() if self.started_at else None,
@@ -595,16 +595,29 @@ class ManagerRegistre:
                     if self.system and self.system.logger:
                         self.system.logger.debug(f"[↪️] Sérialisation de l'entrée : {v.nom} ({v.type})")
                 except Exception as e:
-                    if self.system and self.system.logger:
+                    if self.system and getattr(self.system, "errors", None):
+                        self.system.errors.report(
+                            e,
+                            code=ErrorCodes.KERNEL_REGISTRY_ENTRY_SERIALIZATION_FAILED,
+                            component="masterkernel.registry",
+                            operation="serialize_entry",
+                            context={"entry_id": v.id, "entry_name": v.nom, "entry_type": v.type},
+                        )
+                    elif self.system and self.system.logger:
                         self.system.logger.warning(f"[⚠️] Échec de sérialisation pour : {v.nom} — {e}")
             json_str = json.dumps(donnees, indent=indent)
             if self.system and self.system.logger:
                 self.system.logger.info(f"[✅] Registre converti en JSON ({len(donnees)} entrées)")
             return json_str
         except Exception as e:
-            if self.system and self.system.logger:
-                self.system.logger.error(f"[❌] Erreur globale lors de la conversion JSON : {e}")
-            return "{}"
+            if self.system and getattr(self.system, "errors", None):
+                self.system.errors.report(
+                    e,
+                    code=ErrorCodes.KERNEL_REGISTRY_SERIALIZATION_FAILED,
+                    component="masterkernel.registry",
+                    operation="serialize",
+                )
+            raise
 
     def sauvegarder_json(self, chemin_fichier: str):
         """
@@ -617,7 +630,14 @@ class ManagerRegistre:
             if self.system and self.system.logger:
                 self.system.logger.info(f"[💾] Registre sauvegardé dans {chemin_fichier}")
         except Exception as e:
-            if self.system and self.system.logger:
-                self.system.logger.error(f"[❌] Échec de la sauvegarde JSON : {e}")
+            if self.system and getattr(self.system, "errors", None):
+                self.system.errors.report(
+                    e,
+                    code=ErrorCodes.KERNEL_REGISTRY_SAVE_FAILED,
+                    component="masterkernel.registry",
+                    operation="save",
+                    context={"registry_path": chemin_fichier},
+                )
+            raise
 
     ##########################################################################
