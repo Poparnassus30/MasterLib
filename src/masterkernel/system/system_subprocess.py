@@ -98,6 +98,14 @@ class ManagerSubprocess:
                 child_env["MASTERLIB_COMPONENT_ID"] = f"{app_name}.{name}"
             if env:
                 child_env.update({str(key): str(value) for key, value in env.items()})
+
+            # Les scripts enfants sont exécutés par chemin : Python ne place pas
+            # automatiquement le dossier src de MasterLib dans leur chemin d'import.
+            masterlib_src = str(Path(__file__).resolve().parents[2])
+            inherited_pythonpath = child_env.get("PYTHONPATH")
+            child_env["PYTHONPATH"] = os.pathsep.join(
+                path for path in (masterlib_src, inherited_pythonpath) if path
+            )
             process = subprocess.Popen(
                 [self.system.python_path, str(script)],
                 cwd=str(Path(cwd).resolve() if cwd else script.parent),
