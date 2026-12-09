@@ -115,6 +115,7 @@ class KernelBus:
     def __init__(self, system, registre=None):
         self.system = system
         self.registre = registre
+        self.node_id = getattr(system, "uuid_noeud", None)
         self.logger = system.logger.getChild("bus")
 
         self._handlers: dict[str, Handler] = {}
@@ -190,6 +191,7 @@ class KernelBus:
             "type": "event",
             "topic": topic,
             "source": source,
+            "source_node_id": self.node_id,
             "id": str(uuid.uuid4()),
             "ts": time.time(),
             "data": data or {},
@@ -201,12 +203,14 @@ class KernelBus:
         """Entrée unique pour TOUS les messages (thread/module/subprocess)."""
         if not isinstance(msg, dict):
             error = TypeError("Le message KernelBus doit être un objet.")
-            return self.system.errors.to_response(
+            response = self.system.errors.to_response(
                 error,
                 code=ErrorCodes.KERNEL_BUS_MESSAGE_INVALID,
                 component="masterkernel.bus",
                 operation="handle",
             )
+            response["node_id"] = self.node_id
+            return response
         msg = self._normalize(msg)
         topic = msg["topic"]
 
@@ -222,11 +226,12 @@ class KernelBus:
                 context={"topic": topic, "source": msg.get("source")},
             )
             response["id"] = msg["id"]
+            response["node_id"] = self.node_id
             return response
 
         try:
             resp = handler(msg) or {}
-            return {"ok": True, "id": msg["id"], **resp}
+            return {"ok": True, "id": msg["id"], "node_id": self.node_id, **resp}
         except Exception as exc:
             response = self.system.errors.to_response(
                 exc,
@@ -237,6 +242,7 @@ class KernelBus:
                 context={"topic": topic, "source": msg.get("source")},
             )
             response["id"] = msg["id"]
+            response["node_id"] = self.node_id
             return response
 
     def _normalize(self, msg: Dict[str, Any]) -> Dict[str, Any]:
@@ -245,6 +251,7 @@ class KernelBus:
         out.setdefault("type", "event")
         out.setdefault("topic", "unknown")
         out.setdefault("source", "unknown")
+        out.setdefault("source_node_id", self.node_id)
         out.setdefault("id", str(uuid.uuid4()))
         out.setdefault("ts", time.time())
         out.setdefault("data", {})

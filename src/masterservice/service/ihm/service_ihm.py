@@ -42,6 +42,7 @@ class ServiceIhm:
                 "schema_version": self.SNAPSHOT_SCHEMA_VERSION,
                 "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
                 "app": self.system.app_name,
+                "identity": {"node_id": self.system.uuid_noeud},
                 "kernel": self.kernel_status_provider(),
                 "transport": self.transport_provider(),
                 "registry": {"entries": self.system.registre.to_dict()},

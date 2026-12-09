@@ -71,6 +71,7 @@ class KernelIhm:
             )
 
         status = snapshot.get("kernel", {})
+        identity = snapshot.get("identity", {})
         transport = snapshot.get("transport", {})
         entries = snapshot.get("registry", {}).get("entries", {})
         errors = snapshot.get("errors", [])
@@ -78,7 +79,8 @@ class KernelIhm:
             f"État : [bold green]{status.get('state', 'inconnu')}[/bold green]   "
             f"PID : {status.get('pid', '—')}   "
             f"Démarré : {status.get('started_at') or '—'}\n"
-            f"Transport : {transport.get('name', '—')} — {transport.get('endpoint', self.endpoint_file)}",
+            f"Transport : {transport.get('name', '—')} — {transport.get('endpoint', self.endpoint_file)}\n"
+            f"UUID instance : {identity.get('node_id', '—')}",
             title=f"{snapshot.get('app', self.app_name)} — MasterKernel",
             border_style="cyan",
         )

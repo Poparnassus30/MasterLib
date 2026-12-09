@@ -3,14 +3,13 @@
 ManagerConfig
 - Charge config/config.ini
 - Auto-bootstrap si absent
-- UUID stocké DANS config.ini (section [node])
+- Les paramètres d’instance sont conservés par le registre, pas dans config.ini
 - Ajoute un header de version par défaut en commentaire en tête de fichier
 """
 
 from __future__ import annotations
 
 import os
-import uuid
 import time
 import logging
 from datetime import datetime, timezone
@@ -38,11 +37,10 @@ class ManagerConfig:
         # 2) Ajoute un header de version (commentaire) si absent
         self._ensure_header()
 
-        # 3) UUID dans config.ini (généré si manquant)
-        self._ensure_uuid_in_config()
-
-        # 4) Charge la config en mémoire
+        # 3) Charge la config en mémoire. Un éventuel ancien UUID est conservé
+        # temporairement pour migrer les installations déjà existantes vers le registre.
         self.config = self.charger_config()
+        self.legacy_node_uuid = self.get("node", "uuid", fallback=None)
 
         # 5) Base path peut être surchargé par config.ini (optionnel)
         self.base_path = self.config.get("system", "app_path", fallback=self.base_path)
@@ -52,39 +50,33 @@ class ManagerConfig:
         self.venv_path = self.config.get("system", "venv_path", fallback="") or self._detect_venv_path()
         self.python_path = os.path.join(self.venv_path, "bin", "python") if self.venv_path else ""
 
-        # 7) UUID node
-        self.uuid_noeud = self.get("node", "uuid", fallback=None)
-        if not self.uuid_noeud:
-            # sécurité : ne devrait pas arriver car _ensure_uuid_in_config le met
-            self.uuid_noeud = str(uuid.uuid4())
-            self.set_valeur("node", "uuid", self.uuid_noeud)
 
-    def get_or_create_uuid(self) -> str:
-        """Retourne l'UUID du node depuis config.ini, le génère et le sauvegarde s'il manque."""
-        section = "node"
-        key = "uuid"
+    def supprimer_uuid_historique(self) -> None:
+        """Retire l'ancien [node].uuid après sa migration réussie vers le registre."""
+        path = self._chemin_config
+        with open(path, "r", encoding="utf-8") as source:
+            lines = source.readlines()
 
-        if not self.config.has_section(section):
-            self.config.add_section(section)
+        in_node = False
+        removed = False
+        kept = []
+        for line in lines:
+            stripped = line.strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                in_node = stripped[1:-1].strip().lower() == "node"
+            if in_node and "=" in line:
+                key = line.split("=", 1)[0].strip().lower()
+                if key == "uuid":
+                    removed = True
+                    continue
+            kept.append(line)
 
-        uid = (self.config.get(section, key, fallback="") or "").strip()
-        if not uid:
-            uid = str(uuid.uuid4())
-            self.config.set(section, key, uid)
-
-            # Sauvegarde (utilise ta méthode existante si tu l'as)
-            if hasattr(self, "sauvegarder_config"):
-                self.sauvegarder_config()
-            elif hasattr(self, "save"):
-                self.save()
-            else:
-                # fallback simple
-                with open(self.config_path, "w", encoding="utf-8") as f:
-                    self.config.write(f)
-
-            self.logger.info(f"🆔 UUID généré et stocké dans config.ini : {uid}")
-
-        return uid
+        if removed:
+            with open(path, "w", encoding="utf-8") as target:
+                target.writelines(kept)
+            self.config = self.charger_config()
+            self.legacy_node_uuid = None
+            self.logger.info("🆔 Ancien UUID retiré de config.ini après migration vers le registre.")
 
     def get_python_path(self) -> str:
         venv_path = self.get("system", "venv_path", fallback="") or self._detect_venv_path()
@@ -98,7 +90,7 @@ class ManagerConfig:
     def _ensure_config_file(self) -> None:
         """Crée config/config.ini si absent.
         - Priorité : config/config_default.ini ou config/config_defaut.ini si présent
-        - Sinon : crée un minimal fonctionnel (system + node + metier).
+        - Sinon : crée un minimal fonctionnel (system + metier).
         """
         config_path = self._chemin_config
         config_dir = os.path.dirname(config_path)
@@ -114,8 +106,7 @@ class ManagerConfig:
             self.logger.info(f"🧩 config.ini généré depuis template : {template}")
         else:
             venv_path = self._detect_venv_path()
-            node_uuid = str(uuid.uuid4())
-            minimal = self._minimal_config_text(app_path=self.base_path, venv_path=venv_path, node_uuid=node_uuid)
+            minimal = self._minimal_config_text(app_path=self.base_path, venv_path=venv_path)
             with open(config_path, "w", encoding="utf-8") as f:
                 f.write(minimal)
             self.logger.info(f"🧩 config.ini créé (minimal) : {config_path}")
@@ -130,7 +121,7 @@ class ManagerConfig:
                 return p
         return None
 
-    def _minimal_config_text(self, app_path: str, venv_path: str, node_uuid: str) -> str:
+    def _minimal_config_text(self, app_path: str, venv_path: str) -> str:
         header = self._header_text()
         return (
             header
@@ -138,9 +129,6 @@ class ManagerConfig:
             + "[system]\n"
             + f"app_path = {app_path}\n"
             + (f"venv_path = {venv_path}\n" if venv_path else "venv_path =\n")
-            + "\n"
-            + "[node]\n"
-            + f"uuid = {node_uuid}\n"
             + "\n"
             + "[metier]\n"
             + "; paramètres spécifiques au programme métier (ex: caméra, UI, robot, etc.)\n"
@@ -166,7 +154,7 @@ class ManagerConfig:
         return (
             f"; {self.HEADER_MARKER}={self.DEFAULT_CONFIG_VERSION}\n"
             f"; generated_utc={now}\n"
-            "; note: ce fichier est local (non versionné), il peut contenir un UUID machine\n"
+            "; note: ce fichier contient les paramètres de l’application; l’identité est gérée par le registre\n"
         )
 
     def _ensure_header(self) -> None:
@@ -184,67 +172,6 @@ class ManagerConfig:
         with open(path, "w", encoding="utf-8") as f:
             f.write(header + content)
         self.logger.info("📝 Header version ajouté en tête de config.ini")
-
-    # ---------------------------------------------------------------------
-    # UUID dans config.ini (section [node])
-    def _ensure_uuid_in_config(self) -> None:
-        path = self._chemin_config
-        with open(path, "r", encoding="utf-8") as f:
-            lines = f.readlines()
-
-        in_node = False
-        node_found = False
-        uuid_line_idx = None
-        node_header_idx = None
-
-        def is_section(line: str) -> bool:
-            s = line.strip()
-            return s.startswith("[") and s.endswith("]")
-
-        for i, line in enumerate(lines):
-            stripped = line.strip()
-
-            if is_section(line):
-                in_node = (stripped.lower() == "[node]")
-                if in_node:
-                    node_found = True
-                    node_header_idx = i
-                continue
-
-            if in_node:
-                if not stripped or stripped.startswith(";") or stripped.startswith("#"):
-                    continue
-                if stripped.lower().startswith("uuid"):
-                    uuid_line_idx = i
-                    break
-
-        new_uuid = str(uuid.uuid4())
-
-        if not node_found:
-            if lines and not lines[-1].endswith("\n"):
-                lines[-1] += "\n"
-            lines += ["\n", "[node]\n", f"uuid = {new_uuid}\n"]
-            with open(path, "w", encoding="utf-8") as f:
-                f.writelines(lines)
-            self.logger.info("🎲 UUID généré et ajouté (nouvelle section [node])")
-            return
-
-        if uuid_line_idx is None:
-            insert_at = node_header_idx + 1 if node_header_idx is not None else len(lines)
-            lines.insert(insert_at, f"uuid = {new_uuid}\n")
-            with open(path, "w", encoding="utf-8") as f:
-                f.writelines(lines)
-            self.logger.info("🎲 UUID généré et ajouté dans [node]")
-            return
-
-        current = lines[uuid_line_idx].split("=", 1)
-        if len(current) == 2 and current[1].strip():
-            return  # déjà OK
-
-        lines[uuid_line_idx] = f"uuid = {new_uuid}\n"
-        with open(path, "w", encoding="utf-8") as f:
-            f.writelines(lines)
-        self.logger.info("🎲 UUID généré (remplacement uuid vide)")
 
     # ---------------------------------------------------------------------
     # Chargement / rechargement

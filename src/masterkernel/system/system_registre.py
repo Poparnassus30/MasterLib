@@ -4,6 +4,7 @@ from datetime import datetime
 from enum import Enum
 import json
 import threading
+from pathlib import Path
 from masterservice.errors.codes import ErrorCodes
 
 class DesiredState(str, Enum):
@@ -350,19 +351,101 @@ class ModuleEntry(RegistreEntry):
 
 # Manager global du registre
 class ManagerRegistre:
-    def __init__(self, system = None):
+    """Registre runtime et propriétaire de l'identité persistante de l'instance."""
+
+    def __init__(self, system=None, identity_file=None, registry_file=None, legacy_node_uuid=None):
         self.system = system
+        self.identity_file = Path(identity_file) if identity_file else None
+        self.registry_file = Path(registry_file) if registry_file else None
 
         self._registre: Dict[str, RegistreEntry] = {}
         self._grouped_cache: dict[str, list[tuple]] = {}
         self._lock = threading.RLock()
-        """
-        try:
-            entry.uuid_noeud = self.system.uuid_noeud
-        except AttributeError:
+        self.node_uuid = self._load_or_create_node_uuid(legacy_node_uuid)
+        if self.system is not None:
+            self.system.uuid_noeud = self.node_uuid
+
+    def _load_or_create_node_uuid(self, legacy_node_uuid=None) -> str:
+        """Charge l'identité du registre, migre l'ancien snapshot ou crée une UUID."""
+        candidates = []
+        if self.identity_file and self.identity_file.exists():
+            try:
+                data = json.loads(self.identity_file.read_text(encoding="utf-8"))
+                candidates.append(data.get("node_uuid"))
+            except Exception as exc:
+                if self.system and getattr(self.system, "errors", None):
+                    self.system.errors.report(
+                        exc,
+                        code=ErrorCodes.KERNEL_REGISTRY_IDENTITY_LOAD_FAILED,
+                        component="masterkernel.registry",
+                        operation="load_identity",
+                        severity="warning",
+                        context={"identity_path": str(self.identity_file)},
+                    )
+
+        # Migration depuis le format historique registry.json, qui stockait
+        # uuid_noeud dans chaque entrée mais ne rechargeait pas ce snapshot.
+        if self.registry_file and self.registry_file.exists():
+            try:
+                data = json.loads(self.registry_file.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    candidates.extend(
+                        entry.get("uuid_noeud")
+                        for entry in data.values()
+                        if isinstance(entry, dict)
+                    )
+            except Exception as exc:
+                if self.system and getattr(self.system, "errors", None):
+                    self.system.errors.report(
+                        exc,
+                        code=ErrorCodes.KERNEL_REGISTRY_IDENTITY_LOAD_FAILED,
+                        component="masterkernel.registry",
+                        operation="migrate_identity",
+                        severity="warning",
+                        context={"registry_path": str(self.registry_file)},
+                    )
+
+        candidates.append(legacy_node_uuid)
+        node_uuid = None
+        for candidate in candidates:
+            if not candidate:
+                continue
+            try:
+                node_uuid = str(uuid.UUID(str(candidate).strip()))
+                break
+            except (ValueError, AttributeError, TypeError):
+                continue
+
+        if node_uuid is None:
+            node_uuid = str(uuid.uuid4())
             if self.system and self.system.logger:
-                self.system.logger.warning("[⚠️] uuid_noeud non disponible lors de l'ajout au registre.")
-        """
+                self.system.logger.info("🆔 Nouvelle identité d’instance créée par le registre : %s", node_uuid)
+        self._save_node_uuid(node_uuid)
+        return node_uuid
+
+    def _save_node_uuid(self, node_uuid: str) -> None:
+        """Persiste immédiatement l'identité pour qu'elle survive à un arrêt brutal."""
+        if self.identity_file is None:
+            return
+        try:
+            self.identity_file.parent.mkdir(parents=True, exist_ok=True)
+            temporary = self.identity_file.with_suffix(self.identity_file.suffix + ".tmp")
+            temporary.write_text(
+                json.dumps({"schema_version": 1, "node_uuid": node_uuid}, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            temporary.replace(self.identity_file)
+        except Exception as exc:
+            if self.system and getattr(self.system, "errors", None):
+                self.system.errors.report(
+                    exc,
+                    code=ErrorCodes.KERNEL_REGISTRY_IDENTITY_SAVE_FAILED,
+                    component="masterkernel.registry",
+                    operation="save_identity",
+                    severity="critical",
+                    context={"identity_path": str(self.identity_file)},
+                )
+            raise
 
     #############################################################
     # Commande principale du registre
@@ -385,8 +468,7 @@ class ManagerRegistre:
 
     def ajouter(self, entry: RegistreEntry):
         with self._lock:
-            if self.system:
-                entry.uuid_noeud = self.system.uuid_noeud
+            entry.uuid_noeud = self.node_uuid
             self._registre[entry.id] = entry
             self.lier_automatiquement(entry)  # auto-relation intelligente
         

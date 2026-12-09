@@ -7,7 +7,6 @@ import threading
 import subprocess
 import sys
 import time
-import uuid
 import shutil
 import pkgutil
 import select
@@ -62,10 +61,20 @@ class System:
             raise
         self.python_path = self.config_manager.get_python_path()
 
-        self.uuid_noeud = self.config_manager.uuid_noeud
-    
-        # .initialisatoion du registre
-        self.registre = ManagerRegistre(system =self)
+        # Le registre est la source durable de l'identité de cette instance.
+        registry_file = getattr(self.paths, "registry_file", None)
+        if registry_file is None:
+            registry_file = os.path.join(self.base_path, "data", "registry", "registry.json")
+        identity_file = os.path.join(os.path.dirname(str(registry_file)), "instance.json")
+        self.registre = ManagerRegistre(
+            system=self,
+            identity_file=identity_file,
+            registry_file=registry_file,
+            legacy_node_uuid=self.config_manager.legacy_node_uuid,
+        )
+        self.uuid_noeud = self.registre.node_uuid
+        # La valeur historique n'est supprimée qu'après écriture réussie dans le registre.
+        self.config_manager.supprimer_uuid_historique()
         try:
             # 1) SYSTEM
             sys_entry = SystemEntry("system")

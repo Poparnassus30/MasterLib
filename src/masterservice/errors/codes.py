@@ -65,6 +65,8 @@ class ErrorCodes:
     KERNEL_REGISTRY_ENTRY_SERIALIZATION_FAILED = "MLIB.KERNEL.REGISTRY.ENTRY_SERIALIZATION_FAILED"
     KERNEL_REGISTRY_SERIALIZATION_FAILED = "MLIB.KERNEL.REGISTRY.SERIALIZATION_FAILED"
     KERNEL_REGISTRY_SAVE_FAILED = "MLIB.KERNEL.REGISTRY.SAVE_FAILED"
+    KERNEL_REGISTRY_IDENTITY_LOAD_FAILED = "MLIB.KERNEL.REGISTRY.IDENTITY_LOAD_FAILED"
+    KERNEL_REGISTRY_IDENTITY_SAVE_FAILED = "MLIB.KERNEL.REGISTRY.IDENTITY_SAVE_FAILED"
 
     KERNEL_MODULE_SCAN_FAILED = "MLIB.KERNEL.MODULE_SCAN.FAILED"
     KERNEL_MODULE_ENTRY_NOT_FOUND = "MLIB.KERNEL.MODULE.ENTRY_NOT_FOUND"
@@ -127,6 +129,8 @@ class ErrorCodes:
         KERNEL_REGISTRY_ENTRY_SERIALIZATION_FAILED: "Une entrée du registre n'a pas pu être sérialisée.",
         KERNEL_REGISTRY_SERIALIZATION_FAILED: "Le registre n'a pas pu être converti en JSON.",
         KERNEL_REGISTRY_SAVE_FAILED: "Le registre n'a pas pu être sauvegardé.",
+        KERNEL_REGISTRY_IDENTITY_LOAD_FAILED: "L'identité de l'instance n'a pas pu être chargée depuis le registre.",
+        KERNEL_REGISTRY_IDENTITY_SAVE_FAILED: "L'identité de l'instance n'a pas pu être sauvegardée dans le registre.",
         KERNEL_MODULE_SCAN_FAILED: "L'analyse ou le chargement d'un module a échoué.",
         KERNEL_MODULE_ENTRY_NOT_FOUND: "Le fichier d'entrée configuré du module est introuvable.",
         KERNEL_IHM_SNAPSHOT_UNAVAILABLE: "Le snapshot de supervision est indisponible.",
