@@ -252,6 +252,7 @@ class KernelIhm:
             state_style = {
                 "RUNNING": "green",
                 "STARTING": "yellow",
+                "RESTARTING": "bold yellow",
                 "STOPPING": "yellow",
                 "STOPPED": "dim",
                 "CRASHED": "bold red",

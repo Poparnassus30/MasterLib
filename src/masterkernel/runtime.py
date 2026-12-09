@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional
 
 from .paths import build_paths, Paths
@@ -57,14 +58,19 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.add_argument("--paths-mode", default="auto", choices=["auto", "local", "xdg"], help="Mode de Paths")
     args = p.parse_args(argv)
 
+    project_root = Path(args.project_root).expanduser().resolve()
+    app_entrypoint = project_root / "src" / "app.py"
+
     class DefaultAppCore:
-        # minimal: le kernel a juste besoin d’un objet
+        """Décrit l'application du projet sans l'importer dans le processus noyau."""
         name = args.app_name or "masterkernel"
+        # Le noyau lance ce point d'entrée comme processus enfant supervisé.
+        entrypoint = app_entrypoint if app_entrypoint.is_file() else None
 
     return run(
         DefaultAppCore(),
         app_name=args.app_name or "masterkernel",
-        app_root=args.project_root,
+        app_root=str(project_root),
         paths_mode=args.paths_mode,
     )
 

@@ -16,6 +16,7 @@ class EntryState(str, Enum):
     STARTING = "STARTING"
     RUNNING = "RUNNING"
     STOPPING = "STOPPING"
+    RESTARTING = "RESTARTING"
     STOPPED = "STOPPED"
     CRASHED = "CRASHED"
     ERROR = "ERROR"

@@ -7,6 +7,8 @@ from __future__ import annotations
 import logging
 import os
 import threading
+import time
+from pathlib import Path
 from datetime import datetime, timezone
 
 from masterkernel.kernel.kernel_bus import KernelBus
@@ -24,6 +26,7 @@ class Kernel:
         self.ctx = ctx
         self.system = getattr(ctx, "system", None)
         self.paths = getattr(ctx, "paths", None)
+        self.app_core = getattr(ctx, "app_core", None)
         if isinstance(ctx, dict):
             self.system = self.system or ctx.get("system")
             self.paths = self.paths or ctx.get("paths")
@@ -36,6 +39,18 @@ class Kernel:
             )
 
         self.logger = getattr(self.system, "logger", logging.getLogger("MasterKernel"))
+        app_entrypoint = getattr(self.app_core, "entrypoint", None)
+        self.app_core_entrypoint = Path(app_entrypoint).resolve() if app_entrypoint else None
+        self.app_core_name = getattr(self.app_core, "name", self.system.app_name)
+        self._app_core_process_key = "app_core"
+        self._app_core_process = None
+        self._app_core_entry = None
+        self._app_restart_times: list[float] = []
+        self._app_restart_deadline: float | None = None
+        self._app_supervisor_exhausted = False
+        self._app_restart_limit = 3
+        self._app_restart_window = 60.0
+        self._app_restart_delays = (1.0, 2.0, 4.0)
         self.running = False
         self.stopping = False
         self.started_at: str | None = None
@@ -160,6 +175,113 @@ class Kernel:
         self._shutdown_event.wait(0.2)
         self.stop(reason=reason)
 
+    def _launch_app_core(self) -> None:
+        """Lance le point d'entrée métier via le gestionnaire de sous-processus."""
+        if self.app_core_entrypoint is None:
+            return
+        try:
+            process, entry = self.system.process_manager.run_script(
+                self._app_core_process_key,
+                self.app_core_entrypoint,
+                entry_name=self.app_core_name,
+                cwd=self.paths.app_root,
+                parent_entry_id=self.kernel_entry.id,
+                restart_count=max(0, len(self._app_restart_times)),
+            )
+            self._app_core_process = process
+            self._app_core_entry = entry
+            self._app_core_started_at = time.monotonic()
+            self._app_restart_deadline = None
+            self.logger.info(
+                "Application métier démarrée : %s (PID %s).",
+                self.app_core_name, process.pid,
+            )
+        except Exception:
+            self._app_core_entry = self.system.process_manager.entry_registry.get(
+                self._app_core_process_key
+            )
+            self.logger.exception("Échec du lancement de l'application métier %s.", self.app_core_name)
+            self._schedule_app_core_restart(self._app_core_entry)
+
+    def _schedule_app_core_restart(self, entry) -> None:
+        """Planifie une relance bornée avec délai progressif après un échec."""
+        now = time.monotonic()
+        self._app_restart_times = [
+            started for started in self._app_restart_times
+            if now - started <= self._app_restart_window
+        ]
+        self._app_restart_times.append(now)
+        restart_count = len(self._app_restart_times)
+
+        if restart_count > self._app_restart_limit:
+            error = RuntimeError(
+                f"La limite de {self._app_restart_limit} relances de l'application métier "
+                f"en {self._app_restart_window:.0f} secondes est atteinte."
+            )
+            self.system.errors.report(
+                error,
+                code=ErrorCodes.KERNEL_SUPERVISION_RESTART_LIMIT_REACHED,
+                component="masterkernel.app_core",
+                operation="restart_limit",
+                entry=entry,
+                state=EntryState.ERROR.value,
+                context={
+                    "app_name": self.app_core_name,
+                    "restart_count": restart_count,
+                    "restart_limit": self._app_restart_limit,
+                    "window_seconds": self._app_restart_window,
+                },
+            )
+            self._app_supervisor_exhausted = True
+            self._app_restart_deadline = None
+            return
+
+        if entry is not None:
+            entry.restart_count = restart_count
+            entry.set_state(EntryState.RESTARTING)
+        delay = self._app_restart_delays[min(restart_count - 1, len(self._app_restart_delays) - 1)]
+        self._app_restart_deadline = now + delay
+        self.logger.warning(
+            "Relance %s/%s de %s planifiée dans %.0f s.",
+            restart_count, self._app_restart_limit, self.app_core_name, delay,
+        )
+
+    def _supervise_app_core(self) -> None:
+        """Détecte la fin du processus métier et applique la politique de relance."""
+        if self.app_core_entrypoint is None or self._app_supervisor_exhausted:
+            return
+
+        process = self._app_core_process
+        if process is None:
+            if self._app_restart_deadline is not None and time.monotonic() >= self._app_restart_deadline:
+                self._launch_app_core()
+            return
+
+        return_code = process.poll()
+        if return_code is None:
+            started_at = getattr(self, "_app_core_started_at", None)
+            if started_at is not None and time.monotonic() - started_at >= self._app_restart_window:
+                self._app_restart_times.clear()
+            return
+
+        # Le gestionnaire met à jour le registre et rapporte les sorties en échec.
+        self.system.process_manager.is_alive(self._app_core_process_key)
+        entry = self.system.process_manager.entry_registry.get(self._app_core_process_key)
+        if return_code == 0 and entry is not None and entry.desired_state == DesiredState.RUNNING.value:
+            self.system.errors.report(
+                RuntimeError("Le processus métier s'est terminé sans arrêt demandé."),
+                code=ErrorCodes.KERNEL_PROCESS_UNEXPECTED_EXIT,
+                component="masterkernel.app_core",
+                operation="monitor_exit",
+                entry=entry,
+                state=EntryState.CRASHED.value,
+                context={"app_name": self.app_core_name, "return_code": return_code},
+            )
+
+        self._app_core_process = None
+        self._app_core_entry = entry
+        self._schedule_app_core_restart(entry)
+
     def run(self) -> int:
         self.running = True
         self.started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -176,8 +298,12 @@ class Kernel:
             parent_entry_id=self.kernel_entry.id,
         )
 
+        if self.app_core_entrypoint is not None:
+            self._launch_app_core()
+
         try:
-            self._shutdown_event.wait()
+            while not self._shutdown_event.wait(0.25):
+                self._supervise_app_core()
         except KeyboardInterrupt:
             self.stop(reason="keyboard_interrupt")
         finally:

@@ -50,13 +50,24 @@ la capturer localement puis la signaler explicitement avec
 la laisser remonter jusqu'au wrapper géré. Ne la signale pas puis ne la relance
 pas : cela créerait deux incidents pour la même panne.
 
-Les sous-processus doivent passer par `system.process_manager.run(...)`, puis
-`stop(...)` ou `stop_all()`. L'API actuelle cherche un script
-`<chemin_module>/<nom>.py` (par défaut le répertoire configuré `modules`). Elle
-enregistre le PID du processus enfant, son PPID, son propriétaire et son état.
-Le contrôle de disponibilité par socket est facultatif pour le démarrage,
-mais un démarrage non confirmé produit l'incident
-`MLIB.KERNEL.PROCESS.STARTUP_UNCONFIRMED`.
+Les sous-processus de modules passent par `system.process_manager.run(...)`,
+puis `stop(...)` ou `stop_all()`. Cette API cherche un script
+`<chemin_module>/<nom>.py` (par défaut le répertoire configuré `modules`).
+
+Le processus métier principal est déclaré par le point d'entrée
+`<racine_du_projet>/src/app.py`. Lorsqu'il existe, `master start` le transmet au
+noyau comme `app_core`. Le noyau le lance comme processus enfant via
+`system.process_manager.run_script(...)`, sans contrôle de socket de module.
+L'entrée ReineRouge apparaît dans le registre avec son PID, son PPID et son lien
+vers le noyau. Si `src/app.py` est absent, le noyau démarre sans processus
+métier.
+
+Le noyau surveille la sortie de `app_core`. Tant que son arrêt n'a pas été
+demandé, une fin inattendue déclenche jusqu'à trois relances dans une fenêtre
+de 60 secondes, avec des délais de 1, 2 puis 4 secondes. Après ces tentatives,
+l'entrée passe à `ERROR` et `ErrorManager` enregistre
+`MLIB.KERNEL.SUPERVISION.RESTART_LIMIT_REACHED`. Un arrêt normal demandé par
+`master stop` ne déclenche pas de relance.
 
 ## Cycle de vie et erreurs
 
@@ -128,16 +139,12 @@ pas tout l'historique. Pour enquêter, cherche le même `error_id` dans le log.
 
 ## Limites actuelles à connaître
 
-- Le `runtime.Context` contient `app_core`, `paths` et `system`, mais le
-  `Kernel` actuel ne démarre pas encore l'objet `app_core` et ne fournit pas de
-  hook documenté de cycle de vie métier. Cette intégration devra être ajoutée
-  avant que ReineRouge puisse démarrer sa boucle depuis ce point d'entrée.
+- La politique de relance de `app_core` est fixe pour l'instant : trois
+  tentatives dans une fenêtre de 60 secondes, avec un délai de 1, 2 puis
+  4 secondes. Elle n'est pas encore configurable depuis `config.ini`.
 - Le gestionnaire observe les tâches qui lui sont confiées. Il ne peut pas
   inventorier automatiquement un thread ou un processus créé directement avec
   `threading.Thread` ou `subprocess.Popen` ailleurs dans le code.
-- Une politique de redémarrage et la détection d'une boucle de redémarrages ne
-  sont pas encore implémentées. Le catalogue contient un code prévu pour la
-  limite de relances, mais aucun superviseur ne l'émet actuellement.
 - Les métriques CPU et mémoire ne sont pas encore renseignées dans le snapshot
   des entrées. L'affichage peut réserver ces colonnes, mais ne constitue pas
   encore une mesure exploitable de charge.

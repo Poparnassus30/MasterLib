@@ -6,6 +6,7 @@ import signal
 import psutil
 import socket
 import time
+from pathlib import Path
 
 from masterkernel.system.system_registre import SubprocessEntry
 from masterservice.errors.codes import ErrorCodes
@@ -16,6 +17,103 @@ class ManagerSubprocess:
         self.system = system_ref
         self.process_registry = {}  # Clé : nom du module, Valeur : Popen
         self.entry_registry = {}
+
+    def run_script(
+        self,
+        name: str,
+        script_path: str | Path,
+        *,
+        entry_name: str | None = None,
+        cwd: str | Path | None = None,
+        parent_entry_id: str | None = None,
+        restart_count: int = 0,
+    ) -> tuple[subprocess.Popen, SubprocessEntry]:
+        """Lance un point d'entrée Python arbitraire sans contrôle de socket de module.
+
+        Cette variante sert notamment à exécuter app_core comme processus
+        enfant du noyau. Elle réutilise son entrée de registre lors des relances,
+        afin de conserver une ligne logique stable et le PID courant.
+        """
+        script = Path(script_path).expanduser().resolve()
+        if not script.is_file():
+            error = FileNotFoundError(str(script))
+            self.system.errors.report(
+                error,
+                code=ErrorCodes.KERNEL_PROCESS_SCRIPT_NOT_FOUND,
+                component="masterkernel.process",
+                operation="run_script",
+                context={"process_name": name, "script_path": str(script)},
+            )
+            raise error
+
+        current = self.process_registry.get(name)
+        if current is not None and current.poll() is None:
+            raise RuntimeError(f"Le processus géré {name!r} est déjà actif (PID {current.pid}).")
+
+        entry = self.entry_registry.get(name)
+        if entry is None:
+            entry = self.system.registre.creer_subprocess(
+                nom=entry_name or name,
+                chemin_exec=str(script),
+                terminal=False,
+                parent_entry_id=parent_entry_id,
+            )
+            self.entry_registry[name] = entry
+        else:
+            entry.path_exec = str(script)
+            entry.parent_entry_id = parent_entry_id
+            if parent_entry_id:
+                entry.ajouter_relation(parent_entry_id)
+            entry.pid = None
+            entry.ppid = None
+            entry.en_cours = False
+            entry.en_ligne = False
+            entry.demarrage = True
+            entry.set_desired("RUNNING")
+            entry.set_state("STARTING")
+
+        entry.source = "masterkernel.app_core"
+        entry.restart_count = restart_count
+        entry.meta.update({
+            "managed_by": "MasterKernel.process_manager",
+            "entrypoint": str(script),
+            "restart_count": restart_count,
+        })
+        try:
+            process = subprocess.Popen(
+                [self.system.python_path, str(script)],
+                cwd=str(Path(cwd).resolve() if cwd else script.parent),
+                stdin=subprocess.DEVNULL,
+                start_new_session=(os.name != "nt"),
+            )
+        except Exception as exc:
+            entry.en_cours = False
+            self.system.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_PROCESS_START_FAILED,
+                component="masterkernel.process",
+                operation="run_script",
+                entry=entry,
+                state="CRASHED",
+                context={"process_name": name, "script_path": str(script)},
+            )
+            raise
+
+        entry.pid = process.pid
+        entry.ppid = self._get_parent_pid(process.pid)
+        entry.en_cours = True
+        entry.en_ligne = True
+        entry.demarrage = False
+        entry.meta["manager_pid"] = process.pid
+        entry.set_desired("RUNNING")
+        entry.set_state("RUNNING")
+        self.process_registry[name] = process
+        self.entry_registry[name] = entry
+        self.system.logger.info(
+            "[🚀] Point d'entrée '%s' démarré (PID %s, PPID %s).",
+            entry.nom, process.pid, entry.ppid,
+        )
+        return process, entry
 
     def run(
         self, name: str, chemin_module: str = "modules",
