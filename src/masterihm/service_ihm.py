@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 import threading
 from datetime import datetime, timezone
 from typing import Any, Callable
@@ -15,11 +16,15 @@ from masterservice.errors import ErrorCodes, MasterLibError
 
 
 class ServiceIhm:
-    """Publie un snapshot de supervision sans exposer de commande de pilotage."""
+    """Publie l'état applicatif sur changement et les métriques à part."""
 
     COMPONENT_ID = "masterihm.service"
+    METRICS_COMPONENT_ID = "masterihm.metrics"
     TOPIC = "ihm.snapshot"
-    SNAPSHOT_SCHEMA_VERSION = 2
+    TOPIC_CHANGED = "ihm.snapshot.changed"
+    TOPIC_METRICS = "ihm.metrics"
+    SNAPSHOT_SCHEMA_VERSION = 3
+    METRICS_INTERVAL_SECONDS = 1.0
     REGISTRY_FIELDS = (
         "id", "nom", "type", "pid", "tid", "parent_entry_id", "ppid",
         "relations", "desired_state", "state", "restart_policy",
@@ -43,52 +48,116 @@ class ServiceIhm:
         self.transport_provider = transport_provider
         self.bus_endpoint = bus_endpoint
         self.client: MasterBusClient | None = None
+        self.metrics_client: MasterBusClient | None = None
         self._stop_event = threading.Event()
+        self._state_dirty = threading.Event()
+        self._wake_event = threading.Event()
+        self._change_lock = threading.Lock()
         self._thread = None
+        self._notify_thread = None
+        self._metrics_thread = None
         self._last_bus_error: tuple[str, str] | None = None
         self._process_handles: dict[int, psutil.Process] = {}
+        self._metrics_lock = threading.Lock()
+        self._revision = 0
+        self._state_signature: str | None = None
 
     @property
     def is_running(self) -> bool:
-        return bool(self._thread and self._thread.is_alive())
+        return bool(
+            (self._thread and self._thread.is_alive())
+            or (self._notify_thread and self._notify_thread.is_alive())
+            or (self._metrics_thread and self._metrics_thread.is_alive())
+        )
 
     def start(self, thread_manager, *, parent_entry_id: str | None = None) -> None:
-        """S'inscrit au broker puis démarre le worker de réponse dans un thread géré."""
+        """Inscrit les producteurs et démarre les consommateurs supervisés."""
         if self.is_running:
             return
         client = MasterBusClient(
-            self.bus_endpoint,
-            self.COMPONENT_ID,
-            node_id=str(self.system.uuid_noeud),
-            timeout=0.25,
+            self.bus_endpoint, self.COMPONENT_ID,
+            node_id=str(self.system.uuid_noeud), timeout=2.0,
+        )
+        metrics_client = MasterBusClient(
+            self.bus_endpoint, self.METRICS_COMPONENT_ID,
+            node_id=str(self.system.uuid_noeud), timeout=2.0,
         )
         client.connect()
-        # Initialise l'échantillonnage non bloquant avant le premier snapshot.
-        psutil.cpu_percent(interval=None)
-        self._stop_event.clear()
-        self.client = client
         try:
+            metrics_client.connect()
+            # Initialise la base psutil; le prochain relevé fournira le premier % CPU.
+            psutil.cpu_percent(interval=None)
+            self._stop_event.clear()
+            self._state_dirty.clear()
+            self._wake_event.clear()
+            self.client = client
+            self.metrics_client = metrics_client
+            self.system.registre.add_change_listener(self._on_application_change)
+            self.system.errors.add_change_listener(self._on_application_change)
             self._thread = thread_manager.run(
-                "service.ihm.bus",
-                self._serve,
-                client,
-                owner_name="kernel",
-                parent_entry_id=parent_entry_id,
+                "service.ihm.bus", self._serve, client,
+                owner_name="kernel", parent_entry_id=parent_entry_id,
+            )
+            self._notify_thread = thread_manager.run(
+                "service.ihm.notify", self._serve_notifier, client,
+                owner_name="kernel", parent_entry_id=parent_entry_id,
+            )
+            self._metrics_thread = thread_manager.run(
+                "service.ihm.metrics", self._serve_metrics, metrics_client,
+                owner_name="kernel", parent_entry_id=parent_entry_id,
             )
         except Exception:
-            self.client = None
+            self.system.registre.remove_change_listener(self._on_application_change)
+            self.system.errors.remove_change_listener(self._on_application_change)
+            self._stop_event.set()
+            self._wake_event.set()
             try:
                 client.close()
             except Exception:
                 pass
+            try:
+                metrics_client.close()
+            except Exception:
+                pass
+            self.client = None
+            self.metrics_client = None
             raise
 
     def stop(self) -> None:
-        """Demande l'arrêt coopératif du worker avant l'arrêt du broker."""
+        """Arrête l'échantillonneur et réveille le consommateur en attente."""
         self._stop_event.set()
+        self._wake_event.set()
+        self.system.registre.remove_change_listener(self._on_application_change)
+        self.system.errors.remove_change_listener(self._on_application_change)
+        client = self.client
+        if client is not None:
+            try:
+                client.wake()
+            except Exception:
+                pass
+
+    def _on_application_change(self) -> None:
+        """Signale un changement métier sans construire le snapshot dans le callback."""
+        with self._change_lock:
+            should_wake = not self._state_dirty.is_set()
+            self._state_dirty.set()
+        if should_wake:
+            self._wake_event.set()
+
+    def _serve_notifier(self, client: MasterBusClient) -> None:
+        """Réveille le lecteur bus depuis un thread, sans bloquer le registre."""
+        while True:
+            self._wake_event.wait()
+            self._wake_event.clear()
+            if self._stop_event.is_set():
+                return
+            try:
+                client.wake()
+            except Exception as exc:
+                self._report_bus_error(exc)
 
     def _serve(self, client: MasterBusClient) -> None:
-        """Traite les requêtes d'IHM reçues sur MasterBus; aucune action de contrôle."""
+        """Traite les requêtes et publie les transitions, sans polling à vide."""
         try:
             while not self._stop_event.is_set():
                 try:
@@ -101,7 +170,16 @@ class ServiceIhm:
                     continue
 
                 if message is None:
-                    self._stop_event.wait(0.025)
+                    if self._stop_event.is_set():
+                        break
+                    with self._change_lock:
+                        state_changed = self._state_dirty.is_set()
+                        self._state_dirty.clear()
+                    if state_changed:
+                        try:
+                            self._publish_state_if_changed(client)
+                        except Exception as exc:
+                            self._report_bus_error(exc)
                     continue
                 self._last_bus_error = None
                 if message.kind != "request":
@@ -118,8 +196,7 @@ class ServiceIhm:
                         context={"topic": message.topic},
                     )
                     response = self.system.errors.to_response(
-                        error,
-                        correlation_id=message.message_id,
+                        error, correlation_id=message.message_id,
                         component="masterihm.service_ihm",
                     )
                 try:
@@ -134,29 +211,42 @@ class ServiceIhm:
                     self._report_bus_error(exc)
             self.client = None
 
+    def _serve_metrics(self, client: MasterBusClient) -> None:
+        """Échantillonne les ressources système sans modifier la révision applicative."""
+        try:
+            while not self._stop_event.wait(self.METRICS_INTERVAL_SECONDS):
+                try:
+                    client.publish(self.TOPIC_METRICS, self._metrics_snapshot())
+                except Exception as exc:
+                    if not self._stop_event.is_set():
+                        self._report_bus_error(exc)
+        finally:
+            try:
+                client.close()
+            except Exception as exc:
+                if not self._stop_event.is_set():
+                    self._report_bus_error(exc)
+            self.metrics_client = None
+
     def _report_bus_error(self, exc: Exception) -> None:
-        """Évite de créer un incident à chaque polling pendant une perte du broker."""
+        """Évite de créer un incident à chaque répétition d'une panne du broker."""
         code = getattr(exc, "code", ErrorCodes.KERNEL_BUS_HANDLER_FAILED)
         signature = (type(exc).__name__, str(code))
         if signature == self._last_bus_error:
             return
         self._last_bus_error = signature
         self.system.errors.report(
-            exc,
-            code=code,
-            component="masterihm.service_ihm",
-            operation="masterbus_receive",
-            severity="warning",
+            exc, code=code, component="masterihm.service_ihm",
+            operation="masterbus_receive", severity="warning",
         )
 
     @staticmethod
     def _system_resources_snapshot() -> dict[str, Any]:
-        """Retourne les mesures CPU/RAM de l'hôte sans bloquer le service."""
+        """Retourne les mesures de l'hôte sans bloquer sur un intervalle CPU."""
         try:
             cpu_percent = psutil.cpu_percent(interval=None)
         except psutil.Error:
             cpu_percent = None
-
         try:
             memory = psutil.virtual_memory()
         except psutil.Error:
@@ -185,7 +275,6 @@ class ServiceIhm:
             return None
         if pid <= 0:
             return None
-
         process = self._process_handles.get(pid)
         is_new_sample = process is None
         try:
@@ -196,47 +285,57 @@ class ServiceIhm:
             if process is None:
                 process = psutil.Process(pid)
                 self._process_handles[pid] = process
-
-            # psutil's first non-blocking sample is only a baseline, not a reading.
             cpu_percent = process.cpu_percent(interval=None)
             if is_new_sample:
                 cpu_percent = None
-            memory_rss_bytes = process.memory_info().rss
             return {
                 "cpu_percent": cpu_percent,
-                "memory_rss_bytes": memory_rss_bytes,
+                "memory_rss_bytes": process.memory_info().rss,
             }
         except psutil.Error:
             self._process_handles.pop(pid, None)
             return {"cpu_percent": None, "memory_rss_bytes": None}
 
-    def _registry_snapshot(self, registry: dict[str, Any]) -> dict[str, dict[str, Any]]:
-        """Filtre les champs exposés et ajoute des métriques aux entrées processus."""
-        if not isinstance(registry, dict):
-            return {}
-        snapshot = {}
+    def _metrics_snapshot(self) -> dict[str, Any]:
+        """Construit un relevé autonome; ces données ne sont pas dans l'état métier."""
+        with self._metrics_lock:
+            return self._build_metrics_snapshot()
+
+    def _build_metrics_snapshot(self) -> dict[str, Any]:
+        entries = self.system.registre.to_dict()
+        processes = {}
         active_pids = set()
-        for entry_id, entry in registry.items():
+        for entry_id, entry in entries.items():
             if not isinstance(entry, dict):
                 continue
-            item = {
-                field: entry.get(field)
-                for field in self.REGISTRY_FIELDS
-                if field in entry
-            }
             resources = self._process_resources_snapshot(entry)
             if resources is not None:
-                item["resources"] = resources
+                processes[str(entry_id)] = resources
                 try:
                     active_pids.add(int(entry.get("pid")))
                 except (TypeError, ValueError):
                     pass
-            snapshot[str(entry_id)] = item
-
-        # Évite de conserver les handles des processus qui ne figurent plus au registre.
         for pid in self._process_handles.keys() - active_pids:
             self._process_handles.pop(pid, None)
-        return snapshot
+        return {
+            "sampled_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+            "system": self._system_resources_snapshot(),
+            "processes": processes,
+        }
+
+    def _registry_snapshot(self, registry: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        """Filtre le registre aux champs nécessaires à la supervision IHM."""
+        if not isinstance(registry, dict):
+            return {}
+        return {
+            str(entry_id): {
+                field: entry.get(field)
+                for field in self.REGISTRY_FIELDS
+                if field in entry
+            }
+            for entry_id, entry in registry.items()
+            if isinstance(entry, dict)
+        }
 
     @classmethod
     def _errors_snapshot(cls, errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -247,27 +346,58 @@ class ServiceIhm:
             if isinstance(error, dict)
         ]
 
+    def _application_snapshot(self) -> dict[str, Any]:
+        """Construit uniquement l'état applicatif, sans mesures système volatiles."""
+        return {
+            "schema_version": self.SNAPSHOT_SCHEMA_VERSION,
+            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+            "app": self.system.app_name,
+            "identity": {"node_id": self.system.uuid_noeud},
+            "kernel": self.kernel_status_provider(),
+            "transport": self.transport_provider(),
+            "registry": {
+                "entries": self._registry_snapshot(self.system.registre.to_dict())
+            },
+            "errors": self._errors_snapshot(self.system.errors.snapshot()),
+        }
+
+    @staticmethod
+    def _signature(snapshot: dict[str, Any]) -> str:
+        """Ignore l'heure de génération pour détecter les vrais changements d'état."""
+        stable = {key: value for key, value in snapshot.items() if key != "generated_at"}
+        return json.dumps(stable, sort_keys=True, ensure_ascii=False, default=str)
+
+    def _publish_state_if_changed(self, client: MasterBusClient) -> None:
+        snapshot = self._application_snapshot()
+        signature = self._signature(snapshot)
+        if signature == self._state_signature:
+            return
+        revision = self._revision + 1
+        client.publish(self.TOPIC_CHANGED, {
+            "revision": revision,
+            "snapshot": snapshot,
+        })
+        self._state_signature = signature
+        self._revision = revision
+
     def handle_snapshot(self, message: BusEnvelope | dict[str, Any]) -> dict[str, Any]:
-        """Construit une vue publique réduite du runtime, du registre et des incidents."""
+        """Retourne l'état initial et un premier relevé métrique séparé."""
         correlation_id = (
             message.message_id if isinstance(message, BusEnvelope)
             else message.get("id")
         )
         try:
-            snapshot = {
-                "schema_version": self.SNAPSHOT_SCHEMA_VERSION,
-                "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
-                "app": self.system.app_name,
-                "identity": {"node_id": self.system.uuid_noeud},
-                "kernel": self.kernel_status_provider(),
-                "transport": self.transport_provider(),
-                "resources": self._system_resources_snapshot(),
-                "registry": {
-                    "entries": self._registry_snapshot(self.system.registre.to_dict())
-                },
-                "errors": self._errors_snapshot(self.system.errors.snapshot()),
+            snapshot = self._application_snapshot()
+            signature = self._signature(snapshot)
+            if self._state_signature is None:
+                self._state_signature = signature
+                self._revision = 1
+            return {
+                "ok": True,
+                "revision": self._revision,
+                "snapshot": snapshot,
+                "metrics": self._metrics_snapshot(),
             }
-            return {"ok": True, "snapshot": snapshot}
         except Exception as exc:
             error = MasterLibError(
                 ErrorCodes.KERNEL_IHM_SNAPSHOT_UNAVAILABLE,
@@ -277,8 +407,6 @@ class ServiceIhm:
                 context={"exception_type": type(exc).__name__},
             )
             return self.system.errors.to_response(
-                error,
-                correlation_id=correlation_id,
-                component="masterihm.service_ihm",
-                cause=exc,
+                error, correlation_id=correlation_id,
+                component="masterihm.service_ihm", cause=exc,
             )

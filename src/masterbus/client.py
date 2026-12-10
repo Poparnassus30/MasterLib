@@ -12,11 +12,11 @@ from typing import Any, Iterable
 from masterbus.envelope import BusEnvelope
 from masterservice.errors.codes import ErrorCodes
 from masterservice.errors.exceptions import MasterLibError
-from masterservice.transport.ipc.transport_ipc import TransportIpc
+from masterservice.transport.ipc.transport_ipc import TransportIpc, TransportIpcSession
 
 
 class MasterBusClient:
-    """Client IPC synchrone; la boucle métier décide quand lire les messages reçus."""
+    """Client IPC avec réception bloquante et publication synchrone."""
 
     def __init__(
         self,
@@ -37,6 +37,7 @@ class MasterBusClient:
         self._subscriptions: list[str] | None = None
         self._pending_messages: deque[BusEnvelope] = deque()
         self._receive_lock = threading.Lock()
+        self._receive_session: TransportIpcSession | None = None
 
     @classmethod
     def from_environment(cls, *, timeout: float = 2.0) -> "MasterBusClient":
@@ -54,13 +55,19 @@ class MasterBusClient:
             )
         return cls(endpoint, component_id, node_id=node_id, timeout=timeout)
 
-    def _call(self, topic: str, data: dict[str, Any]) -> dict[str, Any]:
+    def _call(
+        self,
+        topic: str,
+        data: dict[str, Any],
+        *,
+        timeout: float | None = None,
+    ) -> dict[str, Any]:
         """Envoie une commande au broker et convertit ses erreurs en MasterLibError."""
         try:
             response = TransportIpc.request(
                 self.endpoint_file,
                 {"topic": topic, "source": self.component_id, "data": data},
-                timeout=self.timeout,
+                timeout=self.timeout if timeout is None and topic != "bus.receive" else timeout,
             )
         except MasterLibError as exc:
             if exc.retryable or exc.code in {
@@ -121,6 +128,20 @@ class MasterBusClient:
         self._require_connection()
         message = self._new_envelope("event", topic, payload)
         response = self._call("bus.publish", {"envelope": message.to_dict()})
+        failures = response.get("failed")
+        if failures:
+            first_failure = failures[0] if isinstance(failures[0], dict) else {}
+            raise MasterLibError(
+                str(first_failure.get("code") or ErrorCodes.KERNEL_BUS_MAILBOX_FULL),
+                "Une ou plusieurs boîtes MasterBus n'ont pas accepté l'événement.",
+                component="masterbus.client",
+                operation="publish",
+                retryable=True,
+                context={
+                    "delivered": response.get("delivered", 0),
+                    "failed_recipients": failures,
+                },
+            )
         return int(response.get("delivered", 0))
 
     def send(
@@ -137,13 +158,15 @@ class MasterBusClient:
         self._call("bus.send", {"envelope": message.to_dict()})
         return message.message_id
 
-    def receive(self) -> BusEnvelope | None:
-        """Récupère sans attente le prochain événement, requête ou réponse de sa boîte."""
+    def receive(self, timeout: float | None = None) -> BusEnvelope | None:
+        """Attend le prochain message; ``timeout=0`` conserve le mode sans attente."""
         self._require_connection()
+        if timeout is not None and timeout < 0:
+            raise ValueError("timeout doit être positif ou None.")
         with self._receive_lock:
             if self._pending_messages:
                 return self._pending_messages.popleft()
-            return self._receive_from_broker()
+            return self._receive_from_broker(timeout=timeout)
 
     def request(
         self,
@@ -167,10 +190,10 @@ class MasterBusClient:
             self._call("bus.send", {"envelope": request.to_dict()})
             deadline = time.monotonic() + wait_seconds
             while time.monotonic() < deadline:
-                response = self._receive_from_broker()
+                remaining = deadline - time.monotonic()
+                response = self._receive_from_broker(timeout=remaining)
                 if response is None:
-                    time.sleep(min(0.02, max(0.0, deadline - time.monotonic())))
-                    continue
+                    break
                 if response.correlation_id == request.message_id:
                     if (response.kind != "response"
                             or response.source_component_id != destination_component_id):
@@ -198,11 +221,55 @@ class MasterBusClient:
             },
         )
 
-    def _receive_from_broker(self) -> BusEnvelope | None:
-        """Lit directement une entrée de la boîte sans consommer les messages en attente."""
-        response = self._call("bus.receive", {})
+    def _receive_from_broker(self, *, timeout: float | None = None) -> BusEnvelope | None:
+        """Attend sur la boîte avec une session IPC conservée entre les messages."""
+        transport_timeout = None if timeout is None else timeout + 1.0
+        if self._receive_session is None:
+            self._receive_session = TransportIpc.open_session(
+                self.endpoint_file, timeout=self.timeout
+            )
+        try:
+            response = self._receive_session.request(
+                {"topic": "bus.receive", "source": self.component_id,
+                 "data": {"timeout": timeout}},
+                timeout=transport_timeout,
+            )
+        except MasterLibError as exc:
+            self._connected = False
+            self._receive_session.close()
+            self._receive_session = None
+            raise exc
+        if not response.get("ok", False):
+            error = response.get("error")
+            if isinstance(error, dict):
+                error_code = str(error.get("code") or ErrorCodes.KERNEL_BUS_HANDLER_FAILED)
+                if error_code == ErrorCodes.KERNEL_BUS_CLIENT_NOT_REGISTERED:
+                    self._connected = False
+                    if self._subscriptions is not None:
+                        self.connect(self._subscriptions)
+                        return self._receive_from_broker(timeout=timeout)
+                raise MasterLibError(
+                    error_code,
+                    str(error.get("message") or "La réception MasterBus a échoué."),
+                    component=str(error.get("component") or "masterbus.client"),
+                    operation=str(error.get("operation") or "receive"),
+                    retryable=bool(error.get("retryable", False)),
+                    context=error.get("context") if isinstance(error.get("context"), dict) else {},
+                )
+            raise MasterLibError(
+                ErrorCodes.KERNEL_BUS_HANDLER_FAILED,
+                str(error or "La réception MasterBus a échoué."),
+                component="masterbus.client",
+                operation="receive",
+            )
         raw_message = response.get("message")
         return BusEnvelope.from_dict(raw_message) if raw_message is not None else None
+
+    def wake(self) -> None:
+        """Interrompt une réception bloquante, par exemple lors de l'arrêt du client."""
+        if not self._connected:
+            return
+        self._call("bus.wake", {"component_id": self.component_id, "pid": os.getpid()})
 
     def reply(
         self,
@@ -226,12 +293,19 @@ class MasterBusClient:
     def close(self) -> None:
         """Désenregistre proprement le composant et vide sa boîte de réception."""
         if not self._connected:
+            if self._receive_session is not None:
+                self._receive_session.close()
+                self._receive_session = None
             return
         try:
+            self.wake()
             self._call("bus.unregister", {"component_id": self.component_id, "pid": os.getpid()})
         finally:
             self._connected = False
             self._subscriptions = None
+            if self._receive_session is not None:
+                self._receive_session.close()
+                self._receive_session = None
 
     def _new_envelope(
         self,

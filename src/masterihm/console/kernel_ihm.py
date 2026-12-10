@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import time
 import os
 from datetime import datetime
 from pathlib import Path
@@ -43,7 +42,7 @@ class KernelIhm:
                 component_id=f"masterihm.rich.{os.getpid()}",
                 timeout=0.25,
             )
-            self.client.connect()
+            self.client.connect((ServiceIhm.TOPIC_CHANGED, ServiceIhm.TOPIC_METRICS))
         response = self.client.request(
             ServiceIhm.COMPONENT_ID,
             ServiceIhm.TOPIC,
@@ -55,7 +54,7 @@ class KernelIhm:
             if isinstance(error, dict):
                 raise _ServiceIhmError(error)
             raise RuntimeError(str(error or "Snapshot de supervision indisponible"))
-        return response.get("snapshot", {})
+        return response
 
     def close(self) -> None:
         """Désenregistre proprement le moniteur Rich lorsqu'il se ferme."""
@@ -67,9 +66,10 @@ class KernelIhm:
             pass
         self.client = None
 
-    def generer_affichage(self):
+    def generer_affichage(self, state: dict | None = None):
         try:
-            snapshot = self._snapshot()
+            state = state if state is not None else self._snapshot()
+            snapshot = state.get("snapshot", {})
         except _ServiceIhmError as exc:
             error = exc.error
             return Panel(
@@ -95,7 +95,8 @@ class KernelIhm:
         status = snapshot.get("kernel", {})
         identity = snapshot.get("identity", {})
         transport = snapshot.get("transport", {})
-        resources = snapshot.get("resources", {})
+        metrics = state.get("metrics", {})
+        resources = metrics.get("system", {})
         entries = snapshot.get("registry", {}).get("entries", {})
         errors = snapshot.get("errors", [])
 
@@ -276,7 +277,7 @@ class KernelIhm:
             pid = entry.get("pid")
             tid = entry.get("tid", entry.get("ident"))
             parent_id = entry.get("parent_entry_id")
-            process_resources = entry.get("resources", {})
+            process_resources = metrics.get("processes", {}).get(entry_id, {})
             element = Text()
             type_label = f"[{entry.get('type', '—')}] "
             prefix_budget = max(
@@ -347,19 +348,37 @@ class KernelIhm:
         return Group(header, table, error_table)
 
     def run(self, refresh_seconds: float = 1.0, once: bool = False) -> None:
+        """Affiche l'instantané puis ne redessine qu'à la réception d'un événement.
+
+        ``refresh_seconds`` est conservé pour compatibilité avec les appelants
+        existants; le rythme d'affichage est désormais déterminé par MasterBus.
+        """
         try:
+            state = self._snapshot()
             if once:
-                self.console.print(self.generer_affichage())
+                self.console.print(self.generer_affichage(state))
                 return
             with Live(
-                self.generer_affichage(),
+                self.generer_affichage(state),
                 refresh_per_second=1,
+                auto_refresh=False,
                 console=self.console,
                 screen=True,
             ) as live:
                 while True:
-                    time.sleep(refresh_seconds)
-                    live.update(self.generer_affichage(), refresh=True)
+                    message = self.client.receive()
+                    if message is None or message.kind != "event":
+                        continue
+                    if message.topic == ServiceIhm.TOPIC_CHANGED:
+                        revision = message.payload.get("revision", 0)
+                        if revision > state.get("revision", 0):
+                            state["revision"] = revision
+                            state["snapshot"] = message.payload.get("snapshot", {})
+                    elif message.topic == ServiceIhm.TOPIC_METRICS:
+                        state["metrics"] = message.payload
+                    else:
+                        continue
+                    live.update(self.generer_affichage(state), refresh=True)
         except KeyboardInterrupt:
             self.console.print("\n[dim]Supervision Rich fermée; le noyau continue.[/dim]")
         finally:

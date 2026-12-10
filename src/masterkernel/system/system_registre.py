@@ -66,6 +66,8 @@ class RegistreEntry:
         self.updated_at: datetime = datetime.utcnow()
         self.started_at: Optional[datetime] = None
         self.finished_at: Optional[datetime] = None
+        # Installé par ManagerRegistre pour signaler les changements visibles.
+        self._change_callback = None
 
 
     def maj_timestamp(self):
@@ -73,6 +75,9 @@ class RegistreEntry:
     def ajouter_relation(self, autre_id: str):
         if autre_id not in self.relations:
             self.relations.append(autre_id)
+            callback = self._change_callback
+            if callback is not None:
+                callback(self)
     def lier(self, autre_id : str):
         self.ajouter_relation(autre_id)
     def est_actif(self) -> bool:
@@ -86,10 +91,15 @@ class RegistreEntry:
 
     def touch(self):
         self.updated_at = datetime.utcnow()
+        callback = self._change_callback
+        if callback is not None:
+            callback(self)
     def set_desired(self, desired):
         # accepte "RUNNING"/"STOPPED" ou DesiredState.RUNNING
-        self.desired_state = desired.value if isinstance(desired, Enum) else desired
-        self.touch()
+        value = desired.value if isinstance(desired, Enum) else desired
+        if self.desired_state != value:
+            self.desired_state = value
+            self.touch()
     def set_state(
         self,
         state,
@@ -100,6 +110,10 @@ class RegistreEntry:
         """Met à jour l'état et horodate les transitions de cycle de vie."""
         new_state = state.value if isinstance(state, Enum) else state
         previous_state = self.state
+        changed = new_state != previous_state
+        changed = changed or (error is not None and error != self.last_error)
+        changed = changed or (error_code is not None and error_code != self.last_error_code)
+        changed = changed or (error_id is not None and error_id != self.last_error_id)
         now = datetime.utcnow()
         self.state = new_state
         if new_state == EntryState.RUNNING.value and previous_state != new_state:
@@ -121,7 +135,8 @@ class RegistreEntry:
             self.last_error_code = error_code
         if error_id is not None:
             self.last_error_id = error_id
-        self.touch()
+        if changed:
+            self.touch()
         
     def to_dict(self) -> dict:
         return {
@@ -361,6 +376,7 @@ class ManagerRegistre:
         self._registre: Dict[str, RegistreEntry] = {}
         self._grouped_cache: dict[str, list[tuple]] = {}
         self._lock = threading.RLock()
+        self._change_listeners = set()
         self.node_uuid = self._load_or_create_node_uuid(legacy_node_uuid)
         if self.system is not None:
             self.system.uuid_noeud = self.node_uuid
@@ -469,27 +485,59 @@ class ManagerRegistre:
     def ajouter(self, entry: RegistreEntry):
         with self._lock:
             entry.uuid_noeud = self.node_uuid
+            entry._change_callback = self._entry_changed
             self._registre[entry.id] = entry
             self.lier_automatiquement(entry)  # auto-relation intelligente
+        self._notify_change()
+
+    def add_change_listener(self, listener) -> None:
+        """Abonne un consommateur aux changements visibles du registre."""
+        with self._lock:
+            self._change_listeners.add(listener)
+
+    def remove_change_listener(self, listener) -> None:
+        """Retire un consommateur précédemment abonné au registre."""
+        with self._lock:
+            self._change_listeners.discard(listener)
+
+    def _entry_changed(self, _entry: RegistreEntry) -> None:
+        self._notify_change()
+
+    def _notify_change(self) -> None:
+        with self._lock:
+            listeners = tuple(self._change_listeners)
+        for listener in listeners:
+            try:
+                listener()
+            except Exception as exc:
+                if self.system and getattr(self.system, "logger", None):
+                    self.system.logger.warning("Observateur du registre en échec : %s", exc)
         
     def supprimer(self, identifiant: str):
+        changed = False
         with self._lock:
             if identifiant in self._registre:
-                self._registre.pop(identifiant)
+                removed = self._registre.pop(identifiant)
+                removed._change_callback = None
+                changed = True
                 self.system.logger.debug(f"[🗑️] Entrée supprimée par ID : {identifiant}")
-                return
-
-            ids_a_supprimer = [
-                id_ for id_, entry in self._registre.items()
-                if entry.nom == identifiant
-            ]
-            for id_ in ids_a_supprimer:
-                self._registre.pop(id_)
-                self.system.logger.debug(f"[🗑️] Entrée supprimée par nom : {identifiant} (ID {id_})")
+            else:
+                ids_a_supprimer = [
+                    id_ for id_, entry in self._registre.items()
+                    if entry.nom == identifiant
+                ]
+                for id_ in ids_a_supprimer:
+                    removed = self._registre.pop(id_)
+                    removed._change_callback = None
+                    changed = True
+                    self.system.logger.debug(f"[🗑️] Entrée supprimée par nom : {identifiant} (ID {id_})")
 
             for entry in self._registre.values():
                 if identifiant in entry.relations:
                     entry.relations.remove(identifiant)
+                    changed = True
+        if changed:
+            self._notify_change()
 
     def modifier(self, id: str, **nouvelles_valeurs) -> bool:
         """
@@ -508,7 +556,9 @@ class ManagerRegistre:
                 modifie = True
 
         if modifie:
+            # Conserve le timestamp historique utilisé par get_modifies_depuis.
             entree.timestamp = datetime.utcnow()
+            entree.touch()
             self.system.logger.info(f"[🔄] Entrée modifiée : {entree.nom} (ID {entree.id})")
 
         return modifie

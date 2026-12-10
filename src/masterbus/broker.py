@@ -6,6 +6,7 @@ import logging
 import os
 import queue
 import threading
+import time
 from typing import Any
 
 from masterbus.envelope import BusEnvelope
@@ -93,7 +94,12 @@ class MasterBusBroker:
         self._mailbox_limit = mailbox_limit
         self._stop = threading.Event()
         self._thread_manager = _BrokerThreadManager(self.logger)
-        self.transport = TransportIpc(endpoint_file, thread_manager=self._thread_manager)
+        self.transport = TransportIpc(
+            endpoint_file,
+            thread_manager=self._thread_manager,
+            concurrent_clients=True,
+            max_client_workers=512,
+        )
 
     def serve_forever(self) -> None:
         """Démarre l'endpoint dédié et attend l'ordre d'arrêt du Kernel."""
@@ -118,6 +124,7 @@ class MasterBusBroker:
             "bus.publish": self._publish,
             "bus.send": self._send,
             "bus.receive": self._receive,
+            "bus.wake": self._wake,
         }
         handler = handlers.get(topic)
         if handler is None:
@@ -295,9 +302,21 @@ class MasterBusBroker:
                 if name != source and (envelope.topic in client["subscriptions"] or "*" in client["subscriptions"])
                 and self._alive(client["pid"])
             ]
+        failures = []
+        delivered = 0
         for name, _client in recipients:
-            self._enqueue(name, envelope)
-        return {"delivered": len(recipients), "message_id": envelope.message_id}
+            try:
+                self._enqueue(name, envelope)
+                delivered += 1
+            except MasterLibError as exc:
+                # Une boîte pleine ou un destinataire parti ne doit pas
+                # empêcher la livraison aux autres abonnés.
+                failures.append({"component_id": name, "code": exc.code})
+        return {
+            "delivered": delivered,
+            "failed": failures,
+            "message_id": envelope.message_id,
+        }
 
     def _send(self, message: dict[str, Any]) -> dict[str, Any]:
         """Route une requête ou réponse vers un composant précis."""
@@ -310,10 +329,57 @@ class MasterBusBroker:
         return {"accepted": True, "message_id": envelope.message_id}
 
     def _receive(self, message: dict[str, Any]) -> dict[str, Any]:
-        """Retire sans attente le premier message de la boîte du client."""
+        """Attend un message dans la boîte du client sans bloquer le listener."""
         component_id, client = self._client(message, "receive")
+        data = message.get("data")
+        data = data if isinstance(data, dict) else {}
+        timeout = data.get("timeout")
+        if timeout is not None and (
+            isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0
+        ):
+            raise MasterLibError(
+                ErrorCodes.KERNEL_BUS_ENVELOPE_INVALID,
+                "Le délai de réception MasterBus est invalide.",
+                component="masterbus.broker", operation="receive",
+                context={"timeout": timeout},
+            )
+        # None côté client signifie attente indéfinie. Le délai maximal évite
+        # qu'une requête mal formée immobilise un worker du broker.
+        if timeout is not None:
+            timeout = min(float(timeout), 3600.0)
+        deadline = None if timeout is None else time.monotonic() + timeout
+        while True:
+            if deadline is None:
+                wait_seconds = 1.0
+            else:
+                wait_seconds = max(0.0, min(1.0, deadline - time.monotonic()))
+            try:
+                result = (
+                    client["inbox"].get_nowait()
+                    if wait_seconds == 0
+                    else client["inbox"].get(timeout=wait_seconds)
+                )
+                break
+            except queue.Empty:
+                if self._stop.is_set():
+                    return {"message": None, "woken": True}
+                with self._lock:
+                    still_registered = self._clients.get(component_id) is client
+                if not still_registered or not self._alive(client["pid"]):
+                    return {"message": None, "woken": True}
+                if deadline is not None and time.monotonic() >= deadline:
+                    result = None
+                    break
+        if isinstance(result, dict) and result.get("_masterbus_control") == "wake":
+            return {"message": None, "woken": True}
+        return {"message": result, "woken": False}
+
+    def _wake(self, message: dict[str, Any]) -> dict[str, Any]:
+        """Réveille le consommateur inscrit pour lui permettre de s'arrêter."""
+        component_id, client = self._client(message, "wake")
         try:
-            result = client["inbox"].get_nowait()
-        except queue.Empty:
-            result = None
-        return {"message": result}
+            client["inbox"].put_nowait({"_masterbus_control": "wake"})
+        except queue.Full:
+            # Une boîte pleine contient déjà un message qui réveillera le lecteur.
+            pass
+        return {"woken": True, "component_id": component_id}

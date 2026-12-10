@@ -213,11 +213,17 @@ class ManagerConfig:
                 if cfg.meta.get("status") == status and (state is None or cfg.state == state) and error is None:
                     return
 
+                previous_state = cfg.state
+                status_changed = cfg.meta.get("status") != status
                 cfg.meta["status"] = status
                 if error:
                     cfg.last_error = error
                 if state:
                     cfg.set_state(state)
+                    # Le statut de configuration est exposé via kernel.status.
+                    # Signale son changement même si l'état RUNNING reste identique.
+                    if status_changed and previous_state == state:
+                        cfg.touch()
                 else:
                     cfg.touch()
             except Exception as exc:

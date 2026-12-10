@@ -76,24 +76,20 @@ Le paquet officiel est `masterbus`. Les anciens imports sous
 
 #### 5.0) Architecture et état actuel
 
-*Édité le 10/12/2026 — mise à jour après le branchement de ServiceIhm à MasterBus.*
+*Édité le 10/12/2026 — réception événementielle des changements et séparation des métriques.*
 
-MasterLib dispose actuellement d’une IHM console Rich en lecture seule. Le service commun de supervision, `ServiceIhm`, construit un snapshot versionné de l’état du noyau, du registre et des incidents. Il répond à la requête `ihm.snapshot` reçue par MasterBus.
+MasterLib dispose actuellement d’une IHM console Rich en lecture seule. `ServiceIhm` répond à `ihm.snapshot` pour fournir l’état initial, puis publie `ihm.snapshot.changed` lorsqu’un changement visible du registre ou des incidents est détecté. Chaque publication porte une révision et un snapshot filtré. Les mesures système sont transmises séparément sur `ihm.metrics`.
 
-Le trajet actuel de la requête est le suivant :
+Les flux actuels sont les suivants :
 
-```text
-IHM Rich — MasterBusClient ─┐
-                            ├─> MasterBus (broker subprocess)
-ServiceIhm (thread noyau) <─┘          │
-       │                                └─ relaie les requêtes vers ServiceIhm
-       └─ lit l’état vivant du noyau et du registre
+| Flux | Chemin |
+|---|---|
+| Snapshot initial | Rich demande `ihm.snapshot` à MasterBus, qui le transmet à ServiceIhm. |
+| État applicatif | ServiceIhm publie `ihm.snapshot.changed` après une transition visible ; les clients abonnés le reçoivent par MasterBus. |
+| Métriques système | Le producteur de métriques publie `ihm.metrics` à sa fréquence de relevé, sans modifier la révision applicative. |
+| IHM Web | Elle réutilisera le snapshot initial, les événements d’état et le flux de métriques (cible future). |
 
-IHM Web MasterLib — serveur web — MasterBusClient —> MasterBus
-                                              (cible future)
-```
-
-Le navigateur ne se connectera pas directement au broker. Pour la future IHM Web, un serveur web séparé recevra les requêtes HTTP du navigateur et interrogera `ServiceIhm` via MasterBus.
+Le navigateur ne se connectera pas directement au broker. Pour la future IHM Web, un serveur web séparé recevra les requêtes HTTP, récupérera le snapshot initial via MasterBus, puis consommera les événements d’état et le flux de métriques.
 
 Le `KernelBus` reste distinct : il route les requêtes internes au processus Kernel. Le Kernel utilise aussi son propre transport IPC local. MasterBus est un broker séparé, exécuté dans un processus enfant supervisé par le Kernel ; son endpoint IPC est distinct de celui du Kernel.
 
@@ -101,25 +97,19 @@ Le `KernelBus` reste distinct : il route les requêtes internes au processus Ker
 
 | Composant | État et responsabilité |
 |---|---|
-| `ServiceIhm` | Présent. S’exécute dans un thread géré par le Kernel, s’inscrit auprès de MasterBus et répond à `ihm.snapshot`. Il construit le snapshot à partir de l’état vivant fourni par le système et le registre. Il ne dépend pas de Rich ou d’une bibliothèque web. |
-| `MasterBusClient` | Présent. Client utilisé par ServiceIhm et par l’IHM Rich pour s’inscrire et échanger avec le broker. |
-| IHM console Rich | Présente. Processus client indépendant, en lecture seule ; elle demande périodiquement un snapshot par MasterBus et l’affiche dans le terminal. |
-| IHM Web MasterLib | À concevoir et implémenter. Le serveur web sera un processus séparé du Kernel, démarré et supervisé par celui-ci. Il utilisera MasterBus pour obtenir le même snapshot et l’exposer au navigateur. |
+| `ServiceIhm` | Présent. Ses threads de réception, de notification et de métriques sont gérés par le Kernel. Il répond au snapshot initial, publie les changements du registre et des incidents avec une révision, puis émet les métriques dans un flux distinct. Il ne dépend pas de Rich ou d’une bibliothèque web. |
+| `MasterBusClient` | Présent. Le consommateur garde une session de réception ouverte; le broker attend sur un worker IPC dédié, réutilisé entre les messages, afin de rester disponible pour les autres composants. |
+| IHM console Rich | Présente. Processus client indépendant, en lecture seule ; elle demande un snapshot initial puis met à jour son affichage à la réception des changements et des mesures. |
+| IHM Web MasterLib | À concevoir et implémenter. Le serveur web sera un processus séparé du Kernel, démarré et supervisé par celui-ci. Il utilisera MasterBus pour obtenir le snapshot initial puis recevoir les événements et les métriques avant de les exposer au navigateur. |
 | Kernel | Présent. Maintient l’état opérationnel et le registre, démarre et supervise les composants de l’instance, notamment MasterBus, ServiceIhm et l’application métier. Le serveur web sera lui aussi supervisé. Le seul processus d’IHM non supervisé est le moniteur Rich lancé séparément par `master monitor`. |
 
-##### Snapshot de supervision actuel
+##### Snapshot et flux de supervision actuels
 
-Le snapshot porte le schéma versionné `2`. Il contient :
+Le snapshot porte le schéma versionné `3`. Il contient l’heure de génération, le nom de l’application, l’identité du nœud, l’état du noyau, l’état du transport IPC du Kernel, les entrées filtrées du registre et les incidents récents sans leur contexte interne complet. Les transitions du registre et l’ajout d’incidents déclenchent un événement `ihm.snapshot.changed` avec une révision croissante et le snapshot applicatif correspondant. Les clients reçoivent d’abord `ihm.snapshot`, puis peuvent s’abonner aux changements.
 
-- l’heure de génération, le nom de l’application et l’identité du nœud ;
-- l’état du noyau, son PID et son heure de démarrage ;
-- l’état du transport IPC du Kernel ;
-- les mesures CPU et mémoire de l’hôte : pourcentage CPU, mémoire utilisée, totale, disponible et pourcentage utilisé ;
-- les entrées filtrées du registre, avec notamment leur type, nom, PID/TID, parent, relations, état courant et souhaité, relances et dates ;
-- pour chaque entrée associée à un processus (hors lignes de threads), le pourcentage CPU et la mémoire résidente (RSS) du processus ;
-- une liste filtrée des incidents récents, sans transmettre leur contexte interne complet.
+Les ressources sont séparées de l’état applicatif. `ihm.metrics` publie périodiquement les mesures CPU/RAM de l’hôte et CPU/RSS des processus ; ces échantillons ne changent pas la révision du snapshot. Le premier échantillon CPU d’un nouveau processus reste vide, car il sert à établir la base de mesure. Les threads n’affichent pas de mesures de processus afin d’éviter de dupliquer celles de leur processus hôte.
 
-Dans la vue Rich, le registre fait apparaître le broker MasterBus comme subprocess, son thread de transport, le service IHM et son thread, ainsi que l’application métier lorsqu’elle est lancée. Le champ `transport` du snapshot décrit le transport IPC du Kernel ; le broker MasterBus est visible séparément dans le registre. Les mesures CPU et mémoire de l’hôte sont affichées dans l’en-tête ; les colonnes du registre affichent le CPU et la mémoire RSS des processus. Le premier échantillon CPU d’un nouveau processus reste vide, car il sert à établir la base de mesure. Les threads n’affichent pas de mesures de processus afin d’éviter de dupliquer celles de leur processus hôte.
+Dans la vue Rich, le registre fait apparaître le broker MasterBus comme subprocess, son thread de transport, le service IHM et ses threads, ainsi que l’application métier lorsqu’elle est lancée. Le champ `transport` du snapshot décrit le transport IPC du Kernel ; le broker MasterBus est visible séparément dans le registre.
 
 Le snapshot est une vue de supervision système, pas un registre métier. Les données propres à ReineRouge et à ses modules pourront être ajoutées plus tard par des mécanismes d’extension.
 
@@ -147,7 +137,7 @@ La commande `master monitor` lance le client Rich au premier plan dans le termin
 - `master monitor ... --once` demande un snapshot, l’affiche une fois puis quitte.
 - Le serveur web sera un processus optionnel démarré et supervisé par le Kernel. La console Rich lancée par `master monitor` reste un processus client séparé et non supervisé par le Kernel.
 
-ServiceIhm répond aux requêtes reçues et n’a pas besoin d’un thread de rafraîchissement dédié. Les clients choisissent quand demander un nouveau snapshot.
+ServiceIhm attend les requêtes et les messages dans MasterBus, sans boucle de lecture à vide. Rich récupère un snapshot initial puis reçoit les changements et les métriques ; le Kernel conserve son contrôle périodique de santé du broker pour le superviser.
 
 #### 5.1) Rôle de l’IHM
 
@@ -161,13 +151,13 @@ Les fonctions propres à l’application métier restent dans cette application.
 
 #### 5.2) IHM console — outil de diagnostic disponible
 
-*Édité le 10/12/2026 — état actuel de l’IHM Rich.*
+*Édité le 10/12/2026 — affichage initial puis mises à jour reçues par événements.*
 
-L’IHM console Rich est présente et sert à observer le noyau depuis un terminal. Elle affiche un résumé de l’état du noyau, le transport IPC du Kernel, les mesures CPU/RAM de l’hôte, l’arbre du registre local avec les mesures CPU/RSS des processus et les incidents récents. L’arbre permet notamment de voir MasterBus et son thread de transport, ainsi que ServiceIhm et son thread.
+L’IHM console Rich est présente et sert à observer le noyau depuis un terminal. Elle affiche un résumé de l’état du noyau, le transport IPC du Kernel, les mesures CPU/RAM de l’hôte, l’arbre du registre local avec les mesures CPU/RSS des processus et les incidents récents. Elle demande un snapshot initial, puis actualise l’affichage quand elle reçoit un changement applicatif ou un relevé de métriques. L’arbre permet notamment de voir MasterBus et son thread de transport, ainsi que ServiceIhm et ses threads.
 
 Elle est en lecture seule : elle affiche les informations disponibles et n’envoie pas de commande aux services ou aux modules. Elle s’exécute comme client séparé ; la fermer ne ferme pas le noyau. Elle reste utile pendant le développement et pourra être désactivée si l’IHM Web remplit ensuite correctement son rôle.
 
-Le client Rich ne collecte pas lui-même les métriques : il présente les valeurs calculées par ServiceIhm dans le snapshot commun. Les mesures GPU ne sont pas incluses dans cette étape.
+Le client Rich ne collecte pas lui-même les métriques : il présente les valeurs envoyées par ServiceIhm dans le flux `ihm.metrics`, séparé des changements du snapshot. Les mesures GPU ne sont pas incluses dans cette étape.
 
 #### 5.3) IHM Web locale — cible à réaliser
 
@@ -206,9 +196,9 @@ Par exemple, ReineRouge pourra fournir des vues dédiées à son réseau d’ins
 
 #### 5.6) État de l’implémentation
 
-*Édité le 10/12/2026 — point d’étape du code disponible.*
+*Édité le 10/12/2026 — réception événementielle et métriques séparées incluses dans l’état du code.*
 
-- **En place** : MasterBus comme subprocess supervisé ; enregistrement de son thread de transport dans le registre ; ServiceIhm comme thread géré du Kernel et client du broker ; snapshot `ihm.snapshot` versionné avec CPU/RAM hôte et métriques CPU/RSS des processus ; IHM Rich indépendante et non supervisée par le Kernel, en lecture seule, qui interroge MasterBus et affiche le registre et les incidents.
+- **En place** : MasterBus comme subprocess supervisé ; réception bloquante isolée par worker IPC ; boîtes de réception bornées avec signalement de saturation ; ServiceIhm géré par le Kernel ; snapshot initial, événements d’état révisés et flux séparé de métriques CPU/RAM/RSS ; IHM Rich indépendante et non supervisée par le Kernel, en lecture seule, qui reçoit les mises à jour.
 - **À compléter dans la supervision système** : exposition plus détaillée de l’état propre à MasterBus ; GPU et autres métriques éventuelles ; vues et informations supplémentaires selon les besoins du tableau de bord.
 - **À réaliser** : serveur web MasterLib, API de lecture du snapshot, pages de visualisation, cycle de vie supervisé du serveur et mécanisme de rafraîchissement web.
 - **À définir plus tard** : extensions métier ReineRouge, vues des modules, accès distant, WebSocket éventuel et commandes d’administration avec validation des permissions.

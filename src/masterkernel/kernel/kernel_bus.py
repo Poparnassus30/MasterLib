@@ -206,7 +206,11 @@ class KernelBus:
 
     # --------- Core dispatch ----------
     def handle(self, msg: Dict[str, Any]) -> Dict[str, Any]:
-        """Entrée unique pour TOUS les messages (thread/module/subprocess)."""
+        """Route les messages du transport IPC vers les handlers du KernelBus.
+
+        Ce dispatch interne au noyau ne reçoit pas les messages interprocessus
+        métier : ils sont routés par le subprocess MasterBus.
+        """
         if not isinstance(msg, dict):
             error = TypeError("Le message KernelBus doit être un objet.")
             response = self.system.errors.to_response(

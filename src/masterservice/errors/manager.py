@@ -26,6 +26,17 @@ class ErrorManager:
         self.component = component
         self._recent_errors = deque(maxlen=200)
         self._lock = threading.RLock()
+        self._change_listeners = set()
+
+    def add_change_listener(self, listener) -> None:
+        """Abonne un consommateur aux nouveaux incidents enregistrés."""
+        with self._lock:
+            self._change_listeners.add(listener)
+
+    def remove_change_listener(self, listener) -> None:
+        """Retire un consommateur précédemment abonné aux incidents."""
+        with self._lock:
+            self._change_listeners.discard(listener)
 
     def snapshot(self, limit: int = 50) -> list[dict[str, Any]]:
         """Retourne les incidents récents pour les snapshots de supervision."""
@@ -106,6 +117,13 @@ class ErrorManager:
         )
         with self._lock:
             self._recent_errors.append(envelope)
+            listeners = tuple(self._change_listeners)
+
+        for listener in listeners:
+            try:
+                listener()
+            except Exception as exc:
+                self.logger.warning("Observateur des incidents en échec : %s", exc)
 
         log_method = (
             self.logger.warning if resolved_severity == "warning"
