@@ -67,6 +67,7 @@ class Kernel:
         self._masterbus_startup_kill_requested = False
         self._masterbus_healthcheck_at = 0.0
         self._masterbus_healthcheck_failures = 0
+        self._ihm_start_retry_at = 0.0
         self.masterbus_entrypoint = Path(__file__).resolve().parents[2] / "masterbus" / "runtime.py"
         self.masterbus_endpoint = self.paths.master_endpoint.with_name(
             f"{self.system.app_name}.bus.endpoint.json"
@@ -133,8 +134,8 @@ class Kernel:
             self.system,
             kernel_status_provider=lambda: self._handle_status({}),
             transport_provider=self._handle_transport_status,
+            bus_endpoint=self.masterbus_endpoint,
         )
-        self.ihm_service.register(self.bus)
 
         self.logger.info("Démarrage du KernelBus et du transport local.")
         try:
@@ -156,8 +157,35 @@ class Kernel:
                                      error_code=ErrorCodes.KERNEL_STARTUP_FAILED)
             raise
         self.transport_entry.set_state(EntryState.RUNNING)
-        self.ihm_entry.set_state(EntryState.RUNNING)
+        self.ihm_entry.set_state(EntryState.STARTING)
         self.logger.info("Transport IPC prêt : %s", self.paths.master_endpoint)
+
+    def _ensure_ihm_service(self) -> None:
+        """Démarre ou relance le worker de supervision une fois MasterBus prêt."""
+        if self.ihm_service.is_running:
+            return
+        now = time.monotonic()
+        if now < self._ihm_start_retry_at:
+            return
+        try:
+            self.ihm_service.start(
+                self.system.thread_manager,
+                parent_entry_id=self.ihm_entry.id,
+            )
+            self.ihm_entry.set_desired(DesiredState.RUNNING)
+            self.ihm_entry.set_state(EntryState.RUNNING)
+            self._ihm_start_retry_at = 0.0
+            self.logger.info("ServiceIhm inscrit auprès de MasterBus (lecture seule).")
+        except Exception as exc:
+            self._ihm_start_retry_at = now + 1.0
+            self.system.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_IHM_SERVICE_START_FAILED,
+                component="masterkernel.service_ihm",
+                operation="connect_masterbus",
+                entry=self.ihm_entry,
+                state=EntryState.CRASHED.value,
+            )
 
     def _handle_status(self, _message: dict) -> dict:
         return {
@@ -339,6 +367,7 @@ class Kernel:
                     self._masterbus_entry.set_state(EntryState.RUNNING)
                     self._record_masterbus_thread(response)
                     self.logger.info("MasterBus prêt (PID %s, TID IPC %s).", process.pid, response.get("tid"))
+                    self._ensure_ihm_service()
                     if self.app_core_entrypoint is not None and self._app_core_process is None:
                         self._launch_app_core()
                     return
@@ -363,6 +392,7 @@ class Kernel:
             return
 
         # Un broker vivant mais bloqué ne serait pas détecté par poll().
+        self._ensure_ihm_service()
         now = time.monotonic()
         if now - self._masterbus_healthcheck_at >= 2.0:
             self._masterbus_healthcheck_at = now
@@ -555,6 +585,7 @@ class Kernel:
         self.logger.info("Arrêt demandé : %s", reason)
         self.running = False
         self._shutdown_event.set()
+        self.ihm_service.stop()
         self.system.thread_manager.request_stop_owner("kernel")
         self.system.en_cours_clavier = False
         self.kernel_entry.set_desired(DesiredState.STOPPED)

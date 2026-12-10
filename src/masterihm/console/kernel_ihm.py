@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import time
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -15,7 +16,8 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-from masterservice.transport.ipc.transport_ipc import TransportIpc
+from masterbus import MasterBusClient
+from masterihm.service_ihm import ServiceIhm
 from masterservice.errors.exceptions import MasterLibError
 
 
@@ -32,11 +34,21 @@ class KernelIhm:
         self.endpoint_file = Path(endpoint_file)
         self.app_name = app_name
         self.console = Console()
+        self.client: MasterBusClient | None = None
 
     def _snapshot(self) -> dict:
-        response = TransportIpc.request(
-            self.endpoint_file,
-            {"topic": "ihm.snapshot", "source": "kernel_ihm", "data": {}},
+        if self.client is None:
+            self.client = MasterBusClient(
+                self.endpoint_file,
+                component_id=f"masterihm.rich.{os.getpid()}",
+                timeout=0.25,
+            )
+            self.client.connect()
+        response = self.client.request(
+            ServiceIhm.COMPONENT_ID,
+            ServiceIhm.TOPIC,
+            {},
+            timeout=1.5,
         )
         if not response.get("ok"):
             error = response.get("error")
@@ -44,6 +56,16 @@ class KernelIhm:
                 raise _ServiceIhmError(error)
             raise RuntimeError(str(error or "Snapshot de supervision indisponible"))
         return response.get("snapshot", {})
+
+    def close(self) -> None:
+        """Désenregistre proprement le moniteur Rich lorsqu'il se ferme."""
+        if self.client is None:
+            return
+        try:
+            self.client.close()
+        except Exception:
+            pass
+        self.client = None
 
     def generer_affichage(self):
         try:
@@ -299,18 +321,20 @@ class KernelIhm:
         return Group(header, table, error_table)
 
     def run(self, refresh_seconds: float = 1.0, once: bool = False) -> None:
-        if once:
-            self.console.print(self.generer_affichage())
-            return
-        with Live(
-            self.generer_affichage(),
-            refresh_per_second=1,
-            console=self.console,
-            screen=True,
-        ) as live:
-            try:
+        try:
+            if once:
+                self.console.print(self.generer_affichage())
+                return
+            with Live(
+                self.generer_affichage(),
+                refresh_per_second=1,
+                console=self.console,
+                screen=True,
+            ) as live:
                 while True:
                     time.sleep(refresh_seconds)
                     live.update(self.generer_affichage(), refresh=True)
-            except KeyboardInterrupt:
-                self.console.print("\n[dim]Supervision Rich fermée; le noyau continue.[/dim]")
+        except KeyboardInterrupt:
+            self.console.print("\n[dim]Supervision Rich fermée; le noyau continue.[/dim]")
+        finally:
+            self.close()

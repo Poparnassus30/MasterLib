@@ -270,7 +270,10 @@ def _cmd_monitor(args: argparse.Namespace) -> int:
     from masterkernel.paths import build_paths
 
     paths = build_paths(project_name, app_root=str(project_root), mode="local")
-    KernelIhm(paths.master_endpoint, app_name=project_name).run(once=args.once)
+    bus_endpoint = paths.master_endpoint.with_name(
+        f"{project_name}.bus.endpoint.json"
+    )
+    KernelIhm(bus_endpoint, app_name=project_name).run(once=args.once)
     return 0
 
 

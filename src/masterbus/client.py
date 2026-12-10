@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import os
+import threading
+import time
+from collections import deque
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -32,6 +35,8 @@ class MasterBusClient:
         self.timeout = timeout
         self._connected = False
         self._subscriptions: list[str] | None = None
+        self._pending_messages: deque[BusEnvelope] = deque()
+        self._receive_lock = threading.Lock()
 
     @classmethod
     def from_environment(cls, *, timeout: float = 2.0) -> "MasterBusClient":
@@ -135,6 +140,66 @@ class MasterBusClient:
     def receive(self) -> BusEnvelope | None:
         """Récupère sans attente le prochain événement, requête ou réponse de sa boîte."""
         self._require_connection()
+        with self._receive_lock:
+            if self._pending_messages:
+                return self._pending_messages.popleft()
+            return self._receive_from_broker()
+
+    def request(
+        self,
+        destination_component_id: str,
+        topic: str,
+        payload: dict[str, Any] | None = None,
+        *,
+        timeout: float | None = None,
+    ) -> dict[str, Any]:
+        """Envoie une requête et attend sa réponse corrélée jusqu'au délai prévu."""
+        self._require_connection()
+        wait_seconds = self.timeout if timeout is None else timeout
+        if wait_seconds <= 0:
+            raise ValueError("timeout doit être supérieur à zéro.")
+
+        with self._receive_lock:
+            request = self._new_envelope(
+                "request", topic, payload,
+                destination_component_id=destination_component_id,
+            )
+            self._call("bus.send", {"envelope": request.to_dict()})
+            deadline = time.monotonic() + wait_seconds
+            while time.monotonic() < deadline:
+                response = self._receive_from_broker()
+                if response is None:
+                    time.sleep(min(0.02, max(0.0, deadline - time.monotonic())))
+                    continue
+                if response.correlation_id == request.message_id:
+                    if (response.kind != "response"
+                            or response.source_component_id != destination_component_id):
+                        raise MasterLibError(
+                            ErrorCodes.KERNEL_BUS_ENVELOPE_INVALID,
+                            "La réponse MasterBus ne correspond pas au destinataire attendu.",
+                            component="masterbus.client",
+                            operation="request",
+                            context={"destination_component_id": destination_component_id},
+                        )
+                    return response.payload
+                self._pending_messages.append(response)
+
+        raise MasterLibError(
+            ErrorCodes.KERNEL_BUS_REQUEST_TIMEOUT,
+            ErrorCodes.describe(ErrorCodes.KERNEL_BUS_REQUEST_TIMEOUT),
+            component="masterbus.client",
+            operation="request",
+            retryable=True,
+            context={
+                "destination_component_id": destination_component_id,
+                "topic": topic,
+                "timeout_seconds": wait_seconds,
+                "correlation_id": request.message_id,
+            },
+        )
+
+    def _receive_from_broker(self) -> BusEnvelope | None:
+        """Lit directement une entrée de la boîte sans consommer les messages en attente."""
         response = self._call("bus.receive", {})
         raw_message = response.get("message")
         return BusEnvelope.from_dict(raw_message) if raw_message is not None else None

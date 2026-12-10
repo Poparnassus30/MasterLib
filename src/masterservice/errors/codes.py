@@ -49,6 +49,7 @@ class ErrorCodes:
     KERNEL_BUS_DESTINATION_UNAVAILABLE = "MLIB.KERNEL.BUS.DESTINATION_UNAVAILABLE"
     KERNEL_BUS_ENVELOPE_INVALID = "MLIB.KERNEL.BUS.ENVELOPE_INVALID"
     KERNEL_BUS_MAILBOX_FULL = "MLIB.KERNEL.BUS.MAILBOX_FULL"
+    KERNEL_BUS_REQUEST_TIMEOUT = "MLIB.KERNEL.BUS.REQUEST_TIMEOUT"
     KERNEL_BUS_BROKER_START_FAILED = "MLIB.KERNEL.BUS.BROKER_START_FAILED"
     KERNEL_BUS_SUPERVISION_RESTART_LIMIT_REACHED = "MLIB.KERNEL.BUS.SUPERVISION_RESTART_LIMIT_REACHED"
     KERNEL_BUS_BROKER_UNRESPONSIVE = "MLIB.KERNEL.BUS.BROKER_UNRESPONSIVE"
@@ -80,6 +81,7 @@ class ErrorCodes:
     KERNEL_MODULE_SCAN_FAILED = "MLIB.KERNEL.MODULE_SCAN.FAILED"
     KERNEL_MODULE_ENTRY_NOT_FOUND = "MLIB.KERNEL.MODULE.ENTRY_NOT_FOUND"
     KERNEL_IHM_SNAPSHOT_UNAVAILABLE = "MLIB.KERNEL.IHM.SNAPSHOT_UNAVAILABLE"
+    KERNEL_IHM_SERVICE_START_FAILED = "MLIB.KERNEL.IHM.SERVICE_START_FAILED"
     FRAMEWORK_LOOP_FAILED = "MLIB.FRAMEWORK.LOOP_FAILED"
     FRAMEWORK_SOCKET_FAILED = "MLIB.FRAMEWORK.SOCKET_FAILED"
     SYSTEM_KEYBOARD_UNAVAILABLE = "MLIB.SYSTEM.KEYBOARD_UNAVAILABLE"
@@ -124,6 +126,7 @@ class ErrorCodes:
         KERNEL_BUS_DESTINATION_UNAVAILABLE: "Le composant destinataire n'est pas connecté au MasterBus.",
         KERNEL_BUS_ENVELOPE_INVALID: "L'enveloppe du message MasterBus est invalide.",
         KERNEL_BUS_MAILBOX_FULL: "La boîte de réception MasterBus du composant est pleine.",
+        KERNEL_BUS_REQUEST_TIMEOUT: "Le destinataire MasterBus n'a pas répondu dans le délai imparti.",
         KERNEL_BUS_BROKER_START_FAILED: "Le broker MasterBus n'a pas pu démarrer ou devenir disponible.",
         KERNEL_BUS_SUPERVISION_RESTART_LIMIT_REACHED: "La limite de redémarrages du broker MasterBus est atteinte.",
         KERNEL_BUS_BROKER_UNRESPONSIVE: "Le broker MasterBus ne répond plus aux contrôles de santé.",
@@ -152,6 +155,7 @@ class ErrorCodes:
         KERNEL_MODULE_SCAN_FAILED: "L'analyse ou le chargement d'un module a échoué.",
         KERNEL_MODULE_ENTRY_NOT_FOUND: "Le fichier d'entrée configuré du module est introuvable.",
         KERNEL_IHM_SNAPSHOT_UNAVAILABLE: "Le snapshot de supervision est indisponible.",
+        KERNEL_IHM_SERVICE_START_FAILED: "Le service IHM n'a pas pu se connecter au MasterBus.",
         FRAMEWORK_LOOP_FAILED: "La boucle principale du Framework a échoué.",
         FRAMEWORK_SOCKET_FAILED: "Le serveur socket du Framework a échoué.",
         SYSTEM_KEYBOARD_UNAVAILABLE: "Aucun mécanisme d'écoute clavier n'est disponible.",
