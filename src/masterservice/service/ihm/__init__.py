@@ -1,5 +1,5 @@
-"""Service d'alimentation des interfaces de supervision."""
+"""Compatibilité avec l’ancien paquet du service IHM."""
 
-from .service_ihm import ServiceIhm
+from masterihm import ServiceIhm
 
 __all__ = ["ServiceIhm"]

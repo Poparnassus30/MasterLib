@@ -266,7 +266,7 @@ def _cmd_monitor(args: argparse.Namespace) -> int:
     project_root = _resolve_project_root(args.project_root)
     project_name = args.project_name or project_root.name
 
-    from masterkernel.kernel.kernel_ihm import KernelIhm
+    from masterihm.console.kernel_ihm import KernelIhm
     from masterkernel.paths import build_paths
 
     paths = build_paths(project_name, app_root=str(project_root), mode="local")

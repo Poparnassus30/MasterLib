@@ -144,13 +144,14 @@ Le snapshot décrit l’état de supervision de MasterLib. Les données propres 
 
 | Chemin | Rôle prévu | État |
 |---|---|---|
-| `src/masterservice/service/ihm/__init__.py` | Déclarer le paquet du service IHM. | À créer si nécessaire |
-| `src/masterservice/service/ihm/service_ihm.py` | Construire et fournir le snapshot commun depuis l’état du noyau et le registre. | À développer |
-| `src/masterservice/service/ihm/client_ihm.py` | Centraliser les requêtes IPC utilisées par les interfaces. | À développer |
-| `src/masterkernel/kernel/kernel_ihm.py` | Afficher le snapshot dans la console avec Rich. | Existe ; à adapter pour utiliser le client commun |
-| `src/masterkernel/kernel/kernel_ihm_web.py` | Fournir l’interface et les routes du serveur web de supervision. | Fichier à compléter ou à créer |
+| `src/masterihm/__init__.py` | Déclarer le paquet IHM et exposer `ServiceIhm`. | Existe |
+| `src/masterihm/service_ihm.py` | Construire et fournir le snapshot commun depuis l’état du noyau et le registre. | Existe |
+| `src/masterihm/console/kernel_ihm.py` | Afficher le snapshot dans la console avec Rich. | Existe |
+| `src/masterihm/web/__init__.py` | Réserver le paquet aux futurs adaptateurs web. | Serveur non implémenté |
+| `src/masterkernel/kernel/kernel_ihm.py` | Ancien chemin conservé comme ré-export de compatibilité. | Compatibilité |
+| `src/masterkernel/kernel/kernel_ihm_web.py` | Ancien stub conservé comme repère de migration. | Compatibilité documentaire |
 
-Le nom des fichiers ou leur emplacement pourra être ajusté pendant l’implémentation, mais la séparation des responsabilités doit rester la même.
+Les imports historiques `masterservice.service.ihm` et `masterkernel.kernel.kernel_ihm` restent disponibles comme ré-exports. Les nouveaux développements doivent utiliser `masterihm`.
 
 ##### Fonctionnement des processus et des rafraîchissements
 
@@ -175,17 +176,15 @@ La page métier ne doit pas être confondue avec le rendu Rich, ni imposer le d�
 
 ##### Feuille de route
 
-1. Définir et documenter le format du snapshot de supervision.
-2. Créer `ServiceIhm` et l’enregistrer auprès du noyau et du KernelBus.
-3. Ajouter le client IPC commun utilisé par les interfaces.
-4. Adapter l’IHM Rich pour afficher le snapshot fourni par ce client.
-5. Vérifier que le noyau démarre, s’arrête et reste supervisable indépendamment de Rich.
-6. Construire le serveur web comme un client indépendant du même snapshot.
-7. Ajouter ensuite le menu et les points d’extension pour les pages métier et les vues des modules.
+1. Le format versionné du snapshot et `ServiceIhm` sont en place dans `masterihm`.
+2. Le service est enregistré auprès du KernelBus; le moniteur Rich le lit via IPC.
+3. Extraire un client IPC commun si plusieurs adaptateurs en ont besoin.
+4. Construire le serveur web comme un client indépendant du même snapshot, lancé et supervisé par le Kernel.
+5. Ajouter ensuite le menu et les points d’extension pour les pages métier et les vues des modules.
 
 ##### État actuel
 
-L’IHM Rich existe et peut afficher l’état du noyau et du registre à travers le transport local. La collecte commune par `ServiceIhm`, la requête unique de snapshot et le client IHM partagé restent à développer. L’IHM web complète, son mode de lancement et l’intégration des pages métier restent également à définir et à implémenter.
+L’IHM Rich et `ServiceIhm` sont en place : le service produit le snapshot `ihm.snapshot` et répond via le KernelBus/IPC; le moniteur Rich reste un processus client indépendant. Le client IPC partagé n’existe pas encore : le rendu Rich appelle actuellement `TransportIpc` directement. Le serveur web, son démarrage supervisé et l’intégration des pages métier restent à concevoir et à implémenter.
 
 ### 5.1) Rôle de l’IHM
 

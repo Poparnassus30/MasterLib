@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from masterkernel.kernel.kernel_bus import KernelBus
 from masterkernel.system.system_registre import DesiredState, EntryState, RegistreEntry
 from masterservice.transport.ipc.transport_ipc import TransportIpc
-from masterservice.service.ihm import ServiceIhm
+from masterihm import ServiceIhm
 from masterservice.errors.codes import ErrorCodes
 from masterservice.errors.exceptions import MasterLibError
 

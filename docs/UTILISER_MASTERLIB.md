@@ -12,9 +12,11 @@ ReineRouge et les prochaines applications métier.
 | `Kernel` | Tient la boucle principale, démarre le `KernelBus` et orchestre l’arrêt. |
 | `System` | Regroupe la configuration, le registre, `thread_manager`, `process_manager` et `errors`. |
 | `KernelBus` | Reçoit les requêtes, les route vers les handlers et renvoie des réponses structurées. |
-| `ServiceIhm` | Produit un snapshot commun du noyau, du transport, du registre et des incidents. |
-| `KernelIhm` | Lit ce snapshot via IPC et l’affiche dans le terminal avec Rich. |
+| `masterihm.ServiceIhm` | Produit un snapshot commun du noyau, du transport, du registre et des incidents. |
+| `masterihm.console.KernelIhm` | Client Rich indépendant : lit le snapshot via IPC et l’affiche dans le terminal. |
 | Application métier | Contient le comportement propre au logiciel, par exemple le cerveau de ReineRouge. |
+
+Le paquet `masterihm` regroupe le service de snapshot et ses adaptateurs d’affichage. Le service reste hébergé dans le noyau; le moniteur Rich est un processus client lancé par `master monitor`. Le serveur web n’est pas encore implémenté.
 
 Le registre représente l’état observé et conserve une dernière erreur sur les
 entrées supervisées. Il ne lance pas les tâches et ne remplace pas les
@@ -58,7 +60,7 @@ La boucle du Kernel rafraîchit périodiquement les processus enregistrés.
 `ManagerSubprocess` constate leurs sorties, met à jour leur état et enregistre
 au plus un incident pour chaque lancement de processus. Le Kernel applique la
 politique de relance à partir de cet état et ne signale pas une seconde fois
-la même sortie. `ServiceIhm` et Rich ne font que lire le snapshot : leur
+la même sortie. `masterihm.ServiceIhm` et le client Rich ne font que lire le snapshot : leur
 rafraîchissement ne déclenche ni sondage ni incident.
 
 Le processus métier principal est déclaré par le point d'entrée
