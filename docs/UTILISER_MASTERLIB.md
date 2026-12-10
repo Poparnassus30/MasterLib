@@ -11,12 +11,21 @@ ReineRouge et les prochaines applications métier.
 | `masterkernel.runtime` | Construit les chemins, `System`, le contexte et le `Kernel`. |
 | `Kernel` | Tient la boucle principale, démarre le `KernelBus` et orchestre l’arrêt. |
 | `System` | Regroupe la configuration, le registre, `thread_manager`, `process_manager` et `errors`. |
-| `KernelBus` | Reçoit les requêtes, les route vers les handlers et renvoie des réponses structurées. |
+| `KernelBus` | Route les requêtes internes au processus Kernel vers ses handlers. |
+| `masterbus.MasterBusClient` | API publique pour communiquer entre processus locaux via le broker MasterBus. |
+| `masterbus.broker.MasterBusBroker` | Broker IPC local, lancé et supervisé comme processus enfant du Kernel. |
 | `masterihm.ServiceIhm` | Produit un snapshot commun du noyau, du transport, du registre et des incidents. |
 | `masterihm.console.KernelIhm` | Client Rich indépendant : lit le snapshot via IPC et l’affiche dans le terminal. |
 | Application métier | Contient le comportement propre au logiciel, par exemple le cerveau de ReineRouge. |
 
-Le paquet `masterihm` regroupe le service de snapshot et ses adaptateurs d’affichage. Le service reste hébergé dans le noyau; le moniteur Rich est un processus client lancé par `master monitor`. Le serveur web n’est pas encore implémenté.
+Le paquet `masterbus` porte le bus interprocessus; `masterservice.bus` reste
+disponible comme ancien chemin d’import. Le MasterBus actuel communique entre
+processus locaux, pas entre nœuds réseau.
+
+Le paquet `masterihm` regroupe le service de snapshot et ses adaptateurs
+d’affichage. Le service reste hébergé dans le noyau; le moniteur Rich est un
+processus client lancé par `master monitor`. Le serveur web n’est pas encore
+implémenté.
 
 Le registre représente l’état observé et conserve une dernière erreur sur les
 entrées supervisées. Il ne lance pas les tâches et ne remplace pas les

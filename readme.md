@@ -3,9 +3,12 @@
 MasterLib est un dépôt global fournissant un châssis logiciel unifié pour les applications Poparnassus.
 
 Il regroupe :
-- un noyau d’orchestration (masterkernel)
+- un lanceur d’instance (masterboot)
+- un noyau superviseur (masterkernel)
+- un bus interprocessus local (masterbus)
+- des interfaces système (masterihm)
 - une structure contractuelle fixe (masterstruct)
-- des services activables (masterservice)
+- des services partagés (masterservice)
 - des outils génériques (masterlib)
 - des modules métiers encapsulables (mastermodule)
 
@@ -21,8 +24,9 @@ Pas de cascade d’exécution :
 Fractalisation :
 - Un masterkernel peut exécuter des modules codés avec masterkernel sans s’imbriquer récursivement.
 
-Unification :   
-- Tous les composants parlent le même langage via le kernel_bus.
+Unification :
+- Le KernelBus route les requêtes internes au processus Kernel.
+- MasterBus transporte les messages entre processus locaux.
 
 Séparation stricte :
 - Structure
@@ -38,46 +42,35 @@ chacun a son rôle, ses responsabilités, et ses frontières.
 
     MasterLib/
     └── src/
-        ├── masterstruct/    # Structure fixe, importable
-        │                    # Contrats, schémas, invariants
-        │                    # Sécurité anti-encapsulation en cascade
-        │
-        ├── masterkernel/    # Le noyau
-        │                    # Boucle principale, registre, bus, orchestration
-        │
-        ├── masterservice/   # Services (daemons)
-        │                    # Activables dynamiquement par config
-        │
+        ├── masterboot/      # Lance et arrête une instance
+        ├── masterkernel/    # Noyau superviseur et KernelBus
+        ├── masterbus/       # Messages IPC entre processus locaux
+        ├── masterihm/       # Service de supervision et adaptateurs IHM
+        ├── masterstruct/    # Contrats, schémas et invariants
+        ├── masterservice/   # Transport IPC, erreurs et services partagés
         ├── masterlib/       # Outils génériques
-        │                    # Helpers, graphiques, réseau, utilitaires
-        │
         ├── mastermodule/    # Modules métiers
-        │                    # Exécutables seuls OU encapsulables
-        │
         └── masterchaine/    # (en cours / réservé)
 
 
-### 4) Communication : le cœur du système
+### 4) Communication : KernelBus et MasterBus
 
-La seule interface officielle entre :
-- le masterkernel
-- l'application métier
-- les services
-- les modules
+MasterLib possède deux bus locaux, avec des périmètres différents.
 
-=> c’est kernel_bus.py
+- `KernelBus` route les requêtes internes au processus Kernel vers les handlers
+  du noyau, dont le registre et le service de supervision.
+- `MasterBus` est un broker dans un processus enfant supervisé par le Kernel.
+  Les processus locaux utilisent `masterbus.MasterBusClient` pour s’inscrire,
+  publier un événement, envoyer une requête ciblée ou recevoir un message.
 
-App métier
-↓
-kernel_bus
-↓
-masterkernel
-↓
-services / modules / registre / ihm
+MasterBus utilise le transport IPC local de MasterLib. Il ne communique pas
+encore entre nœuds et ne constitue pas un transport DHT ou réseau. Le Kernel
+fournit aux processus enfants le chemin de l’endpoint et leur identité. Les
+identifiants de composants, variables d’environnement et format des enveloppes
+restent distincts des chemins Python.
 
-Aucun service n’importe directement le kernel.
-Tout passe par le bus.
-
+Le paquet officiel est `masterbus`. Les anciens imports sous
+`masterservice.bus` sont conservés comme ré-exports de compatibilité.
 
 ### 5) IHM — interface de supervision
 

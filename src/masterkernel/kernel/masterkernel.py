@@ -67,7 +67,7 @@ class Kernel:
         self._masterbus_startup_kill_requested = False
         self._masterbus_healthcheck_at = 0.0
         self._masterbus_healthcheck_failures = 0
-        self.masterbus_entrypoint = Path(__file__).resolve().parents[2] / "masterservice" / "bus" / "runtime.py"
+        self.masterbus_entrypoint = Path(__file__).resolve().parents[2] / "masterbus" / "runtime.py"
         self.masterbus_endpoint = self.paths.master_endpoint.with_name(
             f"{self.system.app_name}.bus.endpoint.json"
         )

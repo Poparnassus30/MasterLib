@@ -1,6 +1,5 @@
-"""API publique de communication interprocessus de MasterLib."""
+"""Compatibilité avec l’ancien chemin public de MasterBus."""
 
-from masterservice.bus.envelope import BusEnvelope
-from masterservice.bus.client import MasterBusClient
+from masterbus import BusEnvelope, MasterBusClient
 
 __all__ = ["BusEnvelope", "MasterBusClient"]
