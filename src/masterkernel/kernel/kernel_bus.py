@@ -6,19 +6,26 @@
 """
    kernel_bus.py — KernelBus (bus de communication du MasterKernel)
 
-   Rôle
-   -----
-   Le KernelBus est le **point central de messagerie** du MasterKernel.
-   Il reçoit les messages (events / requêtes) provenant des services et modules,
-   les **normalise** selon le contrat (masterstruct), les **route** vers les bons
-   gestionnaires (registre, ihm, scheduler…), et émet en retour des commandes.
+   *Édité le 10/12/2026 — clarification du périmètre actuel.*
 
-   Le bus est de la **logique de routage**, pas un “tuyau réseau”.
-   Le transport (socket UNIX/TCP, etc.) est séparé : un service ou une couche
-   Transport fournit `recv()` / `send()`, et le bus décide quoi faire des messages.
+   Rôle actuel
+   ------------
+   KernelBus route vers les handlers enregistrés par MasterKernel les messages
+   reçus via le transport IPC local du Kernel. Les handlers présents sont
+   `kernel.ping`, `kernel.status`, `registry.snapshot` et `kernel.shutdown`.
+   Le contrôleur `masterboot` utilise notamment ce canal pour consulter l'état
+   du noyau et demander son arrêt.
 
-   Objectifs
-   ----------
+   KernelBus n'est pas le broker de communication entre processus métier.
+   MasterBus est un processus enfant distinct, démarré et supervisé par le
+   Kernel ; les processus locaux s'y inscrivent via `MasterBusClient`.
+   `ServiceIhm` et le moniteur Rich échangent leur snapshot via MasterBus.
+
+   Les fonctionnalités réseau et de messagerie métier ci-dessous restent des
+   idées d'évolution ; elles ne sont pas implémentées par les handlers actuels.
+
+   Objectifs d'évolution
+   ---------------------
    - Unifier la communication Kernel <-> Services (même format, mêmes erreurs, même trace)
    - Centraliser : logs, traçabilité (request_id), sécurité/politiques, et routage
    - Découpler : les services n'importent jamais le Kernel, ils parlent au bus via contrat
@@ -26,33 +33,32 @@
    - Event (asynchrone) : health, logs, hotkeys, découvertes DHT/LAN…
    - Request/Response (synchrone) : job.run -> job.result
 
-   Responsabilités principales
-   ---------------------------
-   1) Réception
-      - Lire des messages entrants depuis un ou plusieurs transports (IPC local, LAN, DHT).
-   2) Validation / Normalisation
-      - Vérifier `api_version`, `request_id`, structure du payload, etc.
-   3) Routage (Dispatch)
-      - Appeler le handler correspondant à `task` (ex: "health", "registry.register", "job.result").
-   4) Émission
-      - Envoyer des commandes aux services (ex: "shutdown", "job.run", "scan.start").
-   5) Intégration Kernel
-      - Mettre à jour le Registre (source de vérité)
-      - Notifier l'IHM (vue du registre)
-      - Déclencher des actions (policies) : ping, relance, escalade, etc.
+   Responsabilités envisagées (non implémentées)
+   ----------------------------------------------
+   1) Réception : lire des messages depuis un ou plusieurs transports, y compris
+      éventuellement IPC local, LAN ou DHT.
+   2) Validation / normalisation : vérifier api_version, request_id et la
+      structure des données.
+   3) Routage : appeler les handlers correspondant aux tâches demandées.
+   4) Émission : transmettre des commandes aux services, par exemple shutdown,
+      job.run ou scan.start.
+   5) Intégration Kernel : mettre à jour le registre, notifier l'IHM et, selon
+      les politiques à définir, déclencher ping, relance ou escalade.
 
-   Interfaces attendues
-   ---------------------
-   - Transport(s) : objets fournissant au minimum :
-   - `recv() -> dict|Message`  (bloquant ou non)
-   - `send(message) -> None`
-   - optionnel : `name`, `close()`, `is_alive()`
-   - Contrat messages (masterstruct) :
-   - Request : {api_version, request_id, task, payload, options, context, trace}
-   - Response: {api_version, request_id, status, result, artifacts, metrics, trace, error}
+   Interfaces envisagées
+   ----------------------
+   Le transport actuellement attaché à KernelBus est `TransportIpc`, limité au
+   loopback local. Les transports LAN/DHT et les contrats de messages décrits
+   ici restent à concevoir avant toute mise en œuvre.
+   - Transport(s) envisagés : `recv() -> dict|Message`, `send(message) -> None`
+     et, au besoin, `name`, `close()` ou `is_alive()`.
+   - Contrat de requête envisagé :
+     {api_version, request_id, task, payload, options, context, trace}
+   - Contrat de réponse envisagé :
+     {api_version, request_id, status, result, artifacts, metrics, trace, error}
 
-   Handlers (exemples de tasks)
-   -----------------------------
+   Handlers envisagés (non implémentés)
+   --------------------------------------
    - "health"                 : état du service / ping
    - "registry.register"      : annonce d'un service (capabilities, endpoint)
    - "registry.heartbeat"     : heartbeat + charge
