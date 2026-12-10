@@ -1,4 +1,9 @@
-# src/masterlib/bootstrap/launcher.py
+"""Lanceur historique conservé comme brouillon.
+
+Le point d'entrée CLI actuel utilise ``ProjectController``. Cette classe
+alternative n'est pas le mécanisme de lancement actif et ses hooks vides ne
+supervisent pas le Kernel ; leur rôle futur reste à définir.
+"""
 
 from __future__ import annotations
 import subprocess
@@ -66,27 +71,27 @@ class Launcher:
     # =========================
 
     def before_start(self) -> None:
-        """Hook: avant le démarrage du kernel"""
+        """Hook réservé ; aucune action n'est encore implémentée."""
         pass
 
     def after_start(self) -> None:
-        """Hook: juste après le démarrage du kernel"""
+        """Hook réservé ; aucune action n'est encore implémentée."""
         pass
 
     def before_stop(self) -> None:
-        """Hook: avant l'arrêt du kernel"""
+        """Hook réservé ; aucune action n'est encore implémentée."""
         pass
 
     def after_stop(self) -> None:
-        """Hook: après l'arrêt du kernel"""
+        """Hook réservé ; aucune action n'est encore implémentée."""
         pass
 
     def check_update(self) -> bool:
-        """Hook: détecte une mise à jour disponible"""
+        """Détection des mises à jour non implémentée ; retourne toujours False."""
         return False
 
     def restart_kernel(self) -> None:
-        """Hook: redémarrage contrôlé du kernel"""
+        """Redémarrage contrôlé à implémenter si ce lanceur est réactivé."""
         pass
 
     # =========================
@@ -148,7 +153,7 @@ class Launcher:
         (self.cfg.app_dir / "data" / "log").mkdir(parents=True, exist_ok=True)
 
     def _init_runtime_state(self) -> None:
-        """Prépare l'état interne du launcher (futur runtime)"""
+        """Initialisation du runtime à définir si ce lanceur est réactivé."""
         pass
 
     def _log(self, msg: str) -> None:

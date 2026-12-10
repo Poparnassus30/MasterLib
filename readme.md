@@ -213,6 +213,10 @@ Par exemple, ReineRouge pourra fournir des vues dédiées à son réseau d’ins
 - **À réaliser** : serveur web MasterLib, API de lecture du snapshot, pages de visualisation, cycle de vie supervisé du serveur et mécanisme de rafraîchissement web.
 - **À définir plus tard** : extensions métier ReineRouge, vues des modules, accès distant, WebSocket éventuel et commandes d’administration avec validation des permissions.
 
+*Édité le 10/12/2026 — clarification des brouillons encore présents dans le dépôt.*
+
+Les squelettes `JobCore`, `kernel_services`, le service Nmap et certains points d’entrée de modules ne sont pas des fonctionnalités disponibles : leur implémentation reste à réaliser. Le fichier `mastermodule_contrat.py` conserve le contrat sous forme documentaire, tandis que `masterboot/kernel_launcher.py` est un lanceur historique non utilisé par le point d’entrée CLI actuel. Les idées futures et les contrats sont conservés comme références de conception.
+
 ### 6) Activation des services :
 
 Les services sont pilotés par configuration, pas par code.

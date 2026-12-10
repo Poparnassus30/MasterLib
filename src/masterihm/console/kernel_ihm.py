@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""IHM Rich locale : lecture seule du registre à travers KernelBus."""
+"""IHM Rich locale en lecture seule, cliente du MasterBus."""
 
 from __future__ import annotations
 

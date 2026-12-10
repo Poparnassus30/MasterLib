@@ -78,7 +78,7 @@ class ManagerSubprocess:
             entry.set_desired("RUNNING")
             entry.set_state("STARTING")
 
-        entry.source = "masterkernel.app_core"
+        entry.source = f"masterkernel.{name}"
         entry.restart_count = restart_count
         entry.meta.update({
             "managed_by": "MasterKernel.process_manager",

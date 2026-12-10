@@ -1,4 +1,11 @@
-CONTRAT UNIVERSEL "MASTERMODULE" (ASCII / FR)
+"""Archive documentaire du contrat MasterModule, conservée pour référence.
+
+Ce fichier contenait du texte brut et ne constituait pas un module Python
+exécutable. Le contrat de référence est ``mastermodule_contrat.txt`` ; son
+implémentation dans le code reste à réaliser.
+"""
+
+CONTRAT_BROUILLON = r"""CONTRAT UNIVERSEL "MASTERMODULE" (ASCII / FR)
 
 FICHIER (REFERENCE) :
 mastermodule_contrat.txt (ou MasterLib/core/mastermodule_contrat.py en commentaire)
@@ -386,3 +393,4 @@ Un MasterModule est conforme si :
 [ ] publie EVENT_PUBLISH -> EVENT_ACK
 [ ] arrete proprement (ressources liberees)
 [ ] (si besoin) applique bail/permissions et lock offline
+"""

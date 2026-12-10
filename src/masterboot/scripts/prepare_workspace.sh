@@ -11,7 +11,7 @@ log() { printf "%s\n" "$*" >> "$LOG_FILE"; }
 
 phase_1_fix_paths() {
   log "[PHASE 1] fix paths"
-  # place holder (normalisation future)
+  # TODO : implémenter la normalisation des chemins si le besoin est confirmé.
 }
 
 phase_2_create_dirs() {
@@ -22,7 +22,9 @@ phase_2_create_dirs() {
 phase_3_snapshot_tree() {
   log "[PHASE 3] snapshot tree"
   if command -v tree >/dev/null 2>&1; then
-    tree -a -L 6 "$PROJECT_ROOT" > "$WORKSPACE/scan/tree_project.txt" 2>/dev/null || true
+    # Exclut Git et les artefacts volatils pour garder un inventaire utile et stable.
+    tree -a -L 6 -I '.git|.venv|venv|__pycache__|.pytest_cache|*.pyc|*.log|tree_project.txt' \
+      "$PROJECT_ROOT" > "$WORKSPACE/scan/tree_project.txt" 2>/dev/null || true
   else
     log "[PHASE 3] tree command not found (skip)"
   fi

@@ -1,10 +1,9 @@
-#
-# Creer un services utilisant nmap pour scanner des reseaux
-# prends en charge les options de nmap
-# via les entrées du service, et distribue les résultats
-# via les sorties du service
-#
+"""Brouillon du service Nmap ; l'implémentation reste à réaliser.
 
-class ServiceNmap():
+Le futur service devra définir ses entrées, ses options de scan et la forme de
+ses résultats avant d'exécuter Nmap.
+"""
 
-    pass
+
+class ServiceNmap:
+    """Squelette documentaire, non exécutable à ce stade."""

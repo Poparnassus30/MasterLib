@@ -127,7 +127,7 @@ class Kernel:
         self.ihm_entry = self.system.registre.creer_composant_runtime(
             "service.ihm", "service", source="kernel",
             parent_id=self.kernel_entry.id,
-            meta={"service": "ServiceIhm", "transport": "kernelbus"},
+            meta={"service": "ServiceIhm", "transport": "masterbus"},
         )
 
         self.ihm_service = ServiceIhm(
