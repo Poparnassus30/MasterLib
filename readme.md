@@ -74,204 +74,142 @@ Le paquet officiel est `masterbus`. Les anciens imports sous
 
 ### 5) IHM — interface de supervision
 
-#### 5.0) Architecture commune des interfaces
+#### 5.0) Architecture et état actuel
 
-##### Objectif
+*Édité le 10/12/2026 — mise à jour après le branchement de ServiceIhm à MasterBus.*
 
-MasterLib doit pouvoir exposer l’état de son noyau à plusieurs interfaces indépendantes :
+MasterLib dispose actuellement d’une IHM console Rich en lecture seule. Le service commun de supervision, `ServiceIhm`, construit un snapshot versionné de l’état du noyau, du registre et des incidents. Il répond à la requête `ihm.snapshot` reçue par MasterBus.
 
-- une interface console utilisant Rich ;
-- une interface web accessible depuis un navigateur ;
-- à terme, des vues permettant de superviser les modules chargés par l’application.
-
-Le noyau doit fonctionner même si aucune interface n’est lancée. Les interfaces sont des clientes de supervision : leur arrêt ne doit pas arrêter le noyau.
-
-##### Principe général
-
-Les interfaces ne collectent pas chacune les informations directement dans leurs propres objets et ne lisent pas les fichiers JSON du registre pour connaître l’état courant.
-
-Le noyau détient l’état opérationnel. Le registre local tenu par le noyau constitue la source de référence pour la supervision en temps réel. Les fichiers persistés servent à conserver ou diagnostiquer des données ; ils ne remplacent pas l’état vivant du noyau. Une éventuelle référence blockchain appartient à une étape ultérieure et n’est pas encore mise en place.
-
-Le service IHM rassemble les informations du noyau et du registre dans un snapshot structuré. Les interfaces demandent ce snapshot par le transport local et le présentent selon leur format.
+Le trajet actuel de la requête est le suivant :
 
 ```text
-État du noyau et registre
-          │
-          ▼
-ServiceIhm — construit le snapshot commun
-          │
-          ▼
-KernelBus et transport IPC local
-          │
-          ├── Client IHM → affichage console Rich
-          │
-          └── Client IHM → serveur web → navigateur
+IHM Rich — MasterBusClient ─┐
+                            ├─> MasterBus (broker subprocess)
+ServiceIhm (thread noyau) <─┘          │
+       │                                └─ relaie les requêtes vers ServiceIhm
+       └─ lit l’état vivant du noyau et du registre
+
+IHM Web MasterLib — serveur web — MasterBusClient —> MasterBus
+                                              (cible future)
 ```
+
+Le navigateur ne se connectera pas directement au broker. Pour la future IHM Web, un serveur web séparé recevra les requêtes HTTP du navigateur et interrogera `ServiceIhm` via MasterBus.
+
+Le `KernelBus` reste distinct : il route les requêtes internes au processus Kernel. Le Kernel utilise aussi son propre transport IPC local. MasterBus est un broker séparé, exécuté dans un processus enfant supervisé par le Kernel ; son endpoint IPC est distinct de celui du Kernel.
 
 ##### Responsabilités des composants
 
-| Composant | Responsabilité |
+| Composant | État et responsabilité |
 |---|---|
-| `ServiceIhm` | Rassembler l’état du noyau et du registre, construire le snapshot commun et répondre à la requête de supervision. Il ne dépend d’aucune bibliothèque d’affichage. |
-| `ClientIhm` | Envoyer la requête de snapshot au noyau via le transport IPC local et fournir une réponse commune aux interfaces. |
-| IHM console | Mettre en forme le snapshot avec Rich et l’actualiser périodiquement. Elle ne possède pas sa propre copie de la logique de collecte. |
-| IHM web | Servir l’interface web. Son serveur reçoit les demandes du navigateur et utilise le client commun pour obtenir l’état du noyau. Le navigateur ne se connecte pas directement au transport IPC. |
-| Noyau | Maintenir l’état opérationnel, le registre, le bus et le transport local. Son démarrage ne dépend pas des interfaces. |
+| `ServiceIhm` | Présent. S’exécute dans un thread géré par le Kernel, s’inscrit auprès de MasterBus et répond à `ihm.snapshot`. Il construit le snapshot à partir de l’état vivant fourni par le système et le registre. Il ne dépend pas de Rich ou d’une bibliothèque web. |
+| `MasterBusClient` | Présent. Client utilisé par ServiceIhm et par l’IHM Rich pour s’inscrire et échanger avec le broker. |
+| IHM console Rich | Présente. Processus client indépendant, en lecture seule ; elle demande périodiquement un snapshot par MasterBus et l’affiche dans le terminal. |
+| IHM Web MasterLib | À concevoir et implémenter. Un serveur web indépendant pourra utiliser MasterBus pour obtenir le même snapshot et l’exposer au navigateur. |
+| Kernel | Présent. Maintient l’état opérationnel et le registre, démarre et supervise MasterBus, puis démarre ServiceIhm lorsque le broker est prêt. Les interfaces restent facultatives au démarrage du noyau. |
 
-##### Requête de supervision
+##### Snapshot de supervision actuel
 
-Le service doit exposer une requête unique, par exemple `ihm.snapshot`, via le KernelBus et le transport local.
+Le snapshot porte le schéma versionné `1`. Il contient :
 
-Cette requête doit renvoyer un snapshot cohérent contenant au minimum :
+- l’heure de génération, le nom de l’application et l’identité du nœud ;
+- l’état du noyau, son PID et son heure de démarrage ;
+- l’état du transport IPC du Kernel ;
+- les entrées filtrées du registre, avec notamment leur type, nom, PID/TID, parent, relations, état courant et souhaité, relances et dates ;
+- une liste filtrée des incidents récents, sans transmettre leur contexte interne complet.
 
-- l’état du noyau ;
-- son PID et son heure de démarrage ;
-- les entrées du registre ;
-- pour chaque entrée : son type, son nom, son identifiant éventuel, son état courant, son état souhaité, ses relations et sa dernière erreur.
+Dans la vue Rich actuelle, le registre fait apparaître le broker MasterBus comme subprocess, son thread de transport, le service IHM et son thread, ainsi que l’application métier lorsqu’elle est lancée. Le champ `transport` du snapshot décrit le transport IPC du Kernel ; le broker MasterBus est visible séparément dans le registre. Le snapshot ne fournit pas encore de mesures CPU ou mémoire : ces colonnes restent donc vides dans la console.
 
-Une requête unique évite que chaque interface assemble séparément plusieurs réponses et puisse afficher des informations prises à des instants différents.
+Le snapshot est une vue de supervision système, pas un registre métier. Les données propres à ReineRouge et à ses modules pourront être ajoutées plus tard par des mécanismes d’extension.
 
-Le snapshot décrit l’état de supervision de MasterLib. Les données propres au métier de ReineRouge et de ses futurs modules seront ajoutées par des mécanismes d’extension définis ultérieurement ; elles ne doivent pas transformer le registre de supervision en registre métier.
+##### Chemins des fichiers et état
 
-##### Chemins des fichiers prévus
-
-| Chemin | Rôle prévu | État |
+| Chemin | Rôle | État |
 |---|---|---|
-| `src/masterihm/__init__.py` | Déclarer le paquet IHM et exposer `ServiceIhm`. | Existe |
-| `src/masterihm/service_ihm.py` | Construire et fournir le snapshot commun depuis l’état du noyau et le registre. | Existe |
-| `src/masterihm/console/kernel_ihm.py` | Afficher le snapshot dans la console avec Rich. | Existe |
-| `src/masterihm/web/__init__.py` | Réserver le paquet aux futurs adaptateurs web. | Serveur non implémenté |
-| `src/masterkernel/kernel/kernel_ihm.py` | Ancien chemin conservé comme ré-export de compatibilité. | Compatibilité |
-| `src/masterkernel/kernel/kernel_ihm_web.py` | Ancien stub conservé comme repère de migration. | Compatibilité documentaire |
+| `src/masterihm/__init__.py` | Expose `ServiceIhm`. | Présent |
+| `src/masterihm/service_ihm.py` | Construit le snapshot et répond via MasterBus. | Présent |
+| `src/masterihm/console/kernel_ihm.py` | Présente le snapshot avec Rich via `MasterBusClient`. | Présent |
+| `src/masterihm/web/__init__.py` | Réserve l’espace aux adaptateurs web. | Présent, serveur non implémenté |
+| `src/masterkernel/kernel/kernel_ihm.py` | Chemin historique conservé pour compatibilité. | Ré-export |
+| `src/masterkernel/kernel/kernel_ihm_web.py` | Ancien stub conservé comme repère. | Compatibilité documentaire |
 
-Les imports historiques `masterservice.service.ihm` et `masterkernel.kernel.kernel_ihm` restent disponibles comme ré-exports. Les nouveaux développements doivent utiliser `masterihm`.
+Les anciens imports sous `masterservice.service.ihm` et `masterkernel.kernel.kernel_ihm` sont conservés pour compatibilité. Les nouveaux développements doivent utiliser `masterihm`.
 
-##### Fonctionnement des processus et des rafraîchissements
+##### Cycle de vie et rafraîchissement
 
-Le noyau est lancé par `master start` dans son propre processus. Il reste actif sans terminal Rich et sans serveur web.
+Le noyau est lancé par `master start` dans son propre processus. Il reste actif sans console Rich ni serveur web. Au démarrage, il lance MasterBus et vérifie que le broker répond. Une fois le broker prêt, il démarre ServiceIhm et, si un point d’entrée métier est configuré, l’application métier.
 
-La commande `master monitor` lance le moniteur Rich au premier plan dans le terminal où elle est exécutée. Le moniteur interroge périodiquement le noyau par IPC ; il ne démarre pas un thread dans le noyau et ne constitue pas une tâche de fond détachée.
+La commande `master monitor` lance le client Rich au premier plan dans le terminal où elle est exécutée. Le client s’inscrit auprès de MasterBus et demande le snapshot ; il ne démarre pas de thread de collecte dans le noyau.
 
 - `Ctrl+C` ferme le moniteur Rich sans arrêter le noyau.
 - `master stop` demande l’arrêt du noyau.
-- `master monitor ... --once` demande un snapshot, l’affiche une fois et quitte.
-- Le serveur web sera lui aussi un processus optionnel. Sa commande de lancement et son cycle d’arrêt seront documentés lorsqu’ils seront définis.
+- `master monitor ... --once` demande un snapshot, l’affiche une fois puis quitte.
+- Le serveur web est prévu comme processus optionnel ; sa commande de lancement et son cycle d’arrêt restent à définir.
 
-Dans la première version, le service répond aux requêtes reçues par le bus. Il n’a pas besoin d’un thread de rafraîchissement qui lui soit propre : ce sont les clients qui demandent un snapshot lorsqu’ils doivent actualiser leur affichage.
+ServiceIhm répond aux requêtes reçues et n’a pas besoin d’un thread de rafraîchissement dédié. Les clients choisissent quand demander un nouveau snapshot.
 
-##### Séparation entre supervision système et interface métier
+#### 5.1) Rôle de l’IHM
 
-L’interface web de MasterLib constitue la supervision du système : état du noyau, registre, transport, services et modules chargés.
+*Édité le 10/12/2026 — clarification du périmètre actuel.*
 
-ReineRouge pourra fournir ses propres pages métier, accessibles depuis le menu de l’interface web. Ces pages pourront afficher et manipuler les fonctions métier de ReineRouge, notamment ses futurs cortex IA et son réseau neuronal.
+MasterLib fournit une IHM système commune aux applications qui utilisent la bibliothèque. Son rôle actuel est d’observer une instance locale : noyau, registre, transport, services, subprocess, threads et incidents disponibles.
 
-La page métier ne doit pas être confondue avec le rendu Rich, ni imposer le démarrage de la console. Les règles d’intégration des pages et des vues de modules seront définies lorsque le socle de supervision web fonctionnera.
+L’IHM Rich actuelle est en lecture seule. La première version de l’IHM Web MasterLib suivra le même principe : visualisation et diagnostic, sans commande de pilotage direct. Les futures commandes d’administration décrites plus loin restent une piste d’évolution, hors du périmètre actuel.
 
-##### Feuille de route
+Les fonctions propres à l’application métier restent dans cette application. ReineRouge pourra ajouter ses propres vues métier lorsque le socle web de supervision existera.
 
-1. Le format versionné du snapshot et `ServiceIhm` sont en place dans `masterihm`.
-2. Le service est enregistré auprès du KernelBus; le moniteur Rich le lit via IPC.
-3. Extraire un client IPC commun si plusieurs adaptateurs en ont besoin.
-4. Construire le serveur web comme un client indépendant du même snapshot, lancé et supervisé par le Kernel.
-5. Ajouter ensuite le menu et les points d’extension pour les pages métier et les vues des modules.
+#### 5.2) IHM console — outil de diagnostic disponible
 
-##### État actuel
+*Édité le 10/12/2026 — état actuel de l’IHM Rich.*
 
-L’IHM Rich et `ServiceIhm` sont en place : le service produit le snapshot `ihm.snapshot` et répond via le KernelBus/IPC; le moniteur Rich reste un processus client indépendant. Le client IPC partagé n’existe pas encore : le rendu Rich appelle actuellement `TransportIpc` directement. Le serveur web, son démarrage supervisé et l’intégration des pages métier restent à concevoir et à implémenter.
+L’IHM console Rich est présente et sert à observer le noyau depuis un terminal. Elle affiche un résumé de l’état du noyau, le transport IPC du Kernel, l’arbre du registre local et les incidents récents. L’arbre permet notamment de voir MasterBus et son thread de transport, ainsi que ServiceIhm et son thread.
 
-### 5.1) Rôle de l’IHM
+Elle est en lecture seule : elle affiche les informations disponibles et n’envoie pas de commande aux services ou aux modules. Elle s’exécute comme client séparé ; la fermer ne ferme pas le noyau. Elle reste utile pendant le développement et pourra être désactivée si l’IHM Web remplit ensuite correctement son rôle.
 
-MasterLib fournit une IHM système commune aux applications qui utilisent la
-bibliothèque.
+Les colonnes CPU et mémoire existent dans le rendu Rich, mais le snapshot actuel ne fournit pas ces mesures.
 
-Elle permet de superviser une instance locale : son noyau, son registre, ses
-services et ses modules. Elle ne contient pas directement les fonctions propres
-à chaque application métier.
+#### 5.3) IHM Web locale — cible à réaliser
 
-L’IHM affiche l’état du système. Lorsqu’une action est disponible, elle transmet
-la demande au MasterKernel via le KernelBus. Elle ne pilote pas directement les
-services et les modules.
+*Édité le 10/12/2026 — distinction entre la cible et le code déjà présent.*
 
+La cible retenue est une interface Web de supervision locale, par défaut sur `127.0.0.1`, avec une adresse et un port configurés par l’application. **Le serveur et les pages web ne sont pas encore implémentés.**
 
-### 5.2) IHM console — outil de transition et de diagnostic
+La première version doit présenter l’état système de manière plus visuelle et confortable que la console Rich, tout en restant en lecture seule. Elle pourra reprendre le même snapshot que Rich et proposer une vue d’ensemble, des vues détaillées du registre et une consultation des incidents. Elle ne démarrera pas la console Rich.
 
-L’IHM console Rich reste disponible pendant le développement pour faciliter
-l’observation du noyau.
+WebSocket peut être envisagé pour transmettre les changements d’état en direct ; il s’agit d’une évolution possible, pas d’une capacité déjà présente. Le serveur web sera un processus indépendant supervisé par le Kernel, et son navigateur communiquera avec lui en HTTP ou via un mécanisme web ultérieur. Il ne se connectera pas directement à MasterBus.
 
-Elle est en lecture seule :
-- elle affiche les informations disponibles ;
-- elle ne capte pas le clavier ;
-- elle ne commande pas les services ou les modules.
+L’interface ne doit pas afficher de secrets. Le serveur doit écouter localement par défaut ; un accès distant éventuel nécessitera plus tard un tunnel et une politique d’accès authentifiée.
 
-Elle n’est pas l’interface normale d’exploitation d’une instance en arrière-plan.
-Elle pourra être désactivée lorsque l’IHM Web remplira correctement son rôle.
+#### 5.4) Vues communes fournies par MasterLib — cible d’évolution
 
+*Édité le 10/12/2026 — état des vues distingué des idées conservées.*
 
-### 5.3) IHM Web locale — interface de supervision cible
+À terme, l’IHM système de MasterLib pourra proposer les vues génériques suivantes :
 
-L’IHM principale est une interface Web accessible localement, par défaut sur
-`127.0.0.1`, avec une adresse et un port définis par la configuration de
-l’application.
+- **Vue d’ensemble** : identité de l’application et UUID de l’instance, état du MasterKernel, état des composants connus, alertes et événements récents.
+- **Registre** : consultation des entrées locales, avec type, nom, identifiant, PID/TID, état, parent, relations et dates.
+- **Modules** : catalogue déclaré, état installé ou activé, lorsqu’il est connu.
+- **Journaux et ressources** : consultation des événements et journaux accessibles, puis affichage des ressources et processus suivis par le système.
 
-Elle présente les informations fournies par le registre, les services de
-supervision et les extensions déclarées par l’application. Elle peut utiliser
-WebSocket pour recevoir les mises à jour en direct ; WebSocket est un moyen de
-communication de l’interface, pas l’IHM elle-même.
+Le registre et les incidents sont déjà exposés dans le snapshot et affichés dans Rich. Les vues web correspondantes restent à construire. Le catalogue des modules, les journaux détaillés et les mesures de ressources ne sont pas tous fournis par le snapshot actuel.
 
-L’interface ne doit pas afficher de secrets ni exposer de fonction d’administration
-au-delà des permissions prévues.
+Une évolution future pourra proposer des demandes d’activation ou de désactivation des modules, selon la configuration et les permissions disponibles. Cette capacité n’est pas présente dans l’IHM actuelle ni dans la première version web en lecture seule. Si elle est réalisée, chaque demande devra passer par le Kernel, qui la validera et pilotera le composant concerné.
 
+#### 5.5) Extensions propres aux applications métier
 
-### 5.4) Vues communes fournies par MasterLib
+Une application pourra ajouter ses propres vues à l’IHM sans modifier le cœur générique de MasterLib. Cette extension reste à concevoir.
 
-L’IHM système de MasterLib comprend les vues génériques suivantes :
+Par exemple, ReineRouge pourra fournir des vues dédiées à son réseau d’instances, à leurs rôles et à sa blockchain. Ces éléments ne font pas partie de la supervision commune de MasterLib et ne sont pas implémentés à ce jour.
 
-- **Vue d’ensemble**
-- identité de l’application et UUID de l’instance ;
-- état du MasterKernel ;
-- état général des services et modules connus ;
-- alertes et événements récents.
+À terme, une vue métier utilisera les interfaces fournies par MasterLib pour consulter des informations ou transmettre des commandes. Elle ne contournera pas le Kernel pour piloter directement les services ou les modules.
 
-- **Registre**
-- consultation des entrées du registre local ;
-- type, nom, identifiant ou PID, état, parent, relations et date de mise à jour.
+#### 5.6) État de l’implémentation
 
-- **Modules**
-- liste des modules déclarés ou disponibles dans le catalogue configuré ;
-- état installé, activé ou arrêté, lorsqu’il est connu ;
-- demande d’activation ou de désactivation selon la configuration et les
-    permissions disponibles.
+*Édité le 10/12/2026 — point d’étape du code disponible.*
 
-- **Journaux et ressources**
-- consultation des événements et journaux accessibles ;
-- affichage des ressources et processus suivis par le système.
-
-Les actions proposées par l’IHM sont transmises au MasterKernel par le KernelBus.
-Le noyau valide la demande et pilote ensuite le service ou le module concerné.
-
-
-### 5.5) Extensions propres aux applications métier
-
-Une application peut ajouter ses propres vues à l’IHM, sans modifier le cœur
-générique de MasterLib.
-
-Par exemple, ReineRouge pourra fournir des vues dédiées à son réseau d’instances,
-à leurs rôles et à sa blockchain. Ces éléments ne font pas partie de l’IHM
-commune de MasterLib.
-
-Une vue métier utilise les interfaces fournies par MasterLib pour consulter les
-informations ou transmettre des commandes. Elle ne contourne pas le KernelBus
-pour piloter directement le noyau.
-
-### 5.6) État de l’implémentation
-
-L’IHM Web décrite ci-dessus est la cible fonctionnelle ; elle n’est pas encore
-implémentée.
-
-L’IHM Rich actuelle est un prototype. Elle affiche une partie du registre local.
-
-Les vues de modules, de journaux, de ressources et les extensions métier restent
-à réaliser ou à raccorder aux données réellement disponibles.
+- **En place** : MasterBus comme subprocess supervisé ; enregistrement de son thread de transport dans le registre ; ServiceIhm comme thread géré du Kernel et client du broker ; snapshot `ihm.snapshot` versionné ; IHM Rich indépendante, en lecture seule, qui interroge MasterBus et affiche le registre et les incidents.
+- **À compléter dans la supervision système** : mesures CPU et mémoire ; exposition plus détaillée de l’état propre à MasterBus ; vues et informations supplémentaires selon les besoins du tableau de bord.
+- **À réaliser** : serveur web MasterLib, API de lecture du snapshot, pages de visualisation, cycle de vie supervisé du serveur et mécanisme de rafraîchissement web.
+- **À définir plus tard** : extensions métier ReineRouge, vues des modules, accès distant, WebSocket éventuel et commandes d’administration avec validation des permissions.
 
 ### 6) Activation des services :
 
