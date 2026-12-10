@@ -8,6 +8,8 @@ import threading
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+import psutil
+
 from masterbus import BusEnvelope, MasterBusClient
 from masterservice.errors import ErrorCodes, MasterLibError
 
@@ -17,7 +19,7 @@ class ServiceIhm:
 
     COMPONENT_ID = "masterihm.service"
     TOPIC = "ihm.snapshot"
-    SNAPSHOT_SCHEMA_VERSION = 1
+    SNAPSHOT_SCHEMA_VERSION = 2
     REGISTRY_FIELDS = (
         "id", "nom", "type", "pid", "tid", "parent_entry_id", "ppid",
         "relations", "desired_state", "state", "restart_policy",
@@ -44,6 +46,7 @@ class ServiceIhm:
         self._stop_event = threading.Event()
         self._thread = None
         self._last_bus_error: tuple[str, str] | None = None
+        self._process_handles: dict[int, psutil.Process] = {}
 
     @property
     def is_running(self) -> bool:
@@ -60,6 +63,8 @@ class ServiceIhm:
             timeout=0.25,
         )
         client.connect()
+        # Initialise l'échantillonnage non bloquant avant le premier snapshot.
+        psutil.cpu_percent(interval=None)
         self._stop_event.clear()
         self.client = client
         try:
@@ -144,20 +149,94 @@ class ServiceIhm:
             severity="warning",
         )
 
-    @classmethod
-    def _registry_snapshot(cls, registry: dict[str, Any]) -> dict[str, dict[str, Any]]:
-        """Ne transmet que les champs nécessaires à la supervision visuelle."""
+    @staticmethod
+    def _system_resources_snapshot() -> dict[str, Any]:
+        """Retourne les mesures CPU/RAM de l'hôte sans bloquer le service."""
+        try:
+            cpu_percent = psutil.cpu_percent(interval=None)
+        except psutil.Error:
+            cpu_percent = None
+
+        try:
+            memory = psutil.virtual_memory()
+        except psutil.Error:
+            return {
+                "cpu_percent": cpu_percent,
+                "memory_total_bytes": None,
+                "memory_used_bytes": None,
+                "memory_available_bytes": None,
+                "memory_percent": None,
+            }
+        return {
+            "cpu_percent": cpu_percent,
+            "memory_total_bytes": memory.total,
+            "memory_used_bytes": memory.used,
+            "memory_available_bytes": memory.available,
+            "memory_percent": memory.percent,
+        }
+
+    def _process_resources_snapshot(self, entry: dict[str, Any]) -> dict[str, Any] | None:
+        """Retourne CPU et RSS pour un processus, sans dupliquer les métriques par thread."""
+        if entry.get("type") == "thread":
+            return None
+        try:
+            pid = int(entry.get("pid"))
+        except (TypeError, ValueError):
+            return None
+        if pid <= 0:
+            return None
+
+        process = self._process_handles.get(pid)
+        is_new_sample = process is None
+        try:
+            if process is not None and not process.is_running():
+                self._process_handles.pop(pid, None)
+                process = None
+                is_new_sample = True
+            if process is None:
+                process = psutil.Process(pid)
+                self._process_handles[pid] = process
+
+            # psutil's first non-blocking sample is only a baseline, not a reading.
+            cpu_percent = process.cpu_percent(interval=None)
+            if is_new_sample:
+                cpu_percent = None
+            memory_rss_bytes = process.memory_info().rss
+            return {
+                "cpu_percent": cpu_percent,
+                "memory_rss_bytes": memory_rss_bytes,
+            }
+        except psutil.Error:
+            self._process_handles.pop(pid, None)
+            return {"cpu_percent": None, "memory_rss_bytes": None}
+
+    def _registry_snapshot(self, registry: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        """Filtre les champs exposés et ajoute des métriques aux entrées processus."""
         if not isinstance(registry, dict):
             return {}
-        return {
-            str(entry_id): {
+        snapshot = {}
+        active_pids = set()
+        for entry_id, entry in registry.items():
+            if not isinstance(entry, dict):
+                continue
+            item = {
                 field: entry.get(field)
-                for field in cls.REGISTRY_FIELDS
+                for field in self.REGISTRY_FIELDS
                 if field in entry
             }
-            for entry_id, entry in registry.items()
-            if isinstance(entry, dict)
-        }
+            resources = self._process_resources_snapshot(entry)
+            if resources is not None:
+                item["resources"] = resources
+                try:
+                    active_pids.add(int(entry.get("pid")))
+                except (TypeError, ValueError):
+                    pass
+            snapshot[str(entry_id)] = item
+
+        # Évite de conserver les handles des processus qui ne figurent plus au registre.
+        for pid in self._process_handles.keys() - active_pids:
+            self._process_handles.pop(pid, None)
+        return snapshot
 
     @classmethod
     def _errors_snapshot(cls, errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -182,6 +261,7 @@ class ServiceIhm:
                 "identity": {"node_id": self.system.uuid_noeud},
                 "kernel": self.kernel_status_provider(),
                 "transport": self.transport_provider(),
+                "resources": self._system_resources_snapshot(),
                 "registry": {
                     "entries": self._registry_snapshot(self.system.registre.to_dict())
                 },

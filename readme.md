@@ -104,20 +104,22 @@ Le `KernelBus` reste distinct : il route les requêtes internes au processus Ker
 | `ServiceIhm` | Présent. S’exécute dans un thread géré par le Kernel, s’inscrit auprès de MasterBus et répond à `ihm.snapshot`. Il construit le snapshot à partir de l’état vivant fourni par le système et le registre. Il ne dépend pas de Rich ou d’une bibliothèque web. |
 | `MasterBusClient` | Présent. Client utilisé par ServiceIhm et par l’IHM Rich pour s’inscrire et échanger avec le broker. |
 | IHM console Rich | Présente. Processus client indépendant, en lecture seule ; elle demande périodiquement un snapshot par MasterBus et l’affiche dans le terminal. |
-| IHM Web MasterLib | À concevoir et implémenter. Un serveur web séparé du processus Kernel pourra utiliser MasterBus pour obtenir le même snapshot et l’exposer au navigateur. Son mode de lancement et son cycle de vie restent à décider. |
-| Kernel | Présent. Maintient l’état opérationnel et le registre, démarre et supervise MasterBus, puis démarre ServiceIhm lorsque le broker est prêt. Les interfaces restent facultatives au démarrage du noyau. |
+| IHM Web MasterLib | À concevoir et implémenter. Le serveur web sera un processus séparé du Kernel, démarré et supervisé par celui-ci. Il utilisera MasterBus pour obtenir le même snapshot et l’exposer au navigateur. |
+| Kernel | Présent. Maintient l’état opérationnel et le registre, démarre et supervise les composants de l’instance, notamment MasterBus, ServiceIhm et l’application métier. Le serveur web sera lui aussi supervisé. Le seul processus d’IHM non supervisé est le moniteur Rich lancé séparément par `master monitor`. |
 
 ##### Snapshot de supervision actuel
 
-Le snapshot porte le schéma versionné `1`. Il contient :
+Le snapshot porte le schéma versionné `2`. Il contient :
 
 - l’heure de génération, le nom de l’application et l’identité du nœud ;
 - l’état du noyau, son PID et son heure de démarrage ;
 - l’état du transport IPC du Kernel ;
+- les mesures CPU et mémoire de l’hôte : pourcentage CPU, mémoire utilisée, totale, disponible et pourcentage utilisé ;
 - les entrées filtrées du registre, avec notamment leur type, nom, PID/TID, parent, relations, état courant et souhaité, relances et dates ;
+- pour chaque entrée associée à un processus (hors lignes de threads), le pourcentage CPU et la mémoire résidente (RSS) du processus ;
 - une liste filtrée des incidents récents, sans transmettre leur contexte interne complet.
 
-Dans la vue Rich actuelle, le registre fait apparaître le broker MasterBus comme subprocess, son thread de transport, le service IHM et son thread, ainsi que l’application métier lorsqu’elle est lancée. Le champ `transport` du snapshot décrit le transport IPC du Kernel ; le broker MasterBus est visible séparément dans le registre. Le snapshot ne fournit pas encore de mesures CPU ou mémoire : ces colonnes restent donc vides dans la console.
+Dans la vue Rich, le registre fait apparaître le broker MasterBus comme subprocess, son thread de transport, le service IHM et son thread, ainsi que l’application métier lorsqu’elle est lancée. Le champ `transport` du snapshot décrit le transport IPC du Kernel ; le broker MasterBus est visible séparément dans le registre. Les mesures CPU et mémoire de l’hôte sont affichées dans l’en-tête ; les colonnes du registre affichent le CPU et la mémoire RSS des processus. Le premier échantillon CPU d’un nouveau processus reste vide, car il sert à établir la base de mesure. Les threads n’affichent pas de mesures de processus afin d’éviter de dupliquer celles de leur processus hôte.
 
 Le snapshot est une vue de supervision système, pas un registre métier. Les données propres à ReineRouge et à ses modules pourront être ajoutées plus tard par des mécanismes d’extension.
 
@@ -143,7 +145,7 @@ La commande `master monitor` lance le client Rich au premier plan dans le termin
 - `Ctrl+C` ferme le moniteur Rich sans arrêter le noyau.
 - `master stop` demande l’arrêt du noyau.
 - `master monitor ... --once` demande un snapshot, l’affiche une fois puis quitte.
-- Le serveur web est prévu comme processus optionnel ; sa commande de lancement et son cycle d’arrêt restent à définir.
+- Le serveur web sera un processus optionnel démarré et supervisé par le Kernel. La console Rich lancée par `master monitor` reste un processus client séparé et non supervisé par le Kernel.
 
 ServiceIhm répond aux requêtes reçues et n’a pas besoin d’un thread de rafraîchissement dédié. Les clients choisissent quand demander un nouveau snapshot.
 
@@ -161,11 +163,11 @@ Les fonctions propres à l’application métier restent dans cette application.
 
 *Édité le 10/12/2026 — état actuel de l’IHM Rich.*
 
-L’IHM console Rich est présente et sert à observer le noyau depuis un terminal. Elle affiche un résumé de l’état du noyau, le transport IPC du Kernel, l’arbre du registre local et les incidents récents. L’arbre permet notamment de voir MasterBus et son thread de transport, ainsi que ServiceIhm et son thread.
+L’IHM console Rich est présente et sert à observer le noyau depuis un terminal. Elle affiche un résumé de l’état du noyau, le transport IPC du Kernel, les mesures CPU/RAM de l’hôte, l’arbre du registre local avec les mesures CPU/RSS des processus et les incidents récents. L’arbre permet notamment de voir MasterBus et son thread de transport, ainsi que ServiceIhm et son thread.
 
 Elle est en lecture seule : elle affiche les informations disponibles et n’envoie pas de commande aux services ou aux modules. Elle s’exécute comme client séparé ; la fermer ne ferme pas le noyau. Elle reste utile pendant le développement et pourra être désactivée si l’IHM Web remplit ensuite correctement son rôle.
 
-Les colonnes CPU et mémoire existent dans le rendu Rich, mais le snapshot actuel ne fournit pas ces mesures.
+Le client Rich ne collecte pas lui-même les métriques : il présente les valeurs calculées par ServiceIhm dans le snapshot commun. Les mesures GPU ne sont pas incluses dans cette étape.
 
 #### 5.3) IHM Web locale — cible à réaliser
 
@@ -175,7 +177,7 @@ La cible retenue est une interface Web de supervision locale, par défaut sur `1
 
 La première version doit présenter l’état système de manière plus visuelle et confortable que la console Rich, tout en restant en lecture seule. Elle pourra reprendre le même snapshot que Rich et proposer une vue d’ensemble, des vues détaillées du registre et une consultation des incidents. Elle ne démarrera pas la console Rich.
 
-WebSocket peut être envisagé pour transmettre les changements d’état en direct ; il s’agit d’une évolution possible, pas d’une capacité déjà présente. Le serveur web sera un processus distinct du navigateur et utilisera MasterBus, sans connexion directe du navigateur au broker. Son cycle de vie reste à décider avant l’implémentation : soit le Kernel le lance et l’arrête avec les composants de l’instance ; soit il est lancé indépendamment et peut rester accessible lorsque le Kernel est arrêté. Dans ce second cas, le serveur pourra afficher que le Kernel ou MasterBus est indisponible, mais ne pourra pas fournir un snapshot tant que le broker ne répond pas.
+WebSocket peut être envisagé pour transmettre les changements d’état en direct ; il s’agit d’une évolution possible, pas d’une capacité déjà présente. Le serveur web sera un processus distinct du navigateur, démarré et supervisé par le Kernel, et utilisera MasterBus sans connexion directe du navigateur au broker. À l’arrêt du Kernel, le serveur web supervisé sera arrêté avec les composants de l’instance.
 
 L’interface ne doit pas afficher de secrets. Le serveur doit écouter localement par défaut ; un accès distant éventuel nécessitera plus tard un tunnel et une politique d’accès authentifiée.
 
@@ -190,7 +192,7 @@ L’interface ne doit pas afficher de secrets. Le serveur doit écouter localeme
 - **Modules** : catalogue déclaré, état installé ou activé, lorsqu’il est connu.
 - **Journaux et ressources** : consultation des événements et journaux accessibles, puis affichage des ressources et processus suivis par le système.
 
-Le registre et les incidents sont déjà exposés dans le snapshot et affichés dans Rich. Les vues web correspondantes restent à construire. Le catalogue des modules, les journaux détaillés et les mesures de ressources ne sont pas tous fournis par le snapshot actuel.
+Le registre, les incidents et les mesures CPU/RAM de l’hôte et des processus sont exposés dans le snapshot et affichés dans Rich. Les vues web correspondantes restent à construire. Le catalogue des modules, les journaux détaillés et les autres mesures de ressources, notamment GPU, restent à réaliser.
 
 Une évolution future pourra proposer des demandes d’activation ou de désactivation des modules, selon la configuration et les permissions disponibles. Cette capacité n’est pas présente dans l’IHM actuelle ni dans la première version web en lecture seule. Si elle est réalisée, chaque demande devra passer par le Kernel, qui la validera et pilotera le composant concerné.
 
@@ -206,8 +208,8 @@ Par exemple, ReineRouge pourra fournir des vues dédiées à son réseau d’ins
 
 *Édité le 10/12/2026 — point d’étape du code disponible.*
 
-- **En place** : MasterBus comme subprocess supervisé ; enregistrement de son thread de transport dans le registre ; ServiceIhm comme thread géré du Kernel et client du broker ; snapshot `ihm.snapshot` versionné ; IHM Rich indépendante, en lecture seule, qui interroge MasterBus et affiche le registre et les incidents.
-- **À compléter dans la supervision système** : mesures CPU et mémoire ; exposition plus détaillée de l’état propre à MasterBus ; vues et informations supplémentaires selon les besoins du tableau de bord.
+- **En place** : MasterBus comme subprocess supervisé ; enregistrement de son thread de transport dans le registre ; ServiceIhm comme thread géré du Kernel et client du broker ; snapshot `ihm.snapshot` versionné avec CPU/RAM hôte et métriques CPU/RSS des processus ; IHM Rich indépendante et non supervisée par le Kernel, en lecture seule, qui interroge MasterBus et affiche le registre et les incidents.
+- **À compléter dans la supervision système** : exposition plus détaillée de l’état propre à MasterBus ; GPU et autres métriques éventuelles ; vues et informations supplémentaires selon les besoins du tableau de bord.
 - **À réaliser** : serveur web MasterLib, API de lecture du snapshot, pages de visualisation, cycle de vie supervisé du serveur et mécanisme de rafraîchissement web.
 - **À définir plus tard** : extensions métier ReineRouge, vues des modules, accès distant, WebSocket éventuel et commandes d’administration avec validation des permissions.
 

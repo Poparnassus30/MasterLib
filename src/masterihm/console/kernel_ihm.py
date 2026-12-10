@@ -95,13 +95,38 @@ class KernelIhm:
         status = snapshot.get("kernel", {})
         identity = snapshot.get("identity", {})
         transport = snapshot.get("transport", {})
+        resources = snapshot.get("resources", {})
         entries = snapshot.get("registry", {}).get("entries", {})
         errors = snapshot.get("errors", [])
+
+        def formater_pourcentage(value) -> str:
+            return f"{value:.1f}%" if isinstance(value, (int, float)) else "—"
+
+        def formater_octets(value) -> str:
+            if not isinstance(value, (int, float)):
+                return "—"
+            if value >= 1024 ** 3:
+                return f"{value / (1024 ** 3):.1f} GiB"
+            return f"{value / (1024 ** 2):.1f} MiB"
+
+        memory_used = resources.get("memory_used_bytes")
+        memory_total = resources.get("memory_total_bytes")
+        memory_available = resources.get("memory_available_bytes")
+        if isinstance(memory_used, (int, float)) and isinstance(memory_total, (int, float)):
+            memory_summary = (
+                f"{formater_octets(memory_used)} / {formater_octets(memory_total)} "
+                f"({formater_pourcentage(resources.get('memory_percent'))}; "
+                f"disponible {formater_octets(memory_available)})"
+            )
+        else:
+            memory_summary = "—"
         header = Panel(
             f"État : [bold green]{status.get('state', 'inconnu')}[/bold green]   "
             f"PID : {status.get('pid', '—')}   "
             f"Démarré : {status.get('started_at') or '—'}\n"
             f"Transport : {transport.get('name', '—')} — {transport.get('endpoint', self.endpoint_file)}\n"
+            f"Ressources système : CPU {formater_pourcentage(resources.get('cpu_percent'))}   "
+            f"RAM {memory_summary}\n"
             f"UUID instance : {identity.get('node_id', '—')}",
             title=f"{snapshot.get('app', self.app_name)} — MasterKernel",
             border_style="cyan",
@@ -251,6 +276,7 @@ class KernelIhm:
             pid = entry.get("pid")
             tid = entry.get("tid", entry.get("ident"))
             parent_id = entry.get("parent_entry_id")
+            process_resources = entry.get("resources", {})
             element = Text()
             type_label = f"[{entry.get('type', '—')}] "
             prefix_budget = max(
@@ -291,8 +317,8 @@ class KernelIhm:
                 str(pid if pid is not None else "—"),
                 str(tid if tid is not None else "—"),
                 str(entry.get("ppid") if entry.get("ppid") is not None else "—"),
-                "—",  # CPU : réservé à la future collecte de métriques.
-                "—",  # Mémoire : réservée à la future collecte de métriques.
+                formater_pourcentage(process_resources.get("cpu_percent")),
+                formater_octets(process_resources.get("memory_rss_bytes")),
                 state_text,
                 formater_duree(entry),
                 str(entry.get("desired_state", "—")),
