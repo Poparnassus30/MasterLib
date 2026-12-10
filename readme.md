@@ -104,7 +104,7 @@ Le `KernelBus` reste distinct : il route les requêtes internes au processus Ker
 | `ServiceIhm` | Présent. S’exécute dans un thread géré par le Kernel, s’inscrit auprès de MasterBus et répond à `ihm.snapshot`. Il construit le snapshot à partir de l’état vivant fourni par le système et le registre. Il ne dépend pas de Rich ou d’une bibliothèque web. |
 | `MasterBusClient` | Présent. Client utilisé par ServiceIhm et par l’IHM Rich pour s’inscrire et échanger avec le broker. |
 | IHM console Rich | Présente. Processus client indépendant, en lecture seule ; elle demande périodiquement un snapshot par MasterBus et l’affiche dans le terminal. |
-| IHM Web MasterLib | À concevoir et implémenter. Un serveur web indépendant pourra utiliser MasterBus pour obtenir le même snapshot et l’exposer au navigateur. |
+| IHM Web MasterLib | À concevoir et implémenter. Un serveur web séparé du processus Kernel pourra utiliser MasterBus pour obtenir le même snapshot et l’exposer au navigateur. Son mode de lancement et son cycle de vie restent à décider. |
 | Kernel | Présent. Maintient l’état opérationnel et le registre, démarre et supervise MasterBus, puis démarre ServiceIhm lorsque le broker est prêt. Les interfaces restent facultatives au démarrage du noyau. |
 
 ##### Snapshot de supervision actuel
@@ -175,7 +175,7 @@ La cible retenue est une interface Web de supervision locale, par défaut sur `1
 
 La première version doit présenter l’état système de manière plus visuelle et confortable que la console Rich, tout en restant en lecture seule. Elle pourra reprendre le même snapshot que Rich et proposer une vue d’ensemble, des vues détaillées du registre et une consultation des incidents. Elle ne démarrera pas la console Rich.
 
-WebSocket peut être envisagé pour transmettre les changements d’état en direct ; il s’agit d’une évolution possible, pas d’une capacité déjà présente. Le serveur web sera un processus indépendant supervisé par le Kernel, et son navigateur communiquera avec lui en HTTP ou via un mécanisme web ultérieur. Il ne se connectera pas directement à MasterBus.
+WebSocket peut être envisagé pour transmettre les changements d’état en direct ; il s’agit d’une évolution possible, pas d’une capacité déjà présente. Le serveur web sera un processus distinct du navigateur et utilisera MasterBus, sans connexion directe du navigateur au broker. Son cycle de vie reste à décider avant l’implémentation : soit le Kernel le lance et l’arrête avec les composants de l’instance ; soit il est lancé indépendamment et peut rester accessible lorsque le Kernel est arrêté. Dans ce second cas, le serveur pourra afficher que le Kernel ou MasterBus est indisponible, mais ne pourra pas fournir un snapshot tant que le broker ne répond pas.
 
 L’interface ne doit pas afficher de secrets. Le serveur doit écouter localement par défaut ; un accès distant éventuel nécessitera plus tard un tunnel et une politique d’accès authentifiée.
 
