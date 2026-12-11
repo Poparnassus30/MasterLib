@@ -229,6 +229,10 @@ format DOT ne demande pas cette dépendance système.
 L'IHM Rich reçoit le champ `execution_mode` dans le snapshot et l'affiche à
 côté du module (`job` ou `service`). L'IHM reste en lecture seule.
 
+*Édité le 11/12/2026 — correction du chargement du runtime Pyreverse et de la fermeture des processus orphelins.*
+
+Le helper de journalisation des modules est nommé `module_logging.py` pour ne pas masquer le paquet standard Python `logging` lorsque le runtime est lancé par chemin. MasterKernel transmet son PID à app_core afin que ReineRouge détecte la disparition de son noyau propriétaire.
+
 *Édité le 11/12/2026 — ajout d'une commande locale pour soumettre un job Pyreverse.*
 
 Depuis la racine du projet dont le Kernel est actif, la CLI peut soumettre le

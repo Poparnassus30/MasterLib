@@ -10,7 +10,7 @@ import threading
 import traceback
 
 from masterbus import MasterBusClient
-from mastermodule.logging import ModuleLogManager
+from mastermodule.module_logging import ModuleLogManager
 from mastermodule.manifest import ModuleManifest
 
 

@@ -472,6 +472,7 @@ class Kernel:
                     "MASTERLIB_BUS_ENDPOINT_FILE": str(self.masterbus_endpoint),
                     "MASTERLIB_NODE_ID": str(self.system.uuid_noeud),
                     "MASTERLIB_COMPONENT_ID": f"{self.system.app_name}.app_core",
+                    "MASTERLIB_KERNEL_PID": str(os.getpid()),
                 },
             )
             self._app_core_process = process
