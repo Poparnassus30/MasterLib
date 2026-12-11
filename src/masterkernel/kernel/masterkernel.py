@@ -474,6 +474,7 @@ class Kernel:
                     "MASTERLIB_COMPONENT_ID": f"{self.system.app_name}.app_core",
                     "MASTERLIB_KERNEL_PID": str(os.getpid()),
                 },
+                kill_descendants=True,
             )
             self._app_core_process = process
             self._app_core_entry = entry

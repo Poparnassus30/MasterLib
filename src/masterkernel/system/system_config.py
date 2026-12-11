@@ -10,6 +10,7 @@ ManagerConfig
 from __future__ import annotations
 
 import os
+import sys
 import time
 import logging
 from datetime import datetime, timezone
@@ -48,7 +49,10 @@ class ManagerConfig:
 
         # 6) Python de l'environnement virtuel
         self.venv_path = self.config.get("system", "venv_path", fallback="") or self._detect_venv_path()
-        self.python_path = os.path.join(self.venv_path, "bin", "python") if self.venv_path else ""
+        self.python_path = (
+            os.path.join(self.venv_path, "bin", "python")
+            if self.venv_path else sys.executable
+        )
 
 
     def supprimer_uuid_historique(self) -> None:
@@ -80,7 +84,9 @@ class ManagerConfig:
 
     def get_python_path(self) -> str:
         venv_path = self.get("system", "venv_path", fallback="") or self._detect_venv_path()
-        return os.path.join(venv_path, "bin", "python") if venv_path else "python3"
+        # Sans venv explicite, réutilise l'interpréteur qui exécute MasterKernel.
+        # Ainsi les processus enfants partagent les dépendances installées avec MasterLib.
+        return os.path.join(venv_path, "bin", "python") if venv_path else sys.executable
 
     def get(self, section, option, fallback=None):
         return self.config.get(section, option, fallback=fallback)

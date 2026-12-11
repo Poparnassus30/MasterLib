@@ -295,6 +295,89 @@ class ProjectController:
         _log(self.paths, f"[BOOT] broker MasterBus orphelin arrêté (pid={broker_pid})")
         return True
 
+    def _project_kernel_pids(self) -> list[int]:
+        """Trouve les Kernels lancés pour ce projet, même si leur PID file manque."""
+        pids = []
+        expected_root = self.project_root.resolve()
+        for process in psutil.process_iter(["pid", "cmdline"]):
+            try:
+                command = process.info.get("cmdline") or []
+                if not any(
+                    command[index:index + 2] == ["-m", "masterkernel.runtime"]
+                    for index in range(max(0, len(command) - 1))
+                ):
+                    continue
+                root_index = command.index("--project-root") + 1
+                if root_index >= len(command):
+                    continue
+                if Path(command[root_index]).expanduser().resolve() == expected_root:
+                    pids.append(int(process.info["pid"]))
+            except (psutil.NoSuchProcess, psutil.ZombieProcess, OSError, ValueError, IndexError):
+                continue
+            except psutil.AccessDenied:
+                continue
+        return sorted(set(pids))
+
+    def _orphaned_app_core_pids(self) -> list[int]:
+        """Identifie les app_core de ce projet dont le Kernel propriétaire est absent."""
+        active_kernels = set(self._project_kernel_pids())
+        expected_component = f"{self.project_name}.app_core"
+        orphaned = []
+        for process in psutil.process_iter(["pid"]):
+            try:
+                environment = process.environ()
+                if environment.get("MASTERLIB_COMPONENT_ID") != expected_component:
+                    continue
+                if Path(process.cwd()).resolve() != self.project_root:
+                    continue
+                owner_value = environment.get("MASTERLIB_KERNEL_PID", "").strip()
+                if owner_value:
+                    try:
+                        if int(owner_value) in active_kernels:
+                            continue
+                    except ValueError:
+                        pass
+                elif active_kernels:
+                    # Les anciennes versions ne transmettaient pas le PID propriétaire;
+                    # sans cette preuve, ne pas arrêter une app_core potentiellement active.
+                    continue
+                orphaned.append(int(process.info["pid"]))
+            except (psutil.NoSuchProcess, psutil.ZombieProcess, OSError, ValueError):
+                continue
+            except psutil.AccessDenied:
+                continue
+        return sorted(set(orphaned))
+
+    def _stop_orphaned_app_core(self) -> list[int]:
+        """Arrête uniquement les app_core identifiés comme orphelins de ce projet."""
+        stopped = []
+        for pid in self._orphaned_app_core_pids():
+            try:
+                process = psutil.Process(pid)
+                self._terminate_process_tree(pid)
+                process.wait(timeout=0)
+                stopped.append(pid)
+                _log(self.paths, f"[BOOT] app_core orphelin arrêté (pid={pid})")
+            except psutil.NoSuchProcess:
+                stopped.append(pid)
+            except psutil.TimeoutExpired:
+                self._error_manager().report(
+                    TimeoutError(f"app_core orphelin toujours actif (PID {pid})."),
+                    code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
+                    component="masterboot.controller",
+                    operation="stop_orphaned_app_core",
+                    context={"pid": pid, "project_root": str(self.project_root)},
+                )
+            except psutil.Error as exc:
+                self._error_manager().report(
+                    exc,
+                    code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
+                    component="masterboot.controller",
+                    operation="stop_orphaned_app_core",
+                    context={"pid": pid, "project_root": str(self.project_root)},
+                )
+        return stopped
+
     def _stop_rich_monitors(self) -> None:
         """Ferme les clients Rich enregistrés avant le Kernel, même si celui-ci est déjà arrêté."""
         runtime_dir = self._runtime_paths().runtime_dir
@@ -414,6 +497,15 @@ class ProjectController:
                 _log(self.paths, f"[BOOT] suppression du PID périmé ({pid})")
                 self.paths.pid_file.unlink(missing_ok=True)
 
+        active_kernels = self._project_kernel_pids()
+        if active_kernels:
+            _log(
+                self.paths,
+                f"[BOOT] démarrage refusé : Kernel actif sans PID file "
+                f"(PID {', '.join(map(str, active_kernels))})",
+            )
+            return 1
+        self._stop_orphaned_app_core()
         # Le Kernel peut avoir disparu en laissant son broker dans une autre
         # session de processus. Nettoie uniquement le broker authentifié de ce projet.
         self._stop_orphaned_masterbus()
@@ -506,6 +598,13 @@ class ProjectController:
 
     def status(self) -> str:
         if not self.paths.pid_file.exists():
+            active_kernels = self._project_kernel_pids()
+            if active_kernels:
+                return f"RUNNING PID={', '.join(map(str, active_kernels))} (PID file absent)"
+            orphaned_app_core = self._orphaned_app_core_pids()
+            if orphaned_app_core:
+                pids = ", ".join(map(str, orphaned_app_core))
+                return f"STOPPED (app_core orphelin PID={pids})"
             return "STOPPED (no pid)"
         pid_s = self.paths.pid_file.read_text(encoding="utf-8").strip()
         try:
@@ -539,9 +638,18 @@ class ProjectController:
         # enregistrés avant de demander l'arrêt des services qu'ils consomment.
         self._stop_rich_monitors()
         if not self.paths.pid_file.exists():
-            stopped = self._stop_orphaned_masterbus()
-            _log(self.paths, "[BOOT] stop: no kernel pid" if not stopped else
-                 "[BOOT] broker orphelin arrêté; aucun PID Kernel")
+            active_kernels = self._project_kernel_pids()
+            if active_kernels:
+                _log(
+                    self.paths,
+                    f"[BOOT] arrêt refusé : Kernel actif sans PID file "
+                    f"(PID {', '.join(map(str, active_kernels))})",
+                )
+                return 1
+            app_core_pids = self._stop_orphaned_app_core()
+            bus_stopped = self._stop_orphaned_masterbus()
+            if not app_core_pids and not bus_stopped:
+                _log(self.paths, "[BOOT] stop: aucun Kernel ni processus orphelin détecté")
             return 0
 
         pid_s = self.paths.pid_file.read_text(encoding="utf-8").strip()
@@ -558,12 +666,14 @@ class ProjectController:
                 context={"pid_file": str(self.paths.pid_file)},
             )
             self.paths.pid_file.unlink(missing_ok=True)
+            self._stop_orphaned_app_core()
             self._stop_orphaned_masterbus()
             return 0
 
         if not self._pid_matches_kernel(pid):
             self.paths.pid_file.unlink(missing_ok=True)
             _log(self.paths, f"[BOOT] PID périmé supprimé ({pid})")
+            self._stop_orphaned_app_core()
             self._stop_orphaned_masterbus()
             return 0
 
@@ -605,6 +715,7 @@ class ProjectController:
                 )
                 return 1
         self.paths.pid_file.unlink(missing_ok=True)
+        self._stop_orphaned_app_core()
         self._stop_orphaned_masterbus()
         _log(self.paths, "[BOOT] noyau arrêté")
         return 0
