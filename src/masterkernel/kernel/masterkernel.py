@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import logging
+import subprocess
 import os
 import threading
 import time
@@ -621,16 +622,24 @@ class Kernel:
         self.logger.info("Arrêt demandé : %s", reason)
         self.running = False
         self._shutdown_event.set()
+        self.logger.info("Arrêt Kernel : avant ServiceIhm.stop().")
         self.ihm_service.stop()
+        self.logger.info("Arrêt Kernel : après ServiceIhm.stop().")
+        self.logger.info("Arrêt Kernel : avant ModuleController.stop().")
         self.module_controller.stop()
+        self.logger.info("Arrêt Kernel : après ModuleController.stop().")
+        self.logger.info("Arrêt Kernel : avant request_stop_owner().")
         self.system.thread_manager.request_stop_owner("kernel")
+        self.logger.info("Arrêt Kernel : après request_stop_owner().")
         self.system.en_cours_clavier = False
         self.kernel_entry.set_desired(DesiredState.STOPPED)
         self.kernel_entry.set_state(EntryState.STOPPING)
         self.kernel_entry.meta.update({"running": False, "stopping": True})
 
+        self.logger.info("Arrêt Kernel : entrée dans process_manager.stop_all().")
         try:
             self.system.process_manager.stop_all()
+            self.logger.info("Arrêt Kernel : process_manager.stop_all() terminé.")
         except Exception as exc:
             self.system.errors.report(
                 exc, code=ErrorCodes.KERNEL_SHUTDOWN_PROCESS_STOP_FAILED,
@@ -638,6 +647,9 @@ class Kernel:
                 entry=self.kernel_entry, state=EntryState.ERROR.value,
             )
 
+        # Le gestionnaire arrête normalement MasterBus avec les autres enfants.
+        # Ce filet de sécurité couvre une référence perdue par le gestionnaire.
+        self._stop_masterbus_fallback()
         self.bus.stop()
         self.transport_entry.set_desired(DesiredState.STOPPED)
         self.transport_entry.set_state(EntryState.STOPPED)
@@ -664,3 +676,49 @@ class Kernel:
                 context={"registry_path": str(self.paths.registry_file)},
             )
         self.logger.info("Arrêt propre terminé.")
+
+    def _stop_masterbus_fallback(self) -> None:
+        """Confirme l'arrêt du broker avant que le processus Kernel ne sorte."""
+        process = self._masterbus_process
+        if process is None or process.poll() is not None:
+            return
+
+        self.logger.warning(
+            "MasterBus est encore actif après l'arrêt des subprocess gérés; "
+            "arrêt de secours (PID %s).",
+            process.pid,
+        )
+        try:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=2)
+
+            if process.poll() is None:
+                raise TimeoutError(
+                    "Le broker MasterBus est toujours actif après l'arrêt de secours."
+                )
+
+            if self._masterbus_entry is not None:
+                self._masterbus_entry.en_cours = False
+                self._masterbus_entry.en_ligne = False
+                self._masterbus_entry.set_desired(DesiredState.STOPPED)
+                self._masterbus_entry.set_state(EntryState.STOPPED)
+            if self._masterbus_thread_entry is not None:
+                self._masterbus_thread_entry.set_desired(DesiredState.STOPPED)
+                self._masterbus_thread_entry.set_state(EntryState.STOPPED)
+            self._masterbus_process = None
+            self._masterbus_ready = False
+            self.logger.info("Broker MasterBus arrêté avant la fermeture du Kernel.")
+        except Exception as exc:
+            self.system.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_SHUTDOWN_PROCESS_STOP_FAILED,
+                component="masterkernel.masterbus",
+                operation="stop_broker_fallback",
+                entry=self._masterbus_entry,
+                state=EntryState.ERROR.value,
+                context={"pid": process.pid},
+            )

@@ -296,6 +296,15 @@ class ManagerSubprocess:
         """Arrête le subprocess en tenant le verrou d'état."""
         proc = self.process_registry.get(name)
         entry = self.entry_registry.get(name)
+        if proc is None:
+            self.system.logger.warning(
+                "Arrêt subprocess '%s' : aucune référence Popen dans le registre.", name
+            )
+        else:
+            self.system.logger.info(
+                "Arrêt subprocess '%s' (PID %s) : returncode avant arrêt=%s.",
+                name, proc.pid, proc.poll(),
+            )
         if entry:
             entry.set_desired("STOPPED")
             if proc and proc.poll() is None:
@@ -311,11 +320,22 @@ class ManagerSubprocess:
                 if entry and entry.meta.get("kill_descendants"):
                     self._terminate_descendants(proc.pid)
                 proc.terminate()
+                self.system.logger.info(
+                    "Arrêt subprocess '%s' (PID %s) : SIGTERM envoyé.", name, proc.pid
+                )
                 try:
                     proc.wait(timeout=5)
                 except subprocess.TimeoutExpired:
+                    self.system.logger.warning(
+                        "Arrêt subprocess '%s' (PID %s) : délai SIGTERM dépassé; SIGKILL envoyé.",
+                        name, proc.pid,
+                    )
                     proc.kill()
                     proc.wait(timeout=2)
+                self.system.logger.info(
+                    "Arrêt subprocess '%s' (PID %s) terminé : returncode=%s.",
+                    name, proc.pid, proc.returncode,
+                )
             if entry:
                 entry.en_cours = False
                 entry.en_ligne = False
@@ -360,10 +380,18 @@ class ManagerSubprocess:
         """Arrête tous les subprocess gérés."""
         with self._state_lock:
             names = list(self.process_registry)
+            snapshot = [
+                (name, process.pid, process.poll())
+                for name, process in self.process_registry.items()
+            ]
+        self.system.logger.info(
+            "process_manager.stop_all(): processus enregistrés=%s", snapshot
+        )
         # Les dépendants démarrés en dernier s'arrêtent en premier :
         # app_core et les modules gardent MasterBus disponible pendant leur arrêt.
         for name in reversed(names):
             self.stop(name)
+        self.system.logger.info("process_manager.stop_all(): arrêt terminé.")
 
     def is_alive(self, name: str) -> bool:
         """
