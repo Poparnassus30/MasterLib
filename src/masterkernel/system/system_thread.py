@@ -2,6 +2,7 @@
 
 import os
 import threading
+import time
 
 from masterkernel.system.system_registre import (
     DesiredState,
@@ -212,14 +213,23 @@ class ManagerThread:
             self.request_stop(name)
 
     def join_all(self, timeout: float = 5) -> None:
-        """Attend les threads connus sans tenter de joindre le thread appelant."""
+        """Attend les threads connus jusqu'à une échéance globale, hors thread appelant."""
         current = threading.current_thread()
+        deadline = time.monotonic() + max(0.0, timeout)
         with self._lock:
             threads = list(self.threads.items())
         for name, thread in threads:
-            if thread.is_alive() and thread is not current:
-                self.system.logger.info(f"[🕓] Attente du thread : {name}")
-                thread.join(timeout=timeout)
+            if not thread.is_alive() or thread is current:
+                continue
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                self.system.logger.warning(
+                    "Délai global de fermeture des threads atteint; thread encore actif : %s",
+                    name,
+                )
+                break
+            self.system.logger.info(f"[🕓] Attente du thread : {name}")
+            thread.join(timeout=remaining)
 
     def join_owner(self, owner_name: str, timeout: float = 5) -> None:
         """Attend les threads appartenant au composant demandé."""

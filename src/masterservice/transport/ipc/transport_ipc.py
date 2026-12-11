@@ -135,16 +135,24 @@ class TransportIpc:
             host, port = endpoint["host"], int(endpoint["port"])
             if host != "127.0.0.1":
                 raise ValueError("Endpoint IPC hors loopback refusé")
-            with socket.create_connection((host, port), timeout=0.25):
+            response = self.request(
+                self.endpoint_file,
+                {"topic": "bus.ping", "source": "masterservice.transport.ipc", "data": {}},
+                timeout=0.25,
+            )
+            if response.get("ok") and response.get("ready"):
                 raise MasterLibError(
                     ErrorCodes.KERNEL_IPC_LISTENER_ALREADY_RUNNING,
-                    f"Un transport IPC écoute déjà sur {host}:{port}.",
+                    f"Un broker MasterBus actif écoute déjà sur {host}:{port}.",
                     component="masterservice.transport.ipc",
                     operation="remove_stale_endpoint",
                     context={"host": host, "port": port},
                 )
-        except MasterLibError:
-            raise
+            self.endpoint_file.unlink(missing_ok=True)
+        except MasterLibError as exc:
+            if exc.code == ErrorCodes.KERNEL_IPC_LISTENER_ALREADY_RUNNING:
+                raise
+            self.endpoint_file.unlink(missing_ok=True)
         except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
             self.endpoint_file.unlink(missing_ok=True)
 

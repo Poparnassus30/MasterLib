@@ -76,7 +76,7 @@ Le paquet officiel est `masterbus`. Les anciens imports sous
 
 #### 5.0) Architecture et état actuel
 
-*Édité le 10/12/2026 — réception événementielle des changements et séparation des métriques.*
+*Édité le 11/12/2026 — démarrage prêt après MasterBus/ServiceIhm, arrêt coordonné de Rich et reconnexion.*
 
 MasterLib dispose actuellement d’une IHM console Rich en lecture seule. `ServiceIhm` répond à `ihm.snapshot` pour fournir l’état initial, puis publie `ihm.snapshot.changed` lorsqu’un changement visible du registre ou des incidents est détecté. Chaque publication porte une révision et un snapshot filtré. Les mesures système sont transmises séparément sur `ihm.metrics`.
 
@@ -99,7 +99,7 @@ Le `KernelBus` reste distinct : il route les requêtes internes au processus Ker
 |---|---|
 | `ServiceIhm` | Présent. Ses threads de réception, de notification et de métriques sont gérés par le Kernel. Il répond au snapshot initial, publie les changements du registre et des incidents avec une révision, puis émet les métriques dans un flux distinct. Il ne dépend pas de Rich ou d’une bibliothèque web. |
 | `MasterBusClient` | Présent. Le consommateur garde une session de réception ouverte; le broker attend sur un worker IPC dédié, réutilisé entre les messages, afin de rester disponible pour les autres composants. |
-| IHM console Rich | Présente. Processus client indépendant, en lecture seule ; elle demande un snapshot initial puis met à jour son affichage à la réception des changements et des mesures. |
+| IHM console Rich | Présente. Processus client indépendant, en lecture seule ; elle attend le snapshot initial, reçoit les changements et métriques, puis se reconnecte avec un délai progressif si le bus revient. `master stop` lui demande de se fermer avant l'arrêt du Kernel. Elle reste non supervisée et n'est pas relancée automatiquement. |
 | IHM Web MasterLib | À concevoir et implémenter. Le serveur web sera un processus séparé du Kernel, démarré et supervisé par celui-ci. Il utilisera MasterBus pour obtenir le snapshot initial puis recevoir les événements et les métriques avant de les exposer au navigateur. |
 | Kernel | Présent. Maintient l’état opérationnel et le registre, démarre et supervise les composants de l’instance, notamment MasterBus, ServiceIhm et l’application métier. Le serveur web sera lui aussi supervisé. Le seul processus d’IHM non supervisé est le moniteur Rich lancé séparément par `master monitor`. |
 
@@ -299,22 +299,24 @@ explicitement pour éviter toute ambiguïté.
 
 - `master start reinerouge --project-root "$HOME/github/reinerouge"`
     Prépare l’espace de travail puis démarre le MasterKernel en arrière-plan.
-    La commande confirme son démarrage lorsque le noyau est prêt et que le
-    transport local répond.
+    La commande confirme le démarrage quand le Kernel, MasterBus et ServiceIhm
+    sont prêts.
 
 - `master status --project-root "$HOME/github/reinerouge"`
     Affiche l’état du processus et du noyau.
 
 - `master monitor reinerouge --project-root "$HOME/github/reinerouge"`
-    Ouvre l’IHM console Rich en lecture seule. Elle interroge le noyau et actualise
-    l’affichage. Elle peut être lancée dans un autre terminal. `Ctrl+C` ferme le
-    moniteur sans arrêter le noyau.
+    Ouvre l’IHM console Rich en lecture seule. Elle affiche un snapshot initial,
+    puis reçoit les changements et métriques par MasterBus. Si le bus devient
+    indisponible, elle affiche la déconnexion et retente la connexion. `Ctrl+C` ou
+    `master stop` ferme le moniteur ; le kernel ne le supervise pas et ne le relance pas.
 
 - `master monitor reinerouge --project-root "$HOME/github/reinerouge" --once`
     Affiche un seul état puis quitte.
 
 - `master stop --project-root "$HOME/github/reinerouge"`
-    Demande l’arrêt propre du noyau via le transport local.
+    Ferme d’abord les moniteurs Rich enregistrés, puis demande l’arrêt ordonné
+    des processus et threads du Kernel.
 
 Séquence habituelle :
 

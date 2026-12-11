@@ -194,6 +194,8 @@ class Kernel:
             "state": self.kernel_entry.state,
             "running": self.running,
             "stopping": self.stopping,
+            "masterbus_ready": self._masterbus_ready,
+            "service_ihm_ready": bool(self._masterbus_ready and self.ihm_service.is_running),
             "started_at": self.started_at,
             "config_status": self.status_update_config,
         }

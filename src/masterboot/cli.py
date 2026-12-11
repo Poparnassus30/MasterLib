@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import signal
 import sys
 from pathlib import Path
 from masterservice.errors import ErrorCodes
@@ -273,8 +274,20 @@ def _cmd_monitor(args: argparse.Namespace) -> int:
     bus_endpoint = paths.master_endpoint.with_name(
         f"{project_name}.bus.endpoint.json"
     )
-    KernelIhm(bus_endpoint, app_name=project_name).run(once=args.once)
-    return 0
+    monitor_pid_file = None if args.once else paths.runtime_dir / f"rich-monitor.{os.getpid()}.pid"
+
+    def stop_monitor(_signum, _frame):
+        raise KeyboardInterrupt
+
+    previous_sigterm = signal.signal(signal.SIGTERM, stop_monitor)
+    try:
+        return KernelIhm(
+            bus_endpoint,
+            app_name=project_name,
+            monitor_pid_file=monitor_pid_file,
+        ).run(once=args.once)
+    finally:
+        signal.signal(signal.SIGTERM, previous_sigterm)
 
 
 def _cmd_init(args: argparse.Namespace) -> int:

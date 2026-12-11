@@ -5,8 +5,11 @@
 from __future__ import annotations
 
 import os
+import time
 from datetime import datetime
 from pathlib import Path
+
+import psutil
 
 from rich.cells import cell_len
 from rich.console import Console, Group
@@ -29,11 +32,46 @@ class _ServiceIhmError(Exception):
 class KernelIhm:
     """Affiche un snapshot du registre; ne lit pas le clavier et n'envoie pas d'action."""
 
-    def __init__(self, endpoint_file: str | Path, app_name: str = "MasterLib") -> None:
+    def __init__(
+        self,
+        endpoint_file: str | Path,
+        app_name: str = "MasterLib",
+        monitor_pid_file: str | Path | None = None,
+    ) -> None:
         self.endpoint_file = Path(endpoint_file)
         self.app_name = app_name
+        self.monitor_pid_file = Path(monitor_pid_file) if monitor_pid_file else None
+        self._monitor_start_time: float | None = None
         self.console = Console()
         self.client: MasterBusClient | None = None
+
+    def _register_monitor_process(self) -> None:
+        if self.monitor_pid_file is None:
+            return
+        self.monitor_pid_file.parent.mkdir(parents=True, exist_ok=True)
+        self._monitor_start_time = psutil.Process(os.getpid()).create_time()
+        temporary = self.monitor_pid_file.with_suffix(self.monitor_pid_file.suffix + ".tmp")
+        temporary.write_text(
+            f"{os.getpid()}\n{self._monitor_start_time:.6f}\n",
+            encoding="utf-8",
+        )
+        try:
+            os.chmod(temporary, 0o600)
+        except OSError:
+            pass
+        temporary.replace(self.monitor_pid_file)
+
+    def _unregister_monitor_process(self) -> None:
+        if self.monitor_pid_file is None or self._monitor_start_time is None:
+            return
+        try:
+            fields = self.monitor_pid_file.read_text(encoding="utf-8").splitlines()
+            if (int(fields[0]) == os.getpid()
+                    and abs(float(fields[1]) - self._monitor_start_time) <= 1.0):
+                self.monitor_pid_file.unlink(missing_ok=True)
+        except (OSError, ValueError, IndexError):
+            pass
+        self._monitor_start_time = None
 
     def _snapshot(self) -> dict:
         if self.client is None:
@@ -347,26 +385,68 @@ class KernelIhm:
 
         return Group(header, table, error_table)
 
-    def run(self, refresh_seconds: float = 1.0, once: bool = False) -> None:
-        """Affiche l'instantané puis ne redessine qu'à la réception d'un événement.
+    def _connection_display(self, state: dict, error: Exception):
+        """Affiche la déconnexion et conserve le dernier snapshot comme données périmées."""
+        notice = Panel(
+            f"{error}\n\nNouvelle tentative de connexion à MasterBus en cours…",
+            title=f"{self.app_name} — noyau déconnecté",
+            border_style="red",
+        )
+        if state.get("snapshot"):
+            return Group(notice, self.generer_affichage(state))
+        return notice
 
-        ``refresh_seconds`` est conservé pour compatibilité avec les appelants
-        existants; le rythme d'affichage est désormais déterminé par MasterBus.
-        """
+    def run(self, refresh_seconds: float = 1.0, once: bool = False) -> int:
+        """Affiche un snapshot puis les événements, avec reconnexion progressive."""
+        state: dict = {"snapshot": {}, "metrics": {}, "revision": 0}
         try:
-            state = self._snapshot()
             if once:
+                try:
+                    state = self._snapshot()
+                except Exception as exc:
+                    self.console.print(self._connection_display(state, exc))
+                    return 1
                 self.console.print(self.generer_affichage(state))
-                return
+                return 0
+
+            self._register_monitor_process()
+            retry_seconds = 0.5
+            connected = False
             with Live(
-                self.generer_affichage(state),
+                Panel(
+                    "Connexion à MasterBus et attente du snapshot ServiceIhm…",
+                    title=f"{self.app_name} — supervision Rich",
+                    border_style="yellow",
+                ),
                 refresh_per_second=1,
                 auto_refresh=False,
                 console=self.console,
                 screen=True,
             ) as live:
                 while True:
-                    message = self.client.receive()
+                    if not connected:
+                        try:
+                            state = self._snapshot()
+                            connected = True
+                            retry_seconds = 0.5
+                            live.update(self.generer_affichage(state), refresh=True)
+                        except Exception as exc:
+                            self.close()
+                            live.update(self._connection_display(state, exc), refresh=True)
+                            time.sleep(retry_seconds)
+                            retry_seconds = min(retry_seconds * 2.0, 5.0)
+                            continue
+
+                    try:
+                        message = self.client.receive()
+                    except Exception as exc:
+                        connected = False
+                        self.close()
+                        live.update(self._connection_display(state, exc), refresh=True)
+                        time.sleep(retry_seconds)
+                        retry_seconds = min(retry_seconds * 2.0, 5.0)
+                        continue
+
                     if message is None or message.kind != "event":
                         continue
                     if message.topic == ServiceIhm.TOPIC_CHANGED:
@@ -381,5 +461,7 @@ class KernelIhm:
                     live.update(self.generer_affichage(state), refresh=True)
         except KeyboardInterrupt:
             self.console.print("\n[dim]Supervision Rich fermée; le noyau continue.[/dim]")
+            return 0
         finally:
             self.close()
+            self._unregister_monitor_process()

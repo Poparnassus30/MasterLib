@@ -240,6 +240,122 @@ class ProjectController:
     def _runtime_paths(self):
         return build_paths(self.project_name, app_root=str(self.project_root), mode="local")
 
+    def _stop_orphaned_masterbus(self) -> bool:
+        """Arrête seulement un broker actif identifié comme appartenant à ce projet."""
+        paths = self._runtime_paths()
+        endpoint = paths.master_endpoint.with_name(
+            f"{self.project_name}.bus.endpoint.json"
+        )
+        try:
+            response = TransportIpc.request(
+                endpoint,
+                {"topic": "bus.ping", "source": "masterboot", "data": {}},
+                timeout=0.5,
+            )
+        except (OSError, ValueError, TimeoutError, MasterLibError):
+            return False
+
+        if not response.get("ok") or not response.get("ready"):
+            return False
+        try:
+            broker_pid = int(response.get("pid", 0))
+            broker = psutil.Process(broker_pid)
+            command = " ".join(broker.cmdline())
+        except (TypeError, ValueError, psutil.NoSuchProcess, psutil.ZombieProcess):
+            endpoint.unlink(missing_ok=True)
+            return False
+        except psutil.AccessDenied as exc:
+            self._error_manager().report(
+                exc,
+                code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
+                component="masterboot.controller",
+                operation="inspect_orphaned_masterbus",
+                context={"pid": broker_pid},
+            )
+            return False
+
+        if "masterbus.runtime" not in command or str(self.project_root) not in command:
+            return False
+
+        self._terminate_process_tree(broker_pid)
+        endpoint.unlink(missing_ok=True)
+        _log(self.paths, f"[BOOT] broker MasterBus orphelin arrêté (pid={broker_pid})")
+        return True
+
+    def _stop_rich_monitors(self) -> None:
+        """Ferme les clients Rich enregistrés avant le Kernel, même si celui-ci est déjà arrêté."""
+        runtime_dir = self._runtime_paths().runtime_dir
+        for pid_file in sorted(runtime_dir.glob("rich-monitor.*.pid")):
+            try:
+                fields = pid_file.read_text(encoding="utf-8").splitlines()
+                monitor_pid = int(fields[0])
+                monitor_started_at = float(fields[1])
+                if monitor_pid == os.getpid():
+                    continue
+                monitor = psutil.Process(monitor_pid)
+                if abs(monitor.create_time() - monitor_started_at) > 1.0:
+                    pid_file.unlink(missing_ok=True)
+                    continue
+                if "monitor" not in monitor.cmdline():
+                    pid_file.unlink(missing_ok=True)
+                    continue
+                monitor.send_signal(signal.SIGTERM)
+                try:
+                    monitor.wait(timeout=3.0)
+                except psutil.TimeoutExpired:
+                    monitor.kill()
+                    monitor.wait(timeout=2.0)
+                _log(self.paths, f"[BOOT] moniteur Rich arrêté (pid={monitor_pid})")
+                pid_file.unlink(missing_ok=True)
+            except (psutil.NoSuchProcess, psutil.ZombieProcess, ValueError, IndexError, OSError):
+                pid_file.unlink(missing_ok=True)
+            except psutil.AccessDenied as exc:
+                self._error_manager().report(
+                    exc,
+                    code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
+                    component="masterboot.controller",
+                    operation="stop_rich_monitor",
+                    context={"pid_file": str(pid_file)},
+                )
+
+    @staticmethod
+    def _terminate_process_tree(pid: int) -> None:
+        """Arrête les descendants avant le Kernel pour éviter de laisser des subprocess orphelins."""
+        try:
+            root = psutil.Process(pid)
+        except (psutil.NoSuchProcess, psutil.ZombieProcess):
+            return
+
+        try:
+            descendants = root.children(recursive=True)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            descendants = []
+
+        for child in reversed(descendants):
+            try:
+                child.terminate()
+            except (psutil.NoSuchProcess, psutil.ZombieProcess, psutil.AccessDenied):
+                pass
+        _gone, alive = psutil.wait_procs(descendants, timeout=4.0)
+        for child in alive:
+            try:
+                child.kill()
+            except (psutil.NoSuchProcess, psutil.ZombieProcess, psutil.AccessDenied):
+                pass
+        psutil.wait_procs(alive, timeout=2.0)
+
+        try:
+            root.terminate()
+            root.wait(timeout=3.0)
+        except psutil.TimeoutExpired:
+            try:
+                root.kill()
+                root.wait(timeout=2.0)
+            except (psutil.NoSuchProcess, psutil.ZombieProcess):
+                pass
+        except (psutil.NoSuchProcess, psutil.ZombieProcess):
+            pass
+
     def _pid_matches_kernel(self, pid: int) -> bool:
         try:
             process = psutil.Process(pid)
@@ -284,6 +400,10 @@ class ProjectController:
                     return 1
                 _log(self.paths, f"[BOOT] suppression du PID périmé ({pid})")
                 self.paths.pid_file.unlink(missing_ok=True)
+
+        # Le Kernel peut avoir disparu en laissant son broker dans une autre
+        # session de processus. Nettoie uniquement le broker authentifié de ce projet.
+        self._stop_orphaned_masterbus()
             
         self.init_project()
         _log(self.paths, f"[BOOT] === START ({self.project_name}) ===")
@@ -337,14 +457,20 @@ class ProjectController:
             try:
                 response = self._kernel_request("kernel.status")
                 if response.get("ok") and response.get("running"):
-                    _log(self.paths, f"[BOOT] ✅ kernel prêt (pid={p.pid}, transport=IPC)")
-                    _log(self.paths, f"[BOOT] log={self.paths.kernel_log}")
-                    return 0
+                    if response.get("masterbus_ready") and response.get("service_ihm_ready"):
+                        _log(
+                            self.paths,
+                            f"[BOOT] ✅ kernel, MasterBus et ServiceIhm prêts (pid={p.pid}, transport=IPC)",
+                        )
+                        _log(self.paths, f"[BOOT] log={self.paths.kernel_log}")
+                        return 0
+                    time.sleep(0.2)
+                    continue
             except (OSError, ValueError, TimeoutError, MasterLibError):
                 time.sleep(0.2)
 
         self._error_manager().report(
-            TimeoutError("Le noyau n'a pas répondu au contrôle IPC en 10 secondes."),
+            TimeoutError("Le noyau, MasterBus et ServiceIhm ne sont pas tous prêts en 10 secondes."),
             code=ErrorCodes.BOOT_KERNEL_NOT_READY,
             component="masterboot.controller",
             operation="wait_ready",
@@ -352,20 +478,16 @@ class ProjectController:
             context={"pid": p.pid, "timeout_seconds": 10},
         )
         try:
-            p.terminate()
+            self._terminate_process_tree(p.pid)
             p.wait(timeout=3)
         except Exception as exc:
-            try:
-                p.kill()
-                p.wait(timeout=3)
-            except Exception as kill_exc:
-                self._error_manager().report(
-                    kill_exc,
-                    code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
-                    component="masterboot.controller",
-                    operation="force_stop_after_startup_failure",
-                    context={"pid": p.pid},
-                )
+            self._error_manager().report(
+                exc,
+                code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
+                component="masterboot.controller",
+                operation="force_stop_after_startup_failure",
+                context={"pid": p.pid},
+            )
         self.paths.pid_file.unlink(missing_ok=True)
         return 1
 
@@ -400,13 +522,17 @@ class ProjectController:
         return f"RUNNING PID={pid} (IPC not responding; inspect {self.paths.kernel_log})"
 
     def stop(self) -> int:
+        # Rich reste indépendant du Kernel, mais master stop ferme les moniteurs
+        # enregistrés avant de demander l'arrêt des services qu'ils consomment.
+        self._stop_rich_monitors()
         if not self.paths.pid_file.exists():
-            _log(self.paths, "[BOOT] stop: no pid")
+            stopped = self._stop_orphaned_masterbus()
+            _log(self.paths, "[BOOT] stop: no kernel pid" if not stopped else
+                 "[BOOT] broker orphelin arrêté; aucun PID Kernel")
             return 0
 
         pid_s = self.paths.pid_file.read_text(encoding="utf-8").strip()
         _log(self.paths, f"[BOOT] stop requested pid={pid_s}")
-
         try:
             pid = int(pid_s)
         except ValueError:
@@ -419,12 +545,13 @@ class ProjectController:
                 context={"pid_file": str(self.paths.pid_file)},
             )
             self.paths.pid_file.unlink(missing_ok=True)
-            _log(self.paths, "[BOOT] pid invalide supprimé")
+            self._stop_orphaned_masterbus()
             return 0
 
         if not self._pid_matches_kernel(pid):
             self.paths.pid_file.unlink(missing_ok=True)
             _log(self.paths, f"[BOOT] PID périmé supprimé ({pid})")
+            self._stop_orphaned_masterbus()
             return 0
 
         try:
@@ -441,42 +568,30 @@ class ProjectController:
                 severity="warning",
                 context={"pid": pid},
             )
-            try:
-                process = psutil.Process(pid)
-                process.terminate()
-            except psutil.NoSuchProcess:
-                self.paths.pid_file.unlink(missing_ok=True)
-                return 0
-            except Exception as e:
-                self._error_manager().report(
-                    e,
-                    code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
-                    component="masterboot.controller",
-                    operation="terminate_kernel",
-                    context={"pid": pid},
-                )
-                return 1
+            _log(self.paths, "[BOOT] IPC indisponible; arrêt contrôlé de l'arbre de processus")
+            self._terminate_process_tree(pid)
+            self.paths.pid_file.unlink(missing_ok=True)
+            self._stop_orphaned_masterbus()
+            return 0
 
         try:
-            process = psutil.Process(pid)
-            process.wait(timeout=10)
+            psutil.Process(pid).wait(timeout=30)
         except psutil.NoSuchProcess:
             pass
         except psutil.TimeoutExpired:
-            _log(self.paths, "[BOOT] délai dépassé, arrêt forcé du noyau")
+            _log(self.paths, "[BOOT] délai dépassé, arrêt des subprocess puis du noyau")
             try:
-                psutil.Process(pid).kill()
-            except psutil.NoSuchProcess:
-                pass
+                self._terminate_process_tree(pid)
             except Exception as exc:
                 self._error_manager().report(
                     exc,
                     code=ErrorCodes.BOOT_KERNEL_STOP_FAILED,
                     component="masterboot.controller",
-                    operation="force_kill_kernel",
+                    operation="force_stop_process_tree",
                     context={"pid": pid},
                 )
                 return 1
         self.paths.pid_file.unlink(missing_ok=True)
+        self._stop_orphaned_masterbus()
         _log(self.paths, "[BOOT] noyau arrêté")
         return 0

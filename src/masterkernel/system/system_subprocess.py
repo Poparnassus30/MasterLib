@@ -334,7 +334,9 @@ class ManagerSubprocess:
         """Arrête tous les subprocess gérés."""
         with self._state_lock:
             names = list(self.process_registry)
-        for name in names:
+        # Les dépendants démarrés en dernier s'arrêtent en premier :
+        # app_core et les modules gardent MasterBus disponible pendant leur arrêt.
+        for name in reversed(names):
             self.stop(name)
 
     def is_alive(self, name: str) -> bool:
