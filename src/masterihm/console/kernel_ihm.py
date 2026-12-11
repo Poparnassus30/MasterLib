@@ -227,6 +227,7 @@ class KernelIhm:
                 cell_len(f"[{entry.get('type', '—')}] ")
                 + cell_len(tree_prefix)
                 + cell_len(str(entry.get("nom", "—")))
+                + (cell_len(f" ({entry.get('execution_mode')})") if entry.get("execution_mode") else 0)
                 for _entry_id, entry, _depth, tree_prefix in ordered_entries
             ),
             default=cell_len("Élément"),
@@ -322,7 +323,8 @@ class KernelIhm:
                 0,
                 element_width
                 - cell_len(type_label)
-                - cell_len(str(entry.get("nom", "—"))),
+                - cell_len(str(entry.get("nom", "—")))
+                - (cell_len(f" ({entry.get('execution_mode')})") if entry.get("execution_mode") else 0),
             )
             element.append(
                 raccourcir_prefixe_arbre(tree_prefix, prefix_budget),
@@ -331,6 +333,9 @@ class KernelIhm:
             # La branche commence au même bord pour tous les types d'entrée.
             element.append(type_label, style="magenta")
             element.append(str(entry.get("nom", "—")), style="cyan")
+            execution_mode = entry.get("execution_mode")
+            if execution_mode:
+                element.append(f" ({execution_mode})", style="bold blue")
             structural_relations = {parent_id, *children.get(entry_id, [])}
             relations = ", ".join(
                 entry_names.get(relation_id, relation_id)

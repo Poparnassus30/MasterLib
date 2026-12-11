@@ -1,0 +1,9 @@
+{
+  "module_id": "pyreverse",
+  "name": "Pyreverse",
+  "version": "1.0",
+  "execution_mode": "job",
+  "entrypoint": "main.py",
+  "description": "Analyse un arbre Python local et produit des diagrammes de classes et de paquets.",
+  "capabilities": ["python.source.analyze", "diagram.svg", "diagram.dot"]
+}

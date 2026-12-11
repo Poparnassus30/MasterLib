@@ -23,13 +23,14 @@ class ServiceIhm:
     TOPIC = "ihm.snapshot"
     TOPIC_CHANGED = "ihm.snapshot.changed"
     TOPIC_METRICS = "ihm.metrics"
-    SNAPSHOT_SCHEMA_VERSION = 3
+    SNAPSHOT_SCHEMA_VERSION = 4
     METRICS_INTERVAL_SECONDS = 1.0
     REGISTRY_FIELDS = (
         "id", "nom", "type", "pid", "tid", "parent_entry_id", "ppid",
         "relations", "desired_state", "state", "restart_policy",
         "restart_count", "last_error_code", "last_error_id", "created_at",
-        "updated_at", "started_at", "finished_at",
+        "updated_at", "started_at", "finished_at", "execution_mode",
+        "module_nom", "job_type", "status",
     )
     ERROR_FIELDS = (
         "error_id", "code", "severity", "message", "component",

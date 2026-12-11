@@ -1,0 +1,414 @@
+"""Contrôleur de cycle de vie des modules, exécuté dans le processus Kernel."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import threading
+import uuid
+
+from masterbus import MasterBusClient
+from masterkernel.system.system_registre import DesiredState, EntryState, JobEntry, ModuleEntry
+from masterservice.errors import ErrorCodes
+from mastermodule.catalog import ModuleCatalog
+
+
+class ModuleController:
+    """Supervise les processus module et relaie leurs commandes via MasterBus."""
+
+    COMPONENT_ID = "masterkernel.modules"
+    READY_TOPIC = "module.runtime.ready"
+    SUBMIT_TOPIC = "module.job.submit"
+    EXECUTE_TOPIC = "module.job.execute"
+    COMPLETED_TOPIC = "module.job.completed"
+    FAILED_TOPIC = "module.job.failed"
+    MAX_CONCURRENT_JOBS = 4
+
+    def __init__(self, system, paths, kernel_entry, bus_endpoint) -> None:
+        self.system = system
+        self.paths = paths
+        self.kernel_entry = kernel_entry
+        self.bus_endpoint = bus_endpoint
+        self.client: MasterBusClient | None = None
+        self.entry = self.system.registre.creer_composant_runtime(
+            "masterkernel.modules", "service", source="kernel",
+            parent_id=kernel_entry.id,
+            meta={"managed_by": "MasterKernel", "transport": "MasterBus"},
+        )
+        module_root = Path(__file__).resolve().parent / "module"
+        self.modules = ModuleCatalog(module_root).discover()
+        self.module_entries: dict[str, ModuleEntry] = {}
+        self._register_catalog()
+        self._stop_event = threading.Event()
+        self._thread = None
+        self._ready_lock = threading.Lock()
+        self._ready_events: dict[str, threading.Event] = {}
+        self._slots = threading.BoundedSemaphore(self.MAX_CONCURRENT_JOBS)
+        self._thread_manager = None
+        self._job_clients: dict[str, MasterBusClient] = {}
+        self._job_clients_lock = threading.Lock()
+        self._module_locks = {module_id: threading.Lock() for module_id in self.modules}
+        self._last_bus_error: tuple[str, str] | None = None
+
+    @property
+    def is_running(self) -> bool:
+        return bool(self._thread and self._thread.is_alive())
+
+    def _register_catalog(self) -> None:
+        """Expose les modules déclarés dans le registre sans démarrer leur code."""
+        for module_id, (manifest, _module_root) in self.modules.items():
+            existing = self.system.registre.get_by_name(manifest.name)
+            if existing:
+                entry = next((item for item in existing if item.type == "module"), None)
+            else:
+                entry = None
+            if entry is None:
+                entry = ModuleEntry(manifest.name, module_id, execution_mode=manifest.execution_mode)
+                entry.source = "masterkernel.module_catalog"
+                entry.parent_entry_id = self.kernel_entry.id
+                entry.ajouter_relation(self.kernel_entry.id)
+                entry.set_desired(DesiredState.STOPPED)
+                entry.set_state(EntryState.STOPPED)
+                entry.meta.update({
+                    "version": manifest.version,
+                    "description": manifest.description,
+                    "capabilities": list(manifest.capabilities),
+                })
+                self.system.registre.ajouter(entry)
+            else:
+                # Le registre peut contenir une entrée persistée d'une version
+                # antérieure : le manifeste courant reste l'autorité descriptive.
+                entry.module_nom = module_id
+                entry.execution_mode = manifest.execution_mode
+                entry.meta.update({
+                    "version": manifest.version,
+                    "description": manifest.description,
+                    "capabilities": list(manifest.capabilities),
+                })
+                entry.touch()
+            self.module_entries[module_id] = entry
+
+    def start(self, thread_manager, *, parent_entry_id: str | None = None) -> None:
+        """Inscrit le contrôleur au bus et démarre son consommateur supervisé."""
+        if self.is_running:
+            return
+        client = MasterBusClient(
+            self.bus_endpoint, self.COMPONENT_ID,
+            node_id=str(self.system.uuid_noeud), timeout=2.0,
+        )
+        client.connect((self.READY_TOPIC,))
+        self.client = client
+        self._thread_manager = thread_manager
+        self._stop_event.clear()
+        self.entry.set_desired(DesiredState.RUNNING)
+        self.entry.set_state(EntryState.RUNNING)
+        try:
+            self._thread = thread_manager.run(
+                "masterkernel.modules.bus", self._serve,
+                owner_name="kernel", parent_entry_id=parent_entry_id,
+            )
+        except Exception:
+            self.client = None
+            try:
+                client.close()
+            except Exception:
+                pass
+            self.entry.set_state(EntryState.CRASHED)
+            raise
+
+    def stop(self) -> None:
+        """Arrête le consommateur et laisse ManagerSubprocess fermer les jobs."""
+        self._stop_event.set()
+        client = self.client
+        if client is not None:
+            try:
+                client.wake()
+            except Exception:
+                pass
+        with self._job_clients_lock:
+            job_clients = tuple(self._job_clients.values())
+        for job_client in job_clients:
+            try:
+                job_client.wake()
+            except Exception:
+                pass
+        self.entry.set_desired(DesiredState.STOPPED)
+        self.entry.set_state(EntryState.STOPPING)
+
+    def _serve(self) -> None:
+        """Attend les commandes et notifications de préparation sans polling à vide."""
+        client = self.client
+        if client is None:
+            return
+        try:
+            while not self._stop_event.is_set():
+                try:
+                    message = client.receive()
+                except Exception as exc:
+                    if self._stop_event.is_set():
+                        break
+                    self._report_bus_error(exc)
+                    self._stop_event.wait(0.2)
+                    try:
+                        client.connect((self.READY_TOPIC,))
+                    except Exception:
+                        continue
+                    continue
+                if message is None:
+                    continue
+                if message.kind == "event" and message.topic == self.READY_TOPIC:
+                    job_id = message.payload.get("job_id")
+                    if isinstance(job_id, str):
+                        with self._ready_lock:
+                            ready = self._ready_events.get(job_id)
+                        if ready is not None:
+                            ready.set()
+                    continue
+                if message.kind == "request" and message.topic == self.SUBMIT_TOPIC:
+                    self._accept_job(client, message)
+        finally:
+            try:
+                client.close()
+            except Exception:
+                pass
+            self.client = None
+            if self._stop_event.is_set():
+                self.entry.set_state(EntryState.STOPPED)
+            else:
+                self.entry.set_state(EntryState.CRASHED)
+
+    def _accept_job(self, client: MasterBusClient, message) -> None:
+        """Valide le job, répond vite au demandeur puis délègue le travail."""
+        payload = message.payload
+        module_id = payload.get("module_id")
+        command = payload.get("command")
+        module = self.modules.get(module_id) if isinstance(module_id, str) else None
+        if (module is None or module[0].execution_mode != "job"
+                or module_id != "pyreverse" or command != "pyreverse.analyze"):
+            client.reply(message, {"accepted": False, "error": "Module ou commande non pris en charge."})
+            return
+        arguments = payload.get("arguments")
+        if not isinstance(arguments, dict):
+            client.reply(message, {"accepted": False, "error": "arguments doit être un objet."})
+            return
+        source = arguments.get("source_path")
+        if not isinstance(source, str) or not source.strip():
+            client.reply(message, {"accepted": False, "error": "source_path doit désigner un dossier local."})
+            return
+        try:
+            source_path = Path(source).expanduser().resolve(strict=True)
+            if not source_path.is_dir():
+                raise ValueError("La source doit être un dossier local.")
+            output_format = str(arguments.get("format", "svg")).lower()
+            if output_format not in {"svg", "dot"}:
+                raise ValueError("format doit être svg ou dot.")
+            timeout = int(arguments.get("timeout_seconds", 300))
+            if not 1 <= timeout <= 1800:
+                raise ValueError("timeout_seconds doit être compris entre 1 et 1800.")
+        except (OSError, TypeError, ValueError) as exc:
+            client.reply(message, {"accepted": False, "error": str(exc)})
+            return
+        if not self._slots.acquire(blocking=False):
+            client.reply(message, {"accepted": False, "error": "La file de jobs MasterModule est pleine."})
+            return
+
+        job_id = str(uuid.uuid4())
+        job_entry = JobEntry(f"{module_id}:{job_id[:8]}", command)
+        job_entry.parent_entry_id = self.module_entries[module_id].id
+        job_entry.ajouter_relation(self.module_entries[module_id].id)
+        job_entry.status = "accepted"
+        job_entry.meta.update({"job_id": job_id, "module_id": module_id})
+        self.system.registre.ajouter(job_entry)
+        try:
+            client.reply(message, {
+                "accepted": True,
+                "job_id": job_id,
+                "module_id": module_id,
+                "state": "ACCEPTED",
+            })
+        except Exception:
+            self.system.registre.supprimer(job_entry.id)
+            self._slots.release()
+            return
+        try:
+            self._thread_manager.run(
+                f"module.job.{job_id[:8]}", self._run_job,
+                job_id, module_id, command, source_path, arguments, job_entry,
+                owner_name="kernel", parent_entry_id=self.entry.id,
+            )
+        except Exception as exc:
+            job_entry.status = "failed"
+            job_entry.set_state(EntryState.ERROR, error=str(exc))
+            job_entry.touch()
+            self._slots.release()
+            client.publish(self.FAILED_TOPIC, {
+                "job_id": job_id, "module_id": module_id,
+                "state": "FAILED", "error": {"type": type(exc).__name__, "message": str(exc)},
+            })
+
+    def _run_job(self, job_id, module_id, command, source_path, arguments, job_entry) -> None:
+        """Démarre le processus module, lui livre le job par MasterBus et publie le résultat."""
+        module_lock = self._module_locks[module_id]
+        module_lock.acquire()
+        process_key = f"module.{module_id}.{job_id}"
+        ready = threading.Event()
+        module_entry = self.module_entries[module_id]
+        try:
+            if self._stop_event.is_set():
+                job_entry.status = "cancelled"
+                job_entry.set_state(EntryState.STOPPED)
+                job_entry.touch()
+                return
+            _manifest, module_root = self.modules[module_id]
+            component_id = f"{self.system.app_name}.{process_key}"
+            with self._ready_lock:
+                self._ready_events[job_id] = ready
+            job_entry.status = "starting"
+            job_entry.set_state(EntryState.STARTING)
+            job_entry.touch()
+            module_entry.set_desired(DesiredState.RUNNING)
+            module_entry.set_state(EntryState.STARTING)
+            output_dir = self.paths.data_dir / "reports" / "pyreverse" / job_id
+            output_dir.mkdir(parents=True, exist_ok=True)
+            log_file = self.paths.logs_dir / "modules" / f"{module_id}.log"
+            timeout = int(arguments.get("timeout_seconds", 300))
+            process, process_entry = self.system.process_manager.run_script(
+                process_key,
+                Path(__file__).resolve().parent / "runtime.py",
+                entry_name=f"module.{module_id}",
+                cwd=self.paths.app_root,
+                parent_entry_id=module_entry.id,
+                env={
+                    "MASTERLIB_MODULE_ID": module_id,
+                    "MASTERLIB_JOB_ID": job_id,
+                    "MASTERLIB_MODULE_ROOT": str(module_root),
+                    "MASTERLIB_MODULE_LOG_FILE": str(log_file),
+                    "MASTERLIB_COMPONENT_ID": component_id,
+                },
+                # Le runtime renvoie 0 après un job traité, même en échec
+                # applicatif (l'échec est livré dans la réponse MasterBus).
+                # Une sortie 1 signifie que le runtime lui-même a planté.
+                expected_exit_codes=(0,),
+                kill_descendants=True,
+            )
+            process_entry.meta.update({"module_id": module_id, "job_id": job_id})
+            if not ready.wait(timeout=10.0):
+                raise TimeoutError("Le processus module ne s'est pas inscrit auprès de MasterBus.")
+            if process.poll() is not None:
+                raise RuntimeError(f"Le processus module a quitté avant la commande (code {process.returncode}).")
+
+            job_entry.status = "running"
+            job_entry.set_state(EntryState.RUNNING)
+            job_entry.touch()
+            module_entry.set_state(EntryState.RUNNING)
+            requester_id = f"masterkernel.module.job.{job_id}"
+            requester = MasterBusClient(
+                self.bus_endpoint, requester_id,
+                node_id=str(self.system.uuid_noeud), timeout=min(max(timeout + 30, 30), 1860),
+            )
+            requester.connect()
+            with self._job_clients_lock:
+                self._job_clients[job_id] = requester
+            try:
+                response = requester.request(
+                    component_id,
+                    self.EXECUTE_TOPIC,
+                    {
+                        "job_id": job_id,
+                        "module_id": module_id,
+                        "command": command,
+                        "source_path": str(source_path),
+                        "output_directory": str(output_dir),
+                        "format": arguments.get("format", "svg"),
+                        "timeout_seconds": timeout,
+                    },
+                    timeout=min(max(timeout + 30, 30), 1860),
+                )
+            finally:
+                with self._job_clients_lock:
+                    self._job_clients.pop(job_id, None)
+                requester.close()
+
+            if response.get("ok"):
+                job_entry.status = "completed"
+                job_entry.result = response.get("result")
+                job_entry.set_state(EntryState.STOPPED)
+                event = {
+                    "job_id": job_id, "module_id": module_id,
+                    "state": "COMPLETED", "result": response.get("result"),
+                }
+                topic = self.COMPLETED_TOPIC
+            else:
+                error = response.get("error") or {}
+                job_entry.status = "failed"
+                job_entry.result = {"error": error}
+                job_entry.set_state(EntryState.ERROR, error=str(error.get("message", "Échec du job")))
+                self.system.errors.report(
+                    RuntimeError(str(error.get("message", "Échec du job module"))),
+                    code=ErrorCodes.KERNEL_MODULE_SCAN_FAILED,
+                    component=f"mastermodule.{module_id}", operation=command,
+                    entry=job_entry, state=EntryState.ERROR.value,
+                    context={"job_id": job_id, "module_id": module_id},
+                )
+                event = {"job_id": job_id, "module_id": module_id, "state": "FAILED", "error": error}
+                topic = self.FAILED_TOPIC
+            job_entry.touch()
+            self._publish_final(topic, event)
+            if process.poll() is None:
+                try:
+                    process.wait(timeout=5)
+                except Exception:
+                    self.system.process_manager.stop(process_key)
+        except Exception as exc:
+            cancelled = self._stop_event.is_set()
+            job_entry.status = "cancelled" if cancelled else "failed"
+            job_entry.set_state(
+                EntryState.STOPPED if cancelled else EntryState.ERROR,
+                error=None if cancelled else str(exc),
+            )
+            job_entry.touch()
+            if not cancelled:
+                self.system.errors.report(
+                    exc, code=ErrorCodes.KERNEL_MODULE_SCAN_FAILED,
+                    component=f"mastermodule.{module_id}", operation="execute_job",
+                    entry=job_entry, state=EntryState.ERROR.value,
+                    context={"job_id": job_id, "module_id": module_id},
+                )
+            self._publish_final(self.FAILED_TOPIC, {
+                "job_id": job_id, "module_id": module_id,
+                "state": "CANCELLED" if cancelled else "FAILED",
+                "error": {"type": type(exc).__name__, "message": str(exc)},
+            })
+            try:
+                self.system.process_manager.stop(process_key)
+            except Exception:
+                self.system.logger.exception("Échec de l'arrêt du processus module %s.", process_key)
+        finally:
+            with self._ready_lock:
+                self._ready_events.pop(job_id, None)
+            module_entry.set_desired(DesiredState.STOPPED)
+            if module_entry.state != EntryState.CRASHED.value:
+                module_entry.set_state(EntryState.STOPPED)
+            self._slots.release()
+            module_lock.release()
+
+    def _publish_final(self, topic: str, payload: dict) -> None:
+        """Diffuse l'événement final sans interrompre le suivi du processus."""
+        client = self.client
+        if client is None:
+            return
+        try:
+            client.publish(topic, payload)
+        except Exception as exc:
+            self._report_bus_error(exc)
+
+    def _report_bus_error(self, exc: Exception) -> None:
+        """Évite de créer un incident par répétition d'une panne du broker."""
+        code = getattr(exc, "code", ErrorCodes.KERNEL_BUS_HANDLER_FAILED)
+        signature = (type(exc).__name__, str(code))
+        if signature == self._last_bus_error:
+            return
+        self._last_bus_error = signature
+        self.system.errors.report(
+            exc, code=code, component="masterkernel.modules",
+            operation="masterbus_receive", severity="warning",
+        )

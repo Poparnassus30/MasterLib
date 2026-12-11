@@ -15,6 +15,7 @@ from masterkernel.kernel.kernel_bus import KernelBus
 from masterkernel.system.system_registre import DesiredState, EntryState, RegistreEntry
 from masterservice.transport.ipc.transport_ipc import TransportIpc
 from masterihm import ServiceIhm
+from mastermodule.controller import ModuleController
 from masterservice.errors.codes import ErrorCodes
 from masterservice.errors.exceptions import MasterLibError
 
@@ -68,6 +69,7 @@ class Kernel:
         self._masterbus_healthcheck_at = 0.0
         self._masterbus_healthcheck_failures = 0
         self._ihm_start_retry_at = 0.0
+        self._module_start_retry_at = 0.0
         self.masterbus_entrypoint = Path(__file__).resolve().parents[2] / "masterbus" / "runtime.py"
         self.masterbus_endpoint = self.paths.master_endpoint.with_name(
             f"{self.system.app_name}.bus.endpoint.json"
@@ -136,6 +138,9 @@ class Kernel:
             transport_provider=self._handle_transport_status,
             bus_endpoint=self.masterbus_endpoint,
         )
+        self.module_controller = ModuleController(
+            self.system, self.paths, self.kernel_entry, self.masterbus_endpoint,
+        )
 
         self.logger.info("Démarrage du KernelBus et du transport local.")
         try:
@@ -184,6 +189,31 @@ class Kernel:
                 component="masterkernel.service_ihm",
                 operation="connect_masterbus",
                 entry=self.ihm_entry,
+                state=EntryState.CRASHED.value,
+            )
+
+    def _ensure_module_controller(self) -> None:
+        """Inscrit le contrôleur MasterModule après la disponibilité du broker."""
+        if self.module_controller.is_running:
+            return
+        now = time.monotonic()
+        if now < self._module_start_retry_at:
+            return
+        try:
+            self.module_controller.start(
+                self.system.thread_manager,
+                parent_entry_id=self.kernel_entry.id,
+            )
+            self._module_start_retry_at = 0.0
+            self.logger.info("Contrôleur MasterModule inscrit auprès de MasterBus.")
+        except Exception as exc:
+            self._module_start_retry_at = now + 1.0
+            self.system.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_MODULE_SCAN_FAILED,
+                component="masterkernel.modules",
+                operation="connect_masterbus",
+                entry=self.module_controller.entry,
                 state=EntryState.CRASHED.value,
             )
 
@@ -370,6 +400,7 @@ class Kernel:
                     self._record_masterbus_thread(response)
                     self.logger.info("MasterBus prêt (PID %s, TID IPC %s).", process.pid, response.get("tid"))
                     self._ensure_ihm_service()
+                    self._ensure_module_controller()
                     if self.app_core_entrypoint is not None and self._app_core_process is None:
                         self._launch_app_core()
                     return
@@ -395,6 +426,7 @@ class Kernel:
 
         # Un broker vivant mais bloqué ne serait pas détecté par poll().
         self._ensure_ihm_service()
+        self._ensure_module_controller()
         now = time.monotonic()
         if now - self._masterbus_healthcheck_at >= 2.0:
             self._masterbus_healthcheck_at = now
@@ -588,6 +620,7 @@ class Kernel:
         self.running = False
         self._shutdown_event.set()
         self.ihm_service.stop()
+        self.module_controller.stop()
         self.system.thread_manager.request_stop_owner("kernel")
         self.system.en_cours_clavier = False
         self.kernel_entry.set_desired(DesiredState.STOPPED)

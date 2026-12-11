@@ -33,6 +33,8 @@ class ManagerSubprocess:
         parent_entry_id: str | None = None,
         restart_count: int = 0,
         env: dict[str, str] | None = None,
+        expected_exit_codes: tuple[int, ...] = (),
+        kill_descendants: bool = False,
     ) -> tuple[subprocess.Popen, SubprocessEntry]:
         """Lance un point d'entrée Python arbitraire sans contrôle de socket de module.
 
@@ -84,6 +86,8 @@ class ManagerSubprocess:
             "managed_by": "MasterKernel.process_manager",
             "entrypoint": str(script),
             "restart_count": restart_count,
+            "expected_exit_codes": list(expected_exit_codes),
+            "kill_descendants": bool(kill_descendants),
         })
         try:
             child_env = os.environ.copy()
@@ -304,6 +308,8 @@ class ManagerSubprocess:
                 except ProcessLookupError:
                     pass
             if proc and proc.poll() is None:
+                if entry and entry.meta.get("kill_descendants"):
+                    self._terminate_descendants(proc.pid)
                 proc.terminate()
                 try:
                     proc.wait(timeout=5)
@@ -328,6 +334,26 @@ class ManagerSubprocess:
             with self._state_lock:
                 self.process_registry.pop(name, None)
                 self._reported_exit_processes.pop(name, None)
+
+    @staticmethod
+    def _terminate_descendants(pid: int) -> None:
+        """Arrête les descendants d'un worker avant de fermer son processus parent."""
+        try:
+            parent = psutil.Process(pid)
+            children = parent.children(recursive=True)
+        except (psutil.Error, TypeError, ValueError):
+            return
+        for child in reversed(children):
+            try:
+                child.terminate()
+            except psutil.Error:
+                continue
+        _gone, alive = psutil.wait_procs(children, timeout=2)
+        for child in alive:
+            try:
+                child.kill()
+            except psutil.Error:
+                pass
 
 
     def stop_all(self):
@@ -358,10 +384,16 @@ class ManagerSubprocess:
                     return True
 
                 # Toute sortie non sollicitée est inattendue, code 0 compris.
+                expected_exit_codes = (
+                    entry.meta.get("expected_exit_codes", []) if entry else []
+                )
+                expected_exit = return_code in expected_exit_codes
                 stopped_as_requested = bool(
-                    entry and entry.desired_state == "STOPPED"
+                    entry and (entry.desired_state == "STOPPED" or expected_exit)
                 )
                 if entry:
+                    if expected_exit:
+                        entry.set_desired("STOPPED")
                     entry.en_cours = False
                     entry.en_ligne = False
                     entry.set_state(

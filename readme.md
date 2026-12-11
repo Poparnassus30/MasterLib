@@ -203,6 +203,32 @@ Par exemple, ReineRouge pourra fournir des vues dédiées à son réseau d’ins
 - **À réaliser** : serveur web MasterLib, API de lecture du snapshot, pages de visualisation, cycle de vie supervisé du serveur et mécanisme de rafraîchissement web.
 - **À définir plus tard** : extensions métier ReineRouge, vues des modules, accès distant, WebSocket éventuel et commandes d’administration avec validation des permissions.
 
+*Édité le 11/12/2026 — catalogue déclaratif Pyreverse et distinction job/service.*
+
+Le catalogue des modules repose désormais sur des manifestes lus sans importer
+leur code. Pyreverse est le seul module activé dans cette V1 : il est déclaré
+comme `job`, lancé dans un processus supervisé par MasterKernel, reçoit sa
+commande par MasterBus, analyse un arbre Python local et publie le résultat du
+job. Les autres modules restent en pause. Le manifeste accepte aussi le mode
+`service`, mais aucun module service n'est activé dans cette V1 : son runtime
+reste à réaliser.
+
+Le contrôleur de modules reçoit les demandes par MasterBus, lance le processus
+avec `ManagerSubprocess`, attend son inscription puis lui relaie le job par le
+bus. Le demandeur reçoit d'abord un identifiant de job, puis un événement final
+avec le statut et les chemins des diagrammes. Les sources sont lues localement
+et ne sont pas modifiées. La V1 ne clone pas de dépôt distant.
+
+MasterLib crée et gère un journal par module sous
+`data/logs/modules/<module_id>.log`, avec rotation. Les erreurs d'exécution
+sont consignées dans ce journal et remontées au gestionnaire central d'incidents.
+Les diagrammes sont enregistrés sous `data/reports/pyreverse/<job_id>/`.
+Le format SVG demande que Graphviz (`dot`) soit installé sur la machine ; le
+format DOT ne demande pas cette dépendance système.
+
+L'IHM Rich reçoit le champ `execution_mode` dans le snapshot et l'affiche à
+côté du module (`job` ou `service`). L'IHM reste en lecture seule.
+
 *Édité le 10/12/2026 — clarification des brouillons encore présents dans le dépôt.*
 
 Les squelettes `JobCore`, `kernel_services`, le service Nmap et certains points d’entrée de modules ne sont pas des fonctionnalités disponibles : leur implémentation reste à réaliser. Le fichier `mastermodule_contrat.py` conserve le contrat sous forme documentaire, tandis que `masterboot/kernel_launcher.py` est un lanceur historique non utilisé par le point d’entrée CLI actuel. Les idées futures et les contrats sont conservés comme références de conception.

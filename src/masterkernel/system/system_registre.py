@@ -348,9 +348,10 @@ class NetworkEntry(RegistreEntry):
 
 # Spécialisation pour les modules de MasterAPpp
 class ModuleEntry(RegistreEntry):
-    def __init__(self, name: str, module):
+    def __init__(self, name: str, module, *, execution_mode: str | None = None):
         super().__init__(name, type_objet="module")
         self.module_nom = module
+        self.execution_mode = execution_mode
         self.meta = {"status":"inconnu"}
         self.protocol = "local"
 
@@ -358,6 +359,7 @@ class ModuleEntry(RegistreEntry):
         data = super().to_dict()
         data.update({
             "module_nom": self.module_nom,
+            "execution_mode": self.execution_mode,
             "meta": self.meta,
             "protocol": self.protocol
         })
