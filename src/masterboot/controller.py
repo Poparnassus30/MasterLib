@@ -260,7 +260,7 @@ class ProjectController:
         try:
             broker_pid = int(response.get("pid", 0))
             broker = psutil.Process(broker_pid)
-            command = " ".join(broker.cmdline())
+            command = broker.cmdline()
         except (TypeError, ValueError, psutil.NoSuchProcess, psutil.ZombieProcess):
             endpoint.unlink(missing_ok=True)
             return False
@@ -274,7 +274,20 @@ class ProjectController:
             )
             return False
 
-        if "masterbus.runtime" not in command or str(self.project_root) not in command:
+        expected_runtime = (
+            Path(__file__).resolve().parents[1] / "masterbus" / "runtime.py"
+        ).resolve()
+        try:
+            process_cwd = Path(broker.cwd()).resolve()
+            runtime_matches = any(
+                Path(argument).resolve() == expected_runtime
+                for argument in command
+                if argument.endswith(".py")
+            )
+        except (OSError, RuntimeError, ValueError):
+            return False
+
+        if not runtime_matches or process_cwd != self.project_root:
             return False
 
         self._terminate_process_tree(broker_pid)
