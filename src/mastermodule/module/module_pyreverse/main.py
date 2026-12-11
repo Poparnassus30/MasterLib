@@ -71,7 +71,9 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
 
     project_name = source.name.replace(" ", "_") or "project"
     command = [
-        sys.executable, "-m", "pylint.pyreverse",
+        sys.executable,
+        "-c",
+        "from pylint import run_pyreverse; run_pyreverse()",
         "--output", output_format,
         "--output-directory", str(output),
         "--project", project_name,
@@ -93,8 +95,17 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
     for line in (result.stderr or "").splitlines():
         logger.warning("pyreverse: %s", line)
     if result.returncode != 0:
+        # Le journal conserve toute la sortie ; MasterBus ne relaie qu'un extrait
+        # borné afin que l'appelant puisse diagnostiquer l'échec du job.
+        diagnostic_lines = (result.stderr or result.stdout or "").splitlines()
+        diagnostic = "\n".join(diagnostic_lines[-12:]).strip()
+        if len(diagnostic) > 2000:
+            diagnostic = diagnostic[-2000:]
+        message = f"Pyreverse s'est terminé avec le code {result.returncode}."
+        if diagnostic:
+            message = f"{message}\nDiagnostic Pyreverse :\n{diagnostic}"
         raise RuntimeError(
-            f"Pyreverse s'est terminé avec le code {result.returncode}."
+            message
         )
 
     artifacts = sorted(
