@@ -13,19 +13,22 @@ et sert d'interface humaine/OS vers le processus de contrôle `masterboot`.
 RESPONSABILITÉS
 ---------------
 - Parser les arguments de ligne de commande.
-- Mapper les sous-commandes vers les actions masterboot (start/stop/status/init).
-- Résoudre un minimum de contexte (ex: répertoire courant), sans implémenter
-  la logique de boot (celle-ci appartient à masterboot.controller).
+- Déléguer start/stop/status/init à ProjectController.
+- Soumettre un job de module au contrôleur du Kernel par MasterBus et afficher son résultat.
+- Résoudre le contexte local (répertoire et endpoint du projet), sans exécuter le module
+  directement dans le processus CLI.
 
 RÈGLES D'OR
 -----------
-- Aucune logique kernel ici (pas de registre, pas de bus, pas de sockets).
-- Aucune logique "workspace" ici (création data/, logs, etc.).
-- Le CLI doit rester stateless : il délègue à ProjectController et sort.
+- Le CLI ne contient ni logique métier ni registre Kernel.
+- Les modules restent exécutés et supervisés par MasterKernel.
+- Le CLI reste stateless : il envoie la demande, attend le résultat, puis sort.
 
 SÉQUENCE (résumé)
 -----------------
-Utilisateur -> `master ...` -> masterboot.cli -> ProjectController -> masterkernel
+Instance : utilisateur -> `master start/stop/status` -> ProjectController -> MasterKernel
+Job : utilisateur -> `master <module> <commande>` -> MasterBus -> contrôleur MasterModule
+      -> processus module supervisé par MasterKernel
 
 EXEMPLES
 --------
@@ -33,6 +36,7 @@ EXEMPLES
 - master start reinerouge
 - master status
 - master stop
+- master pyreverse pyreverse.analyze --source ~/github/reinerouge --format svg
 
 NOTES
 -----
@@ -43,9 +47,12 @@ démarrage kernel, supervision) vit dans masterboot/controller.py.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import signal
 import sys
+import time
+import uuid
 from pathlib import Path
 from masterservice.errors import ErrorCodes
 
@@ -54,7 +61,7 @@ from masterservice.errors import ErrorCodes
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="master",
-        description="CLI du socle MasterLib (boot + contrôle + kernel).",
+        description="CLI MasterLib : cycle de vie du projet et soumission de jobs module.",
     )
 
     sub = p.add_subparsers(dest="command", required=True)
@@ -304,9 +311,148 @@ def _cmd_init(args: argparse.Namespace) -> int:
     return ctl.init_project()
 
 
+def _cmd_module(argv: list[str]) -> int:
+    """Soumet un job via MasterBus et attend son événement final."""
+    parser = argparse.ArgumentParser(
+        prog="master <identifiant_module> <commande>",
+        description="Soumet un job au contrôleur MasterModule du projet local.",
+    )
+    parser.add_argument("module_id", help="Identifiant déclaré dans le manifeste du module.")
+    parser.add_argument("module_command", help="Commande du module, par exemple pyreverse.analyze.")
+    parser.add_argument(
+        "--source", "--source-path", dest="source_path", required=True,
+        help="Dossier local à analyser par Pyreverse.",
+    )
+    parser.add_argument(
+        "--format", choices=("svg", "dot"), default="svg",
+        help="Format des diagrammes (défaut : svg).",
+    )
+    parser.add_argument(
+        "--timeout-seconds", type=int, default=300,
+        help="Durée maximale du job (1 à 1800 secondes, défaut : 300).",
+    )
+    parser.add_argument(
+        "--project-root", default=None,
+        help="Racine du projet dont le MasterKernel exécutera le job (défaut : dossier courant).",
+    )
+    parser.add_argument(
+        "--project-name", default=None,
+        help="Nom d'instance (défaut : nom du dossier racine).",
+    )
+    args = parser.parse_args(argv)
+
+    if not 1 <= args.timeout_seconds <= 1800:
+        parser.error("--timeout-seconds doit être compris entre 1 et 1800.")
+
+    try:
+        source_path = Path(args.source_path).expanduser().resolve(strict=True)
+    except (OSError, RuntimeError, ValueError) as exc:
+        parser.error(f"source locale invalide : {exc}")
+    if not source_path.is_dir():
+        parser.error("--source doit désigner un dossier local.")
+
+    project_root = _resolve_project_root(args.project_root)
+    project_name = args.project_name or project_root.name
+    client = None
+    job_id = None
+    try:
+        from masterbus import MasterBusClient
+        from masterkernel.paths import build_paths
+
+        paths = build_paths(project_name, app_root=str(project_root), mode="local")
+        bus_endpoint = paths.master_endpoint.with_name(
+            f"{project_name}.bus.endpoint.json"
+        )
+        client = MasterBusClient(
+            bus_endpoint,
+            f"masterboot.cli.module.{os.getpid()}.{uuid.uuid4().hex}",
+            timeout=5.0,
+        )
+        client.connect(("module.job.completed", "module.job.failed"))
+
+        acceptance = client.request(
+            "masterkernel.modules",
+            "module.job.submit",
+            {
+                "module_id": args.module_id,
+                "command": args.module_command,
+                "arguments": {
+                    "source_path": str(source_path),
+                    "format": args.format,
+                    "timeout_seconds": args.timeout_seconds,
+                },
+            },
+            timeout=10.0,
+        )
+        if not acceptance.get("accepted"):
+            print(
+                f"[MASTER] Job refusé : {acceptance.get('error', 'raison inconnue')}",
+                file=sys.stderr,
+            )
+            return 1
+
+        job_id = acceptance.get("job_id")
+        if not isinstance(job_id, str) or not job_id:
+            raise RuntimeError("MasterKernel a accepté le job sans fournir son identifiant.")
+
+        print(f"[MASTER] Job accepté : {job_id}; attente du résultat.")
+        deadline = time.monotonic() + args.timeout_seconds + 45.0
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(
+                    f"Aucun résultat reçu pour le job {job_id} avant le délai prévu."
+                )
+            message = client.receive(timeout=remaining)
+            if message is None:
+                raise TimeoutError(
+                    f"Aucun résultat reçu pour le job {job_id} avant le délai prévu."
+                )
+            if message.kind != "event" or message.topic not in {
+                "module.job.completed",
+                "module.job.failed",
+            }:
+                continue
+            if message.payload.get("job_id") != job_id:
+                continue
+
+            print(json.dumps(
+                {"topic": message.topic, **message.payload},
+                ensure_ascii=False,
+                indent=2,
+            ))
+            return 0 if message.topic == "module.job.completed" else 1
+
+    except KeyboardInterrupt:
+        suffix = f" ({job_id})" if job_id else ""
+        print(
+            f"\n[MASTER] Attente interrompue{suffix}; le Kernel conserve la supervision du job.",
+            file=sys.stderr,
+        )
+        return 130
+    except Exception as exc:
+        print(f"[MASTER] Échec de la demande de job : {exc}", file=sys.stderr)
+        return 1
+    finally:
+        if client is not None:
+            try:
+                client.close()
+            except Exception as exc:
+                print(f"[MASTER] Fermeture du client MasterBus échouée : {exc}", file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
+    command_argv = list(sys.argv[1:] if argv is None else argv)
+    built_in_commands = {"start", "status", "stop", "monitor", "init"}
+    if (
+        command_argv
+        and command_argv[0] not in built_in_commands
+        and not command_argv[0].startswith("-")
+    ):
+        return _cmd_module(command_argv)
+
     parser = _build_parser()
-    ns = parser.parse_args(argv)
+    ns = parser.parse_args(command_argv)
 
     if ns.command == "start":
         return _cmd_start(ns)

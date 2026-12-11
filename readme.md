@@ -229,6 +229,22 @@ format DOT ne demande pas cette dépendance système.
 L'IHM Rich reçoit le champ `execution_mode` dans le snapshot et l'affiche à
 côté du module (`job` ou `service`). L'IHM reste en lecture seule.
 
+*Édité le 11/12/2026 — ajout d'une commande locale pour soumettre un job Pyreverse.*
+
+Depuis la racine du projet dont le Kernel est actif, la CLI peut soumettre le
+job par MasterBus puis attendre son événement final :
+
+```bash
+master pyreverse pyreverse.analyze --source "$HOME/github/reinerouge" --format svg
+```
+
+`--source` accepte un dossier local ; `--format` accepte `svg` ou `dot` et
+`--timeout-seconds` règle la durée maximale. Depuis un autre dossier, préciser
+`--project-root` (et éventuellement `--project-name`). La commande affiche
+l'identifiant du job puis les chemins des diagrammes ou l'erreur retournée.
+Interrompre l'attente avec `Ctrl+C` ne demande pas l'annulation du job : son
+cycle de vie reste sous la supervision du Kernel.
+
 *Édité le 10/12/2026 — clarification des brouillons encore présents dans le dépôt.*
 
 Les squelettes `JobCore`, `kernel_services`, le service Nmap et certains points d’entrée de modules ne sont pas des fonctionnalités disponibles : leur implémentation reste à réaliser. Le fichier `mastermodule_contrat.py` conserve le contrat sous forme documentaire, tandis que `masterboot/kernel_launcher.py` est un lanceur historique non utilisé par le point d’entrée CLI actuel. Les idées futures et les contrats sont conservés comme références de conception.
@@ -343,6 +359,11 @@ explicitement pour éviter toute ambiguïté.
 - `master stop --project-root "$HOME/github/reinerouge"`
     Ferme d’abord les moniteurs Rich enregistrés, puis demande l’arrêt ordonné
     des processus et threads du Kernel.
+
+- `master pyreverse pyreverse.analyze --source "$HOME/github/reinerouge" --format svg --project-root "$HOME/github/reinerouge"`
+    Soumet un job ponctuel au contrôleur MasterModule via MasterBus, attend son
+    résultat et affiche les chemins produits. Le Kernel lance et supervise le
+    processus Pyreverse.
 
 Séquence habituelle :
 
