@@ -126,14 +126,21 @@ class ServiceIhm:
 
     def stop(self) -> None:
         """Arrête l'échantillonneur et réveille le consommateur en attente."""
+        self.system.logger.info("Arrêt ServiceIhm : signalement des événements.")
         self._stop_event.set()
         self._wake_event.set()
+        self.system.logger.info("Arrêt ServiceIhm : avant retrait du listener registre.")
         self.system.registre.remove_change_listener(self._on_application_change)
+        self.system.logger.info("Arrêt ServiceIhm : listener registre retiré.")
+        self.system.logger.info("Arrêt ServiceIhm : avant retrait du listener incidents.")
         self.system.errors.remove_change_listener(self._on_application_change)
+        self.system.logger.info("Arrêt ServiceIhm : listeners retirés.")
         client = self.client
         if client is not None:
             try:
+                self.system.logger.info("Arrêt ServiceIhm : avant client.wake() IPC.")
                 client.wake()
+                self.system.logger.info("Arrêt ServiceIhm : client.wake() terminé.")
             except Exception:
                 pass
 
