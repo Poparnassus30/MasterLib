@@ -82,6 +82,7 @@ class Kernel:
         self.started_at: str | None = None
         self.status_update_config = "RAS"
         self._shutdown_event = threading.Event()
+        self._shutdown_complete_event = threading.Event()
         self._stop_lock = threading.Lock()
         self.system.shutdown_cb = self.stop
 
@@ -591,6 +592,10 @@ class Kernel:
         except KeyboardInterrupt:
             self.stop(reason="keyboard_interrupt")
         finally:
+            # L'événement de demande est déclenché au début de stop().
+            # Le thread principal attend la fin réelle du nettoyage.
+            if self._shutdown_event.is_set():
+                self._shutdown_complete_event.wait()
             self.running = False
             if not self._shutdown_event.is_set():
                 error = RuntimeError("La boucle principale du noyau s'est terminée sans arrêt demandé.")
@@ -618,7 +623,13 @@ class Kernel:
             if self.stopping:
                 return
             self.stopping = True
+        try:
+            self._stop_components(reason)
+        finally:
+            # Réveille run() même si une étape du nettoyage lève une exception.
+            self._shutdown_complete_event.set()
 
+    def _stop_components(self, reason: str) -> None:
         self.logger.info("Arrêt demandé : %s", reason)
         self.running = False
         self._shutdown_event.set()
@@ -656,7 +667,7 @@ class Kernel:
         self.ihm_entry.set_desired(DesiredState.STOPPED)
         self.ihm_entry.set_state(EntryState.STOPPED)
         try:
-            self.system.thread_manager.join_all()
+            self.system.thread_manager.join_all(exclude_names={"kernel.main"})
         except Exception as exc:
             self.system.errors.report(
                 exc, code=ErrorCodes.KERNEL_SHUTDOWN_THREAD_JOIN_FAILED,

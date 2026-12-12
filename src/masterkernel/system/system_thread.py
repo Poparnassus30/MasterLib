@@ -212,13 +212,18 @@ class ManagerThread:
         for name in names:
             self.request_stop(name)
 
-    def join_all(self, timeout: float = 5) -> None:
+    def join_all(
+        self, timeout: float = 5, *, exclude_names: set[str] | None = None,
+    ) -> None:
         """Attend les threads connus jusqu'à une échéance globale, hors thread appelant."""
         current = threading.current_thread()
         deadline = time.monotonic() + max(0.0, timeout)
+        excluded = exclude_names or set()
         with self._lock:
             threads = list(self.threads.items())
         for name, thread in threads:
+            if name in excluded:
+                continue
             if not thread.is_alive() or thread is current:
                 continue
             remaining = deadline - time.monotonic()
