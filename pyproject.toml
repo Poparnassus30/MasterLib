@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "masterlib"
-version = "0.1.0"
+version = "0.1.0a3"
 requires-python = ">=3.10"
 dependencies = [
   "psutil","rich", "pylint>=3,<5"
