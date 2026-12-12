@@ -135,14 +135,7 @@ class ServiceIhm:
         self.system.logger.info("Arrêt ServiceIhm : avant retrait du listener incidents.")
         self.system.errors.remove_change_listener(self._on_application_change)
         self.system.logger.info("Arrêt ServiceIhm : listeners retirés.")
-        client = self.client
-        if client is not None:
-            try:
-                self.system.logger.info("Arrêt ServiceIhm : avant client.wake() IPC.")
-                client.wake()
-                self.system.logger.info("Arrêt ServiceIhm : client.wake() terminé.")
-            except Exception:
-                pass
+        self.system.logger.info("Arrêt ServiceIhm : réveil IPC délégué au notifier.")
 
     def _on_application_change(self) -> None:
         """Signale un changement métier sans construire le snapshot dans le callback."""
@@ -157,12 +150,18 @@ class ServiceIhm:
         while True:
             self._wake_event.wait()
             self._wake_event.clear()
-            if self._stop_event.is_set():
-                return
+            stopping = self._stop_event.is_set()
             try:
                 client.wake()
             except Exception as exc:
-                self._report_bus_error(exc)
+                if stopping:
+                    self.system.logger.debug(
+                        "Réveil MasterBus ignoré pendant l'arrêt de ServiceIhm : %s", exc
+                    )
+                else:
+                    self._report_bus_error(exc)
+            if stopping:
+                return
 
     def _serve(self, client: MasterBusClient) -> None:
         """Traite les requêtes et publie les transitions, sans polling à vide."""
