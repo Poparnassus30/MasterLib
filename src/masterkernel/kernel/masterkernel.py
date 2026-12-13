@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from masterkernel.kernel.kernel_bus import KernelBus
 from masterkernel.system.system_registre import DesiredState, EntryState, RegistreEntry
 from masterservice.transport.ipc.transport_ipc import TransportIpc
+from masterservice.masterservice import MasterService
 from masterihm import ServiceIhm
 from mastermodule.controller import ModuleController
 from masterservice.errors.codes import ErrorCodes
@@ -71,6 +72,7 @@ class Kernel:
         self._masterbus_healthcheck_failures = 0
         self._ihm_start_retry_at = 0.0
         self._module_start_retry_at = 0.0
+        self._master_service_start_retry_at = 0.0
         self.masterbus_entrypoint = Path(__file__).resolve().parents[2] / "masterbus" / "runtime.py"
         self.masterbus_endpoint = self.paths.master_endpoint.with_name(
             f"{self.system.app_name}.bus.endpoint.json"
@@ -142,6 +144,9 @@ class Kernel:
         )
         self.module_controller = ModuleController(
             self.system, self.paths, self.kernel_entry, self.masterbus_endpoint,
+        )
+        self.master_service = MasterService(
+            self.system, self.kernel_entry, self.masterbus_endpoint,
         )
 
         self.logger.info("Démarrage du KernelBus et du transport local.")
@@ -219,6 +224,31 @@ class Kernel:
                 state=EntryState.CRASHED.value,
             )
 
+    def _ensure_master_service(self) -> None:
+        """Démarre le routeur après que le ModuleController soit inscrit."""
+        if self.master_service.is_running or not self.module_controller.is_running:
+            return
+        now = time.monotonic()
+        if now < self._master_service_start_retry_at:
+            return
+        try:
+            self.master_service.start(
+                self.system.thread_manager,
+                parent_entry_id=self.master_service.entry.id,
+            )
+            self._master_service_start_retry_at = 0.0
+            self.logger.info("MasterService inscrit auprès de MasterBus.")
+        except Exception as exc:
+            self._master_service_start_retry_at = now + 1.0
+            self.system.errors.report(
+                exc,
+                code=ErrorCodes.KERNEL_STARTUP_FAILED,
+                component="masterservice",
+                operation="connect_masterbus",
+                entry=self.master_service.entry,
+                state=EntryState.CRASHED.value,
+            )
+
     def _handle_status(self, _message: dict) -> dict:
         return {
             "app": self.system.app_name,
@@ -228,6 +258,7 @@ class Kernel:
             "stopping": self.stopping,
             "masterbus_ready": self._masterbus_ready,
             "service_ihm_ready": bool(self._masterbus_ready and self.ihm_service.is_running),
+            "masterservice_ready": bool(self._masterbus_ready and self.master_service.is_running),
             "started_at": self.started_at,
             "config_status": self.status_update_config,
         }
@@ -403,7 +434,10 @@ class Kernel:
                     self.logger.info("MasterBus prêt (PID %s, TID IPC %s).", process.pid, response.get("tid"))
                     self._ensure_ihm_service()
                     self._ensure_module_controller()
-                    if self.app_core_entrypoint is not None and self._app_core_process is None:
+                    self._ensure_master_service()
+                    if (self.app_core_entrypoint is not None
+                            and self._app_core_process is None
+                            and self.master_service.is_running):
                         self._launch_app_core()
                     return
             except Exception:
@@ -429,6 +463,7 @@ class Kernel:
         # Un broker vivant mais bloqué ne serait pas détecté par poll().
         self._ensure_ihm_service()
         self._ensure_module_controller()
+        self._ensure_master_service()
         now = time.monotonic()
         if now - self._masterbus_healthcheck_at >= 2.0:
             self._masterbus_healthcheck_at = now
@@ -545,6 +580,8 @@ class Kernel:
 
         process = self._app_core_process
         if process is None:
+            if not self.master_service.is_running:
+                return
             if self._app_restart_deadline is None or time.monotonic() >= self._app_restart_deadline:
                 self._launch_app_core()
             return
@@ -633,6 +670,9 @@ class Kernel:
         self.logger.info("Arrêt demandé : %s", reason)
         self.running = False
         self._shutdown_event.set()
+        self.logger.info("Arrêt Kernel : avant MasterService.stop().")
+        self.master_service.stop()
+        self.logger.info("Arrêt Kernel : après MasterService.stop().")
         self.logger.info("Arrêt Kernel : avant ServiceIhm.stop().")
         self.ihm_service.stop()
         self.logger.info("Arrêt Kernel : après ServiceIhm.stop().")

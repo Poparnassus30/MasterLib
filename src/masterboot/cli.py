@@ -357,7 +357,7 @@ def _cmd_module(argv: list[str]) -> int:
     """Soumet un job via MasterBus et attend son événement final."""
     parser = argparse.ArgumentParser(
         prog="master <identifiant_module> <commande>",
-        description="Soumet un job au contrôleur MasterModule du projet local.",
+        description="Soumet un job au gestionnaire de services du projet local.",
     )
     parser.add_argument("module_id", help="Identifiant déclaré dans le manifeste du module.")
     parser.add_argument("module_command", help="Commande du module, par exemple pyreverse.analyze.")
@@ -413,8 +413,8 @@ def _cmd_module(argv: list[str]) -> int:
         client.connect(("module.job.completed", "module.job.failed"))
 
         acceptance = client.request(
-            "masterkernel.modules",
-            "module.job.submit",
+            "masterkernel.service.manager.bus",
+            "masterservice.module.job.submit",
             {
                 "module_id": args.module_id,
                 "command": args.module_command,

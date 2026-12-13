@@ -1,0 +1,193 @@
+"""Routage central des demandes de services vers leurs contrôleurs."""
+
+from __future__ import annotations
+
+import threading
+
+from masterbus import MasterBusClient
+from masterkernel.system.system_registre import DesiredState, EntryState
+
+
+class MasterService:
+    """Reçoit les demandes publiques et les transmet au contrôleur compétent."""
+
+    COMPONENT_ID = "masterkernel.service.manager"
+    REQUEST_TOPIC = "masterservice.module.job.submit"
+    MODULE_CONTROLLER_ID = "masterkernel.modules"
+    MODULE_SUBMIT_TOPIC = "module.job.submit"
+
+    def __init__(self, system, kernel_entry, bus_endpoint) -> None:
+        self.system = system
+        self.bus_endpoint = bus_endpoint
+        self.entry = self.system.registre.creer_composant_runtime(
+            "masterservice", "service", source="kernel",
+            parent_id=kernel_entry.id,
+            meta={
+                "managed_by": "MasterKernel",
+                "role": "service_request_router",
+                "transport": "MasterBus",
+            },
+        )
+        self.client: MasterBusClient | None = None
+        self.forwarder: MasterBusClient | None = None
+        self._stop_event = threading.Event()
+        self._thread = None
+
+    @property
+    def is_running(self) -> bool:
+        return bool(self._thread and self._thread.is_alive())
+
+    def start(self, thread_manager, *, parent_entry_id: str | None = None) -> None:
+        """Inscrit le routeur sur MasterBus et démarre son consommateur supervisé."""
+        if self.is_running:
+            return
+
+        client = MasterBusClient(
+            self.bus_endpoint,
+            f"{self.COMPONENT_ID}.bus",
+            node_id=str(self.system.uuid_noeud),
+            timeout=2.0,
+        )
+        forwarder = MasterBusClient(
+            self.bus_endpoint,
+            f"{self.COMPONENT_ID}.forwarder",
+            node_id=str(self.system.uuid_noeud),
+            timeout=10.0,
+        )
+        try:
+            client.connect((self.REQUEST_TOPIC,))
+            forwarder.connect()
+            self.client = client
+            self.forwarder = forwarder
+            self._stop_event.clear()
+            self.entry.set_desired(DesiredState.RUNNING)
+            self.entry.set_state(EntryState.RUNNING)
+            self._thread = thread_manager.run(
+                "masterservice.bus",
+                self._serve,
+                owner_name="kernel",
+                parent_entry_id=parent_entry_id or self.entry.id,
+            )
+        except Exception:
+            self.client = None
+            self.forwarder = None
+            for active_client in (client, forwarder):
+                try:
+                    active_client.close()
+                except Exception:
+                    pass
+            self.entry.set_state(EntryState.CRASHED)
+            raise
+
+    def stop(self) -> None:
+        """Arrête l'admission des demandes et réveille le consommateur."""
+        self._stop_event.set()
+        if not self.is_running:
+            self.entry.set_desired(DesiredState.STOPPED)
+            self.entry.set_state(EntryState.STOPPED)
+            return
+        client = self.client
+        if client is not None:
+            try:
+                client.wake()
+            except Exception:
+                pass
+        self.entry.set_desired(DesiredState.STOPPED)
+        self.entry.set_state(EntryState.STOPPING)
+
+    def _serve(self) -> None:
+        client = self.client
+        if client is None:
+            return
+        last_bus_error = None
+        try:
+            while not self._stop_event.is_set():
+                try:
+                    message = client.receive()
+                except Exception as exc:
+                    if self._stop_event.is_set():
+                        break
+                    signature = (type(exc).__name__, str(getattr(exc, "code", "unknown")))
+                    if signature != last_bus_error:
+                        last_bus_error = signature
+                        self.system.logger.exception(
+                            "Réception MasterBus échouée dans MasterService; nouvelle tentative."
+                        )
+                    self._stop_event.wait(0.2)
+                    try:
+                        client.connect((self.REQUEST_TOPIC,))
+                    except Exception:
+                        continue
+                    continue
+
+                last_bus_error = None
+                if message is None or message.kind != "request":
+                    continue
+                if message.topic != self.REQUEST_TOPIC:
+                    continue
+                self._forward_request(client, message)
+        finally:
+            for active_client in (self.client, self.forwarder):
+                if active_client is not None:
+                    try:
+                        active_client.close()
+                    except Exception:
+                        pass
+            self.client = None
+            self.forwarder = None
+            if self._stop_event.is_set():
+                self.entry.set_state(EntryState.STOPPED)
+            else:
+                self.entry.set_state(EntryState.CRASHED)
+
+    def _forward_request(self, client: MasterBusClient, message) -> None:
+        """Transmet une soumission de job au ModuleController et relaie son accusé."""
+        payload = message.payload
+        if not isinstance(payload, dict):
+            client.reply(message, {
+                "accepted": False,
+                "error": "La demande de service doit être un objet.",
+            })
+            return
+
+        forwarded_payload = dict(payload)
+        requester_id = str(
+            getattr(message, "source_component_id", "") or "unknown"
+        )
+        raw_context = forwarded_payload.get("request_context")
+        request_context = dict(raw_context) if isinstance(raw_context, dict) else {}
+        request_context.setdefault(
+            "origin",
+            "user.manual"
+            if requester_id.startswith("masterboot.cli.module.")
+            else "system.manual",
+        )
+        actor_id = request_context.get("actor_id")
+        if not isinstance(actor_id, str) or not actor_id.strip():
+            request_context["actor_id"] = requester_id
+        forwarded_payload["request_context"] = request_context
+
+        try:
+            forwarder = self.forwarder
+            if forwarder is None:
+                raise RuntimeError("Le client de transfert MasterService n'est pas prêt.")
+            response = forwarder.request(
+                self.MODULE_CONTROLLER_ID,
+                self.MODULE_SUBMIT_TOPIC,
+                forwarded_payload,
+                timeout=10.0,
+            )
+            client.reply(message, response)
+        except Exception as exc:
+            self.system.logger.exception(
+                "Transmission de la demande au ModuleController impossible."
+            )
+            try:
+                client.reply(message, {
+                    "accepted": False,
+                    "error": str(exc),
+                })
+            except Exception:
+                self.system.logger.exception(
+                    "La réponse d'échec MasterService n'a pas pu être envoyée."
+                )
