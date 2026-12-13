@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +33,10 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
         raise ValueError("Le dossier de sortie du job est absent.")
     output = Path(output_value).expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
+    if any(output.iterdir()):
+        raise ValueError(
+            "Le dossier de sortie du job doit être vide pour éviter de mélanger les résultats."
+        )
 
     output_format = str(payload.get("format", "svg")).lower()
     if output_format not in ALLOWED_FORMATS:
@@ -114,12 +120,35 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
     )
     if not artifacts:
         raise RuntimeError("Pyreverse a terminé sans produire de diagramme.")
-    logger.info("Analyse terminée : %s diagramme(s).", len(artifacts))
-    return {
+    artifact_records = [
+        {"name": path.name, "path": str(path), "format": output_format}
+        for path in artifacts
+    ]
+    request_context = payload.get("request_context")
+    if not isinstance(request_context, dict):
+        request_context = {"origin": "system.manual", "actor_id": "unknown"}
+    manifest_path = output / "job_manifest.json"
+    manifest = {
+        "schema_version": 1,
+        "job_id": payload.get("job_id"),
+        "module_id": payload.get("module_id", "pyreverse"),
+        "command": payload.get("command", "pyreverse.analyze"),
+        "request_context": request_context,
         "source_path": str(source),
         "format": output_format,
-        "artifacts": [
-            {"name": path.name, "path": str(path), "format": output_format}
-            for path in artifacts
-        ],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "artifacts": artifact_records,
+    }
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    logger.info("Analyse terminée : %s diagramme(s).", len(artifacts))
+    return {
+        "job_id": payload.get("job_id"),
+        "source_path": str(source),
+        "format": output_format,
+        "request_context": request_context,
+        "manifest_path": str(manifest_path),
+        "artifacts": artifact_records,
     }

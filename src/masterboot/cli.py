@@ -50,6 +50,7 @@ import argparse
 import json
 import os
 import signal
+import shutil
 import sys
 import time
 import uuid
@@ -311,6 +312,47 @@ def _cmd_init(args: argparse.Namespace) -> int:
     return ctl.init_project()
 
 
+def _copy_manual_pyreverse_result(project_root: Path, job_id: str, result: dict) -> Path:
+    """Copie les artefacts d’un job CLI dans un espace distinct identifié par job_id."""
+    source_dir = project_root / "data" / "reports" / "pyreverse" / job_id
+    workspace_root = project_root / "tmp" / "module" / "pyreverse"
+    destination = workspace_root / job_id
+    staging = workspace_root / f".{job_id}.partial"
+
+    workspace_root.mkdir(parents=True, exist_ok=True)
+    if destination.exists() or staging.exists():
+        raise FileExistsError(f"Le dossier de copie du job {job_id} existe déjà.")
+    staging.mkdir()
+    try:
+        artifacts = result.get("artifacts")
+        if not isinstance(artifacts, list) or not artifacts:
+            raise ValueError("Le résultat du job ne contient aucun artefact.")
+        copied_names = set()
+        for artifact in artifacts:
+            if not isinstance(artifact, dict):
+                raise ValueError("Un artefact Pyreverse est invalide.")
+            name = artifact.get("name")
+            if not isinstance(name, str) or Path(name).name != name:
+                raise ValueError("Le nom d’un artefact Pyreverse est invalide.")
+            source = source_dir / name
+            if not source.is_file():
+                raise FileNotFoundError(f"Artefact du job absent : {source}")
+            shutil.copy2(source, staging / name)
+            copied_names.add(name)
+
+        manifest = source_dir / "job_manifest.json"
+        if manifest.is_file():
+            shutil.copy2(manifest, staging / manifest.name)
+            copied_names.add(manifest.name)
+        if not copied_names:
+            raise ValueError("Aucun fichier Pyreverse n’a pu être copié.")
+        staging.rename(destination)
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    return destination
+
+
 def _cmd_module(argv: list[str]) -> int:
     """Soumet un job via MasterBus et attend son événement final."""
     parser = argparse.ArgumentParser(
@@ -381,6 +423,7 @@ def _cmd_module(argv: list[str]) -> int:
                     "format": args.format,
                     "timeout_seconds": args.timeout_seconds,
                 },
+                "request_context": {"origin": "user.manual"},
             },
             timeout=10.0,
         )
@@ -416,8 +459,31 @@ def _cmd_module(argv: list[str]) -> int:
             if message.payload.get("job_id") != job_id:
                 continue
 
+            output_payload = {"topic": message.topic, **message.payload}
+            if (
+                message.topic == "module.job.completed"
+                and args.module_id == "pyreverse"
+            ):
+                try:
+                    result = message.payload.get("result")
+                    if not isinstance(result, dict):
+                        raise ValueError("Le résultat Pyreverse est absent ou invalide.")
+                    workspace_copy = _copy_manual_pyreverse_result(
+                        project_root, job_id, result,
+                    )
+                    output_payload["workspace_copy_directory"] = str(workspace_copy)
+                    print(
+                        f"[MASTER] Copie utilisateur disponible : {workspace_copy}",
+                        file=sys.stderr,
+                    )
+                except Exception as exc:
+                    output_payload["workspace_copy_error"] = str(exc)
+                    print(
+                        f"[MASTER] Job terminé, mais copie vers tmp impossible : {exc}",
+                        file=sys.stderr,
+                    )
             print(json.dumps(
-                {"topic": message.topic, **message.payload},
+                output_payload,
                 ensure_ascii=False,
                 indent=2,
             ))

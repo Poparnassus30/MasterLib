@@ -22,6 +22,9 @@ class ModuleController:
     COMPLETED_TOPIC = "module.job.completed"
     FAILED_TOPIC = "module.job.failed"
     MAX_CONCURRENT_JOBS = 4
+    REQUEST_ORIGINS = frozenset({
+        "user.manual", "system.manual", "system.ai", "system.sequence",
+    })
 
     def __init__(self, system, paths, kernel_entry, bus_endpoint) -> None:
         self.system = system
@@ -207,6 +210,46 @@ class ModuleController:
         except (OSError, TypeError, ValueError) as exc:
             client.reply(message, {"accepted": False, "error": str(exc)})
             return
+
+        requester_component_id = str(
+            getattr(message, "source_component_id", "") or ""
+        )
+        raw_context = payload.get("request_context")
+        if raw_context is None:
+            # Compatibilité : les anciennes commandes CLI restent attribuées
+            # à l’utilisateur ; les autres clients sont des demandeurs système.
+            origin = (
+                "user.manual"
+                if requester_component_id.startswith("masterboot.cli.module.")
+                else "system.manual"
+            )
+            actor_id = requester_component_id or "unknown"
+        elif not isinstance(raw_context, dict):
+            client.reply(message, {
+                "accepted": False,
+                "error": "request_context doit être un objet.",
+            })
+            return
+        else:
+            origin = raw_context.get("origin")
+            actor_id = raw_context.get("actor_id", requester_component_id or "unknown")
+            if not isinstance(origin, str) or origin not in self.REQUEST_ORIGINS:
+                client.reply(message, {
+                    "accepted": False,
+                    "error": "request_context.origin n’est pas reconnu.",
+                })
+                return
+            if not isinstance(actor_id, str) or not actor_id.strip():
+                client.reply(message, {
+                    "accepted": False,
+                    "error": "request_context.actor_id doit être une chaîne non vide.",
+                })
+                return
+        request_context = {
+            "origin": origin,
+            "actor_id": actor_id,
+            "requester_component_id": requester_component_id or None,
+        }
         if not self._slots.acquire(blocking=False):
             client.reply(message, {"accepted": False, "error": "La file de jobs MasterModule est pleine."})
             return
@@ -216,7 +259,11 @@ class ModuleController:
         job_entry.parent_entry_id = self.module_entries[module_id].id
         job_entry.ajouter_relation(self.module_entries[module_id].id)
         job_entry.status = "accepted"
-        job_entry.meta.update({"job_id": job_id, "module_id": module_id})
+        job_entry.meta.update({
+            "job_id": job_id,
+            "module_id": module_id,
+            "request_context": request_context,
+        })
         self.system.registre.ajouter(job_entry)
         try:
             client.reply(message, {
@@ -224,6 +271,7 @@ class ModuleController:
                 "job_id": job_id,
                 "module_id": module_id,
                 "state": "ACCEPTED",
+                "request_context": request_context,
             })
         except Exception:
             self.system.registre.supprimer(job_entry.id)
@@ -232,7 +280,8 @@ class ModuleController:
         try:
             self._thread_manager.run(
                 f"module.job.{job_id[:8]}", self._run_job,
-                job_id, module_id, command, source_path, arguments, job_entry,
+                job_id, module_id, command, source_path, arguments,
+                request_context, job_entry,
                 owner_name="kernel", parent_entry_id=self.entry.id,
             )
         except Exception as exc:
@@ -242,10 +291,14 @@ class ModuleController:
             self._slots.release()
             client.publish(self.FAILED_TOPIC, {
                 "job_id": job_id, "module_id": module_id,
-                "state": "FAILED", "error": {"type": type(exc).__name__, "message": str(exc)},
+                "state": "FAILED", "request_context": request_context,
+                "error": {"type": type(exc).__name__, "message": str(exc)},
             })
 
-    def _run_job(self, job_id, module_id, command, source_path, arguments, job_entry) -> None:
+    def _run_job(
+        self, job_id, module_id, command, source_path, arguments,
+        request_context, job_entry,
+    ) -> None:
         """Démarre le processus module, lui livre le job par MasterBus et publie le résultat."""
         module_lock = self._module_locks[module_id]
         module_lock.acquire()
@@ -268,7 +321,13 @@ class ModuleController:
             module_entry.set_desired(DesiredState.RUNNING)
             module_entry.set_state(EntryState.STARTING)
             output_dir = self.paths.data_dir / "reports" / "pyreverse" / job_id
+            if output_dir.exists() and any(output_dir.iterdir()):
+                raise RuntimeError(
+                    f"Le dossier de sortie du job {job_id} n’est pas vide."
+                )
             output_dir.mkdir(parents=True, exist_ok=True)
+            job_entry.meta["output_directory"] = str(output_dir)
+            job_entry.touch()
             log_file = self.paths.logs_dir / "modules" / f"{module_id}.log"
             timeout = int(arguments.get("timeout_seconds", 300))
             process, process_entry = self.system.process_manager.run_script(
@@ -320,6 +379,7 @@ class ModuleController:
                         "output_directory": str(output_dir),
                         "format": arguments.get("format", "svg"),
                         "timeout_seconds": timeout,
+                        "request_context": request_context,
                     },
                     timeout=min(max(timeout + 30, 30), 1860),
                 )
@@ -334,7 +394,10 @@ class ModuleController:
                 job_entry.set_state(EntryState.STOPPED)
                 event = {
                     "job_id": job_id, "module_id": module_id,
-                    "state": "COMPLETED", "result": response.get("result"),
+                    "state": "COMPLETED",
+                    "request_context": request_context,
+                    "output_directory": str(output_dir),
+                    "result": response.get("result"),
                 }
                 topic = self.COMPLETED_TOPIC
             else:
@@ -349,7 +412,11 @@ class ModuleController:
                     entry=job_entry, state=EntryState.ERROR.value,
                     context={"job_id": job_id, "module_id": module_id},
                 )
-                event = {"job_id": job_id, "module_id": module_id, "state": "FAILED", "error": error}
+                event = {
+                    "job_id": job_id, "module_id": module_id, "state": "FAILED",
+                    "request_context": request_context,
+                    "output_directory": str(output_dir), "error": error,
+                }
                 topic = self.FAILED_TOPIC
             job_entry.touch()
             self._publish_final(topic, event)
@@ -376,6 +443,7 @@ class ModuleController:
             self._publish_final(self.FAILED_TOPIC, {
                 "job_id": job_id, "module_id": module_id,
                 "state": "CANCELLED" if cancelled else "FAILED",
+                "request_context": request_context,
                 "error": {"type": type(exc).__name__, "message": str(exc)},
             })
             try:
