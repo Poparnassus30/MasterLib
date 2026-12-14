@@ -286,6 +286,7 @@ class ModuleController:
             )
         except Exception as exc:
             job_entry.status = "failed"
+            job_entry.set_desired(DesiredState.STOPPED)
             job_entry.set_state(EntryState.ERROR, error=str(exc))
             job_entry.touch()
             self._slots.release()
@@ -308,6 +309,7 @@ class ModuleController:
         try:
             if self._stop_event.is_set():
                 job_entry.status = "cancelled"
+                job_entry.set_desired(DesiredState.STOPPED)
                 job_entry.set_state(EntryState.STOPPED)
                 job_entry.touch()
                 return
@@ -391,6 +393,7 @@ class ModuleController:
             if response.get("ok"):
                 job_entry.status = "completed"
                 job_entry.result = response.get("result")
+                job_entry.set_desired(DesiredState.STOPPED)
                 job_entry.set_state(EntryState.STOPPED)
                 event = {
                     "job_id": job_id, "module_id": module_id,
@@ -404,6 +407,7 @@ class ModuleController:
                 error = response.get("error") or {}
                 job_entry.status = "failed"
                 job_entry.result = {"error": error}
+                job_entry.set_desired(DesiredState.STOPPED)
                 job_entry.set_state(EntryState.ERROR, error=str(error.get("message", "Échec du job")))
                 self.system.errors.report(
                     RuntimeError(str(error.get("message", "Échec du job module"))),
@@ -428,6 +432,7 @@ class ModuleController:
         except Exception as exc:
             cancelled = self._stop_event.is_set()
             job_entry.status = "cancelled" if cancelled else "failed"
+            job_entry.set_desired(DesiredState.STOPPED)
             job_entry.set_state(
                 EntryState.STOPPED if cancelled else EntryState.ERROR,
                 error=None if cancelled else str(exc),
