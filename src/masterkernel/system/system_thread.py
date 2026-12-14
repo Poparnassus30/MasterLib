@@ -106,6 +106,7 @@ class ManagerThread:
                         context={"thread_name": managed_name, "owner": owner_name},
                     )
                 else:
+                    entry.set_desired(DesiredState.STOPPED)
                     entry.set_state(EntryState.STOPPED)
 
             thread = threading.Thread(target=wrapper, name=managed_name, daemon=daemon)
