@@ -28,6 +28,14 @@ class RestartPolicy(str, Enum):
     ALWAYS = "ALWAYS"
 
 
+class ServiceMode(str, Enum):
+    """Politique de démarrage déclarée pour un service."""
+
+    AUTO = "AUTO"
+    MANUAL = "MANUAL"
+    OFF = "OFF"
+
+
 # Compatibilité pour les consommateurs historiques du Rich : le catalogue
 # affiché provient désormais du même registre que ErrorManager.
 ERROR_REGISTRY = ErrorCodes.DESCRIPTIONS
@@ -188,6 +196,31 @@ class JobEntry(RegistreEntry):
         return data
         
 # Spécialisation pour les services
+class ServiceEntry(RegistreEntry):
+    """Entrée runtime d'un service avec une politique de démarrage distincte."""
+
+    def __init__(
+        self,
+        name: str,
+        meta: dict | None = None,
+        service_mode: ServiceMode | str = ServiceMode.AUTO,
+    ):
+        super().__init__(name, type_objet="service", meta=meta)
+        self.service_mode = ServiceMode(service_mode).value
+
+    def set_service_mode(self, mode: ServiceMode | str) -> None:
+        """Valide et enregistre la politique sans démarrer ni arrêter le service."""
+        value = ServiceMode(mode).value
+        if self.service_mode != value:
+            self.service_mode = value
+            self.touch()
+
+    def to_dict(self):
+        data = super().to_dict()
+        data["service_mode"] = self.service_mode
+        return data
+
+
 class ConfigEntry(RegistreEntry):
     def __init__(self, name: str, config: dict):
         super().__init__(name, type_objet="config")
@@ -666,9 +699,13 @@ class ManagerRegistre:
     def creer_composant_runtime(
         self, nom: str, type_objet: str, *, source: str = "system",
         parent_id: str | None = None, meta: dict | None = None,
+        service_mode: ServiceMode | str = ServiceMode.AUTO,
     ) -> RegistreEntry:
         """Enregistre avant démarrage un composant non-thread (service, serveur, transport…)."""
-        entry = RegistreEntry(nom, type_objet=type_objet, meta=meta or {})
+        if type_objet == "service":
+            entry = ServiceEntry(nom, meta=meta or {}, service_mode=service_mode)
+        else:
+            entry = RegistreEntry(nom, type_objet=type_objet, meta=meta or {})
         entry.source = source
         entry.parent_entry_id = parent_id
         entry.set_desired(DesiredState.RUNNING)

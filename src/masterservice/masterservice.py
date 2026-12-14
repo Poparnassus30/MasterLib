@@ -5,7 +5,11 @@ from __future__ import annotations
 import threading
 
 from masterbus import MasterBusClient
-from masterkernel.system.system_registre import DesiredState, EntryState
+from masterkernel.system.system_registre import (
+    DesiredState,
+    EntryState,
+    ServiceMode,
+)
 
 
 class MasterService:
@@ -22,6 +26,7 @@ class MasterService:
         self.entry = self.system.registre.creer_composant_runtime(
             "masterservice", "service", source="kernel",
             parent_id=kernel_entry.id,
+            service_mode=ServiceMode.AUTO,
             meta={
                 "managed_by": "MasterKernel",
                 "role": "service_request_router",
