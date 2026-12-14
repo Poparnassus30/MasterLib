@@ -37,6 +37,8 @@ EXEMPLES
 - master status
 - master stop
 - master pyreverse pyreverse.analyze --source ~/github/reinerouge --format svg
+- master help
+- master help pyreverse
 
 NOTES
 -----
@@ -58,11 +60,68 @@ from pathlib import Path
 from masterservice.errors import ErrorCodes
 
 
+_ROUTED_MODULE_COMMANDS = {
+    "pyreverse": {
+        "commands": ("pyreverse.analyze",),
+        "usage": (
+            "master pyreverse pyreverse.analyze --source DOSSIER "
+            "[--format {svg,dot}] [--timeout-seconds SECONDES] "
+            "[--project-root DOSSIER] [--project-name NOM]"
+        ),
+    },
+}
+
+
+def _discover_module_catalog():
+    """Lit les manifestes installés sans importer ni démarrer les modules."""
+    from mastermodule.catalog import ModuleCatalog
+
+    modules_root = Path(__file__).resolve().parent.parent / "mastermodule" / "module"
+    return ModuleCatalog(modules_root).discover()
+
+
+def _module_help_epilog() -> str:
+    """Construit la section des jobs à partir du catalogue installé."""
+    lines = [
+        "Jobs module :",
+        "  master <module_id> <commande> --source DOSSIER [options]",
+        "  Options communes actuellement disponibles : --format,",
+        "  --timeout-seconds, --project-root et --project-name.",
+        "",
+        "Modules déclarés dans les manifestes :",
+    ]
+    try:
+        modules = _discover_module_catalog()
+    except Exception as exc:
+        lines.append(f"  Catalogue indisponible : {exc}")
+        return "\n".join(lines)
+
+    if not modules:
+        lines.append("  Aucun module déclaré.")
+        return "\n".join(lines)
+
+    for module_id, (manifest, _module_root) in sorted(modules.items()):
+        lines.append(
+            f"  {module_id} ({manifest.execution_mode}) — "
+            f"{manifest.name} : {manifest.description}"
+        )
+        routed = _ROUTED_MODULE_COMMANDS.get(module_id)
+        if routed:
+            for command in routed["commands"]:
+                lines.append(f"    Commande routée : {command}")
+            lines.append(f"    Exemple : {routed['usage']}")
+        else:
+            lines.append("    Aucune commande CLI routée pour le moment.")
+    return "\n".join(lines)
+
+
 
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="master",
         description="CLI MasterLib : cycle de vie du projet et soumission de jobs module.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_module_help_epilog(),
     )
 
     sub = p.add_subparsers(dest="command", required=True)
@@ -178,6 +237,17 @@ def _build_parser() -> argparse.ArgumentParser:
         dest="project_root",
         default=None,
         help="Dossier racine du projet (par défaut: dossier courant).",
+    )
+
+    # --- help ---
+    p_help = sub.add_parser(
+        "help",
+        help="Affiche l'aide MasterLib et les modules installés.",
+    )
+    p_help.add_argument(
+        "module_id",
+        nargs="?",
+        help="Identifiant d'un module pour afficher son aide détaillée.",
     )
 
     return p
@@ -310,6 +380,49 @@ def _cmd_init(args: argparse.Namespace) -> int:
         config_path=None,
     )
     return ctl.init_project()
+
+
+def _cmd_help(args: argparse.Namespace) -> int:
+    """Affiche l'aide générale ou les informations d'un module découvert."""
+    module_id = args.module_id
+    if not module_id:
+        _build_parser().print_help()
+        return 0
+
+    try:
+        modules = _discover_module_catalog()
+    except Exception as exc:
+        print(f"[MASTER] Catalogue de modules indisponible : {exc}", file=sys.stderr)
+        return 1
+
+    module = modules.get(module_id)
+    if module is None:
+        available = ", ".join(sorted(modules)) or "aucun"
+        print(
+            f"[MASTER] Module inconnu : {module_id}. Modules déclarés : {available}.",
+            file=sys.stderr,
+        )
+        return 2
+
+    manifest, _module_root = module
+    print(f"Module : {manifest.name} ({manifest.module_id})")
+    print(f"Mode : {manifest.execution_mode}")
+    print(f"Version : {manifest.version}")
+    print(f"Description : {manifest.description}")
+    if manifest.capabilities:
+        print(f"Capacités : {', '.join(manifest.capabilities)}")
+
+    routed = _ROUTED_MODULE_COMMANDS.get(module_id)
+    if routed:
+        print("Commandes routées :")
+        for command in routed["commands"]:
+            print(f"  {command}")
+        print("Exemple :")
+        print(f"  {routed['usage']}")
+        print("Format accepté : svg ou dot (défaut : svg).")
+    else:
+        print("Aucune commande CLI routée pour ce module pour le moment.")
+    return 0
 
 
 def _copy_manual_pyreverse_result(project_root: Path, job_id: str, result: dict) -> Path:
@@ -509,7 +622,7 @@ def _cmd_module(argv: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     command_argv = list(sys.argv[1:] if argv is None else argv)
-    built_in_commands = {"start", "status", "stop", "monitor", "init"}
+    built_in_commands = {"start", "status", "stop", "monitor", "init", "help"}
     if (
         command_argv
         and command_argv[0] not in built_in_commands
@@ -530,6 +643,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_monitor(ns)
     if ns.command == "init":
         return _cmd_init(ns)
+    if ns.command == "help":
+        return _cmd_help(ns)
 
     # Normalement impossible grâce à required=True sur subparsers
     parser.print_help()
