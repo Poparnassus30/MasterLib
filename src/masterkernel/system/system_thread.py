@@ -181,12 +181,20 @@ class ManagerThread:
         """Enregistre la fin du thread courant adopté par le gestionnaire."""
         entry = self.entries.get(name)
         if entry and self.threads.get(name) is threading.current_thread():
+            entry.set_desired(DesiredState.STOPPED)
             entry.set_state(
                 EntryState.CRASHED if error else EntryState.STOPPED,
                 error=error,
                 error_code=error_code,
                 error_id=error_id,
             )
+
+    def alive_names(self, *, exclude_names: set[str] | None = None) -> list[str]:
+        """Retourne les threads gérés encore vivants, hors exclusions."""
+        excluded = exclude_names or set()
+        with self._lock:
+            return sorted(name for name, thread in self.threads.items()
+                          if name not in excluded and thread.is_alive())
 
     def is_alive(self, name: str) -> bool:
         thread = self.threads.get(name)

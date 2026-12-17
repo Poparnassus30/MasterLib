@@ -86,6 +86,7 @@ class Kernel:
         self._shutdown_event = threading.Event()
         self._shutdown_complete_event = threading.Event()
         self._stop_lock = threading.Lock()
+        self._shutdown_error = None
         self.system.shutdown_cb = self.stop
 
         kernel_entries = self.system.registre.get_by_name("kernel")
@@ -350,6 +351,17 @@ class Kernel:
         self._masterbus_thread_entry.set_desired(DesiredState.RUNNING)
         self._masterbus_thread_entry.set_state(EntryState.RUNNING)
 
+    def _retire_masterbus_thread(self, *, failed: bool = False) -> None:
+        """Termine la représentation du thread après la sortie confirmée du broker."""
+        entry = self._masterbus_thread_entry
+        if entry is None:
+            return
+        entry.set_desired(DesiredState.STOPPED)
+        if failed:
+            entry.set_state(EntryState.CRASHED)
+        elif entry.state != EntryState.CRASHED.value:
+            entry.set_state(EntryState.STOPPED)
+
     def _schedule_masterbus_restart(self, entry) -> None:
         """Planifie une relance bornée du broker après une sortie ou un échec."""
         now = time.monotonic()
@@ -402,10 +414,7 @@ class Kernel:
             self._masterbus_startup_kill_requested = False
             self._masterbus_healthcheck_failures = 0
             self._masterbus_entry = self.system.process_manager.entry_registry.get(self._masterbus_process_key)
-            if self._masterbus_thread_entry is not None:
-                self._masterbus_thread_entry.set_state(
-                    EntryState.STOPPED if self.stopping else EntryState.CRASHED
-                )
+            self._retire_masterbus_thread(failed=not self.stopping)
             if not self.stopping:
                 self.logger.warning(
                     "Le broker MasterBus s'est arrêté (code %s, prêt=%s).", return_code, was_ready,
@@ -647,13 +656,34 @@ class Kernel:
                 error_id, error_code = envelope.error_id, envelope.code
             else:
                 error_id = error_code = None
+            if self._shutdown_event.is_set():
+                # Le thread qui a demandé l'arrêt peut être encore dans sa
+                # fonction de retour. L'attendre ici évite un snapshot prématuré.
+                self.system.thread_manager.join_all(exclude_names={"kernel.main"})
             self.system.thread_manager.finish_current(
                 "kernel.main",
                 error=None if self._shutdown_event.is_set() else "boucle principale terminée sans arrêt demandé",
                 error_code=error_code,
                 error_id=error_id,
             )
-        return 0
+            if self._shutdown_event.is_set():
+                live_threads = self.system.thread_manager.alive_names(exclude_names={"kernel.main"})
+                live_processes = self.system.process_manager.alive_names()
+                self.kernel_entry.meta.update({"running": False, "stopping": False})
+                if live_threads or live_processes or self._shutdown_error:
+                    error = RuntimeError(
+                        f"Arrêt incomplet : threads={live_threads}, processus={live_processes}, "
+                        f"erreur={self._shutdown_error!r}"
+                    )
+                    self.system.errors.report(
+                        error, code=ErrorCodes.KERNEL_SHUTDOWN_PROCESS_STOP_FAILED,
+                        component="masterkernel.kernel", operation="finalize_shutdown",
+                        entry=self.kernel_entry, state=EntryState.ERROR.value,
+                    )
+                else:
+                    self.kernel_entry.set_state(EntryState.STOPPED)
+                self._save_final_registry()
+        return 1 if self.kernel_entry.state in (EntryState.ERROR.value, EntryState.CRASHED.value) else 0
 
     def stop(self, reason: str = "requested") -> None:
         with self._stop_lock:
@@ -662,6 +692,9 @@ class Kernel:
             self.stopping = True
         try:
             self._stop_components(reason)
+        except Exception as exc:
+            self._shutdown_error = exc
+            raise
         finally:
             # Réveille run() même si une étape du nettoyage lève une exception.
             self._shutdown_complete_event.set()
@@ -715,23 +748,37 @@ class Kernel:
                 entry=self.kernel_entry, state=EntryState.ERROR.value,
             )
 
-        self.kernel_entry.set_state(EntryState.STOPPED)
-        self.kernel_entry.meta.update({"running": False, "stopping": False})
+        # kernel.main finalise le registre après le retour du thread d'arrêt.
+        self.logger.info("Arrêt des composants terminé.")
+
+    def _save_final_registry(self) -> None:
+        """Sauvegarde après la fin logique de kernel.main, y compris les états d'échec."""
         try:
             self.system.registre.sauvegarder_json(str(self.paths.registry_file))
         except Exception as exc:
             self.system.errors.report(
-                exc, code=ErrorCodes.KERNEL_SHUTDOWN_REGISTRY_SAVE_FAILED,
-                component="masterkernel.kernel", operation="save_registry",
-                entry=self.kernel_entry, state=EntryState.ERROR.value,
+                exc,
+                code=ErrorCodes.KERNEL_SHUTDOWN_REGISTRY_SAVE_FAILED,
+                component="masterkernel.kernel",
+                operation="save_registry",
+                entry=self.kernel_entry,
+                state=EntryState.ERROR.value,
                 context={"registry_path": str(self.paths.registry_file)},
             )
-        self.logger.info("Arrêt propre terminé.")
+        else:
+            self.logger.info("État final du noyau sauvegardé.")
 
     def _stop_masterbus_fallback(self) -> None:
         """Confirme l'arrêt du broker avant que le processus Kernel ne sorte."""
         process = self._masterbus_process
-        if process is None or process.poll() is not None:
+        if process is None:
+            return
+        if process.poll() is not None:
+            self._retire_masterbus_thread(
+                failed=bool(self._masterbus_entry and self._masterbus_entry.state == EntryState.CRASHED.value)
+            )
+            self._masterbus_process = None
+            self._masterbus_ready = False
             return
 
         self.logger.warning(
@@ -757,9 +804,7 @@ class Kernel:
                 self._masterbus_entry.en_ligne = False
                 self._masterbus_entry.set_desired(DesiredState.STOPPED)
                 self._masterbus_entry.set_state(EntryState.STOPPED)
-            if self._masterbus_thread_entry is not None:
-                self._masterbus_thread_entry.set_desired(DesiredState.STOPPED)
-                self._masterbus_thread_entry.set_state(EntryState.STOPPED)
+            self._retire_masterbus_thread()
             self._masterbus_process = None
             self._masterbus_ready = False
             self.logger.info("Broker MasterBus arrêté avant la fermeture du Kernel.")

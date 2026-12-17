@@ -305,6 +305,10 @@ class ManagerSubprocess:
                 "Arrêt subprocess '%s' (PID %s) : returncode avant arrêt=%s.",
                 name, proc.pid, proc.poll(),
             )
+        # Une sortie antérieure à la demande d'arrêt doit rester un échec.
+        if (proc is not None and proc.poll() is not None and entry
+                and entry.desired_state != "STOPPED" and entry.state not in ("CRASHED", "ERROR")):
+            self.is_alive(name)
         if entry:
             entry.set_desired("STOPPED")
             if proc and proc.poll() is None:
@@ -336,10 +340,12 @@ class ManagerSubprocess:
                     "Arrêt subprocess '%s' (PID %s) terminé : returncode=%s.",
                     name, proc.pid, proc.returncode,
                 )
-            if entry:
+            if entry and (proc is None or proc.poll() is not None):
                 entry.en_cours = False
                 entry.en_ligne = False
-                entry.set_state("STOPPED")
+                # Une sortie déjà constatée en échec reste visible.
+                if entry.state not in ("CRASHED", "ERROR"):
+                    entry.set_state("STOPPED")
         except Exception as exc:
             self.system.errors.report(
                 exc,
@@ -351,9 +357,17 @@ class ManagerSubprocess:
                 context={"process_name": name},
             )
         finally:
-            with self._state_lock:
+            # Conserver le handle d'un processus encore vivant en cas d'échec.
+            # Il reste ainsi observable et un nouvel arrêt peut être tenté.
+            if proc is None or proc.poll() is not None:
                 self.process_registry.pop(name, None)
                 self._reported_exit_processes.pop(name, None)
+
+    def alive_names(self) -> list[str]:
+        """Retourne les processus supervisés dont la sortie n'est pas confirmée."""
+        with self._state_lock:
+            return sorted(name for name, proc in self.process_registry.items()
+                          if proc.poll() is None)
 
     @staticmethod
     def _terminate_descendants(pid: int) -> None:
