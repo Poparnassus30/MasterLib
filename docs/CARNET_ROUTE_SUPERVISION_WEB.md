@@ -1,0 +1,101 @@
+# Carnet de route vivant — Supervision web
+
+| Référence | Valeur |
+| --- | --- |
+| Départ | `v0.1.0-alpha-4` |
+| Cible de travail | `v0.1.0-alpha-5`, périmètre à confirmer avant publication |
+| Dernière revue | 17 décembre 2026 |
+| MasterLib revu | [adaf433](https://github.com/Poparnassus30/MasterLib/commit/adaf433958d0c852fbbd7766c83d9b7d003524c9) |
+| ReineRouge revu | [4ee0d43](https://github.com/Poparnassus30/reinerouge/commit/4ee0d431b437cd26b306a8668d1782cba29e986c) |
+| Diagnostic initial figé | [Archive alpha-4](TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) |
+
+## Règles de suivi
+
+- Ce carnet est le fichier de travail commun aux deux dépôts. Le mettre à jour avec chaque correction ou décision significative.
+- Conserver les identifiants D01 à D18, la date, les commits concernés, les preuves et les limites restantes. Distinguer une validation sur la machine de développement, un test simulé et une vérification encore ouverte.
+- À chaque commit, ajouter la réalisation au journal. Le SHA du commit qui contient le carnet est renseigné dans une révision ultérieure ou dans le message du tag.
+- Pousser les mises à jour utiles sur `dev` pour permettre la reprise du contexte, même sans créer de tag.
+- Lors d’une publication, figer une copie du carnet sous un nom portant le nouveau tag, puis synchroniser les deux dépôts. Créer les tags signés seulement après validation du périmètre et indiquer dans chaque message le SHA du commit associé de l’autre dépôt.
+- Le [carnet de travail précédent](https://github.com/Poparnassus30/MasterLib/blob/adaf433958d0c852fbbd7766c83d9b7d003524c9/docs/TAG_v0.1.0-alpha-4_MAJ_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) conserve le suivi tel qu’il était après D18. Son historique reste accessible dans Git.
+- Une archive et un tag publiés restent figés. Une correction ultérieure se fait dans un nouveau commit. Le renommage de l’archive dans `dev` ne déplace pas le tag alpha-4.
+
+## Objectif et architecture
+
+La première page de supervision web doit montrer la structure statique obtenue par Pyreverse full et l’activité réellement observée. La navigation déplie les groupes comme dans Mindomo. Les échanges animés doivent provenir de traces réelles et signaler les pertes.
+
+Chaque app_core utilise sa propre instance de MasterLib. MasterKernel supervise les processus et services. MasterBus transporte les messages entre composants. MasterService transmet les demandes de jobs au ModuleController. ServiceIhm expose les vues et métriques utilisées par Rich. La future page web reste en lecture seule et conserve Rich et la CLI de développement.
+
+Pyreverse décrit les relations déduites des sources. Le registre décrit les éléments supervisés. La correspondance avec des objets vivants doit être explicite. Le registre ne recense pas tous les objets en mémoire.
+
+## Lot 1 — Corrections intégrées
+
+| Point | État | Réalisation et preuve | Commit MasterLib |
+| --- | --- | --- | --- |
+| D01 | Arrêt normal validé, compléments ouverts | 5 tests ciblés. Après `master stop`, les états `kernel`, `kernel.main`, `masterbus` et `masterbus.transport.ipc` sont STOPPED. Vérifier encore l’arrêt avec job actif et les dépassements de délai sur une instance isolée. | [5ad687f](https://github.com/Poparnassus30/MasterLib/commit/5ad687ff848a740523529647d43d061570b7d3e7) |
+| D02 | Fonctionnement normal validé, panne réelle à tester | 5 tests ciblés avec simulations. Rich affiche les trois threads ServiceIhm RUNNING sans incident récent. Vérifier la reprise après perte d’un worker sur une instance isolée. | [a656dd9](https://github.com/Poparnassus30/MasterLib/commit/a656dd9d71bffd3c89cd8c4ed63efe9feda642f4) |
+| D06 | Validé sur le parcours observé | 3 tests de projection. Le snapshot v5 expose le mode de service, les identifiants, l’origine autorisée et les noms et formats d’artefacts filtrés. En essai réel, le job et son processus portent le même UUID. | [7f4e34e](https://github.com/Poparnassus30/MasterLib/commit/7f4e34e08a461f0e099dacae5c26339b1c9a3dfc) |
+| D18 | Consultation et fin normale validées, annulation en cours à tester | 5 tests ciblés, dont l’annulation avant démarrage simulée. La consultation via MasterService retrouve le job terminé et ses quatre artefacts. La consultation dépend du registre de l’instance active. Tester encore l’arrêt en cours et la course avec la fin du job. | [adaf433](https://github.com/Poparnassus30/MasterLib/commit/adaf433958d0c852fbbd7766c83d9b7d003524c9) |
+
+Les essais de développement consignés le 17 décembre 2026 montrent aussi un job Pyreverse full terminé et la copie CLI disponible. Le job [852210b3](https://github.com/Poparnassus30/reinerouge/tree/4ee0d431b437cd26b306a8668d1782cba29e986c/data/reports/pyreverse/852210b3-e9ec-4cb7-869f-19ce88b60c54) fournit les DOT et SVG de classes et paquets. La lecture D18 a retourné `found=True`, `COMPLETED` et les quatre noms. D06 a été observé avec le job `d0b90767-6d12-4ea6-9514-b93ba0eb0be9` dans le snapshot v5.
+
+La suite complète de 26 tests a également réussi sur une copie isolée du code vérifié, avec Python 3.12 et Pylint 4.2.0 puis 3.0.4. Un essai isolé a démarré le noyau, soumis Pyreverse full par le bus puis la CLI, consulté le résultat et arrêté proprement le noyau. Ces essais ne couvrent pas les pannes en charge.
+
+## Journal des commits
+
+Dates des commits GitHub en UTC. Les validations de terrain ci-dessus proviennent des sorties de terminal communiquées pendant la session du 17 décembre 2026.
+
+| Date | Dépôt | Commit | Modification |
+| --- | --- | --- | --- |
+| 2026-12-17 | MasterLib | [17418d4](https://github.com/Poparnassus30/MasterLib/commit/17418d4ab019c3f33fa8cb07c5d90848a29def84) | Audit initial, tag alpha-4 |
+| 2026-12-17 | ReineRouge | [e071dd4](https://github.com/Poparnassus30/reinerouge/commit/e071dd4a28016ff60d6531cfcc33dde92c8654ea) | Audit initial partagé, tag alpha-4 |
+| 2026-12-17 | MasterLib | [5ad687f](https://github.com/Poparnassus30/MasterLib/commit/5ad687ff848a740523529647d43d061570b7d3e7) | D01, finalisation du registre et tests |
+| 2026-12-17 | MasterLib | [a656dd9](https://github.com/Poparnassus30/MasterLib/commit/a656dd9d71bffd3c89cd8c4ed63efe9feda642f4) | D02, santé des workers et tests |
+| 2026-12-17 | ReineRouge | [f157267](https://github.com/Poparnassus30/reinerouge/commit/f1572671fb71c4ffb849018c8519ad4370a86055) | Essais D02, journaux de développement |
+| 2026-12-17 | MasterLib | [7f4e34e](https://github.com/Poparnassus30/MasterLib/commit/7f4e34e08a461f0e099dacae5c26339b1c9a3dfc) | D06, projection v5 et tests |
+| 2026-12-17 | ReineRouge | [e4674a1](https://github.com/Poparnassus30/reinerouge/commit/e4674a1f08fd07b4f40b61d54e28b91b2db60893) | Essais D06, job quick |
+| 2026-12-17 | MasterLib | [adaf433](https://github.com/Poparnassus30/MasterLib/commit/adaf433958d0c852fbbd7766c83d9b7d003524c9) | D18, annulation et consultation du statut |
+| 2026-12-17 | ReineRouge | [4ee0d43](https://github.com/Poparnassus30/reinerouge/commit/4ee0d431b437cd26b306a8668d1782cba29e986c) | Essai full et artefacts générés |
+
+## Diagnostic restant
+
+Les descriptions détaillées et les preuves de l’audit initial restent dans l’archive. Les constats ci-dessous ont été relus à partir des sources aux commits de référence en tête du carnet. Les risques de charge restent à mesurer.
+
+| Point | État actuel | Travail et critère de validation |
+| --- | --- | --- |
+| D03 | Ouvert | Le broker route les requêtes et réponses vers une boîte ciblée. Un abonné global aux événements ne les voit pas. Ajouter une trace optionnelle de routage avec identifiants, corrélation, source, destination, résultat et pertes. Une mise en boîte ne prouve pas le traitement. Tester boîte pleine et observateur lent. |
+| D04 | Ouvert | Les identités et origines sont déclaratives. Avant toute exposition distante, définir authentification, droits, transport protégé et filtrage des données. Tester les refus et la lecture seule. |
+| D05 | Ouvert | `masterihm/web` est un emplacement réservé. Ajouter un serveur supervisé, arrêté proprement, accessible en local et indépendant du fonctionnement du noyau en cas de panne web. |
+| D07 | Ouvert | Les snapshots ont une révision, mais la notification peut être perdue et aucun rejeu durable n’est garanti. Définir session, fraîcheur et resynchronisation après reconnexion ou trou de révision. Séparer les métriques. |
+| D08 | Ouvert | AUTO, MANUAL et OFF sont déclarés et projetés. Le noyau démarre encore des services via ses méthodes de supervision. Définir et appliquer la politique des services éligibles, les refus et le sort des jobs actifs. Traiter la politique entre nœuds séparément. |
+| D09 | Ouvert | Le catalogue lit les manifestes, mais le contrôleur accepte explicitement Pyreverse. Définir un contrat générique de commandes et paramètres avant un deuxième module. Isoler les erreurs de manifeste et les doublons. |
+| D10 | Ouvert | La relecture de configuration conserve des clés supprimées et avance le mtime avant validation. Lire et valider dans un nouvel objet, conserver la dernière version valide et tester ajout, suppression, erreur et correction. |
+| D11 | Ouvert | Une roue locale construite depuis le code revu omet le manifeste Pyreverse et les scripts de préparation et d’installation. Déclarer les ressources et tester une installation isolée hors dépôt, sans modifier pipx de développement. |
+| D12 | Partiel | La suite est passée de 8 à 26 tests avec le lot 1. Ajouter des essais d’intégration reproductibles pour les pannes, la reconnexion, les droits et la charge. Les tests de workers actuels utilisent notamment des simulations. |
+| D13 | Ouvert | Le DOT décrit les sources. Ajouter plus tard une instrumentation ciblée des instances et liens vivants, avec identifiants et durée de vie. Afficher les liens inconnus comme tels. |
+| D14 | Ouvert | Le manifeste contient chemins, mode et formats. Ajouter commits, état des sources, empreintes, versions des outils et exclusions. Tester la couverture des paquets MasterLib du mode full. |
+| D15 | Ouvert | Les pushes ReineRouge contiennent journaux, registre et copies de rapports dans `tmp` et `data/reports`. Définir les références à conserver, la rétention et les exclusions. Examiner les chemins et données sensibles avant publication. Aucune suppression d’historique décidée. |
+| D16 | Ouvert | `src/app.py` est le point d’entrée actuel de ReineRouge et son traitement métier comporte `not_implemented`. Distinguer code actif et historique dans la navigation, puis ajouter les contrats métier séparément. |
+| D17 | À mesurer | Les snapshots, graphes et futures traces ont un coût. Mesurer fréquence, volume, latence et mémoire sous charge. Borner les files et la rétention, rendre les pertes visibles. |
+
+### Sources relues
+
+- [Supervision du noyau](https://github.com/Poparnassus30/MasterLib/blob/adaf433958d0c852fbbd7766c83d9b7d003524c9/src/masterkernel/kernel/masterkernel.py) et [registre](https://github.com/Poparnassus30/MasterLib/blob/adaf433958d0c852fbbd7766c83d9b7d003524c9/src/masterkernel/system/system_registre.py)
+- [ServiceIhm](https://github.com/Poparnassus30/MasterLib/blob/adaf433958d0c852fbbd7766c83d9b7d003524c9/src/masterihm/service_ihm.py) et [routage du broker](https://github.com/Poparnassus30/MasterLib/blob/adaf433958d0c852fbbd7766c83d9b7d003524c9/src/masterbus/broker.py)
+- [Contrôleur](https://github.com/Poparnassus30/MasterLib/blob/adaf433958d0c852fbbd7766c83d9b7d003524c9/src/mastermodule/controller.py) et [Pyreverse](https://github.com/Poparnassus30/MasterLib/blob/adaf433958d0c852fbbd7766c83d9b7d003524c9/src/mastermodule/module/module_pyreverse/main.py)
+- [Application ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/4ee0d431b437cd26b306a8668d1782cba29e986c/src/app.py)
+
+## Ordre proposé pour la suite
+
+1. Compléter les scénarios dégradés D01, D02 et D18 dans une instance de test. Conserver les résultats avec les commits concernés.
+2. Lot suivant, D14, D15 et D11. Fiabiliser les sources du graphe, la sélection des fichiers publiés et l’installation. Définir le schéma de navigation DOT et vérifier les SVG.
+3. Préparer l’observation des échanges avec D03, D07 et D04. Tester le routage, la corrélation, les pertes, la reconnexion et les droits locaux.
+4. Construire la page web en lecture seule avec D05. Charger un snapshot initial, suivre les changements, afficher les graphes repliables et les trajets observés. Vérifier arrêt, reprise et maintien de Rich.
+5. Mesurer D17 et décider du périmètre de D08, D09 et D10 pour la publication. Planifier D13 et D16 avec les évolutions métier. La politique distribuée demande un lot spécifique.
+
+## Avant publication
+
+- [ ] Confirmer le périmètre exact de `v0.1.0-alpha-5` et les reports.
+- [ ] Compléter ou accepter explicitement les limites des scénarios dégradés.
+- [ ] Valider le lot web retenu, les droits locaux et la reconnexion.
+- [ ] Vérifier les artefacts et les fichiers générés à publier.
+- [ ] Reporter les références finales dans les messages des deux tags signés.
