@@ -3,10 +3,13 @@
 import json
 import logging
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
+from xml.etree import ElementTree
 
 from mastermodule.module.module_pyreverse import main as pyreverse
 
@@ -27,6 +30,9 @@ class PyreverseModesTests(unittest.TestCase):
 
         def fake_run(command, **_kwargs):
             commands.append(command)
+            if "-Tsvg" in command:
+                Path(command[command.index("-o") + 1]).write_text("<svg/>", encoding="utf-8")
+                return subprocess.CompletedProcess(command, 0, "", "")
             analysis_root = Path(command[command.index("--source-roots") + 1])
             self.staged_files = {
                 str(path.relative_to(analysis_root))
@@ -35,12 +41,14 @@ class PyreverseModesTests(unittest.TestCase):
             (self.output / "classes_app.dot").write_text("digraph {}", encoding="utf-8")
             return subprocess.CompletedProcess(command, 0, "", "")
 
-        with patch.object(pyreverse.subprocess, "run", side_effect=fake_run):
+        with patch.object(pyreverse.shutil, "which", return_value="/usr/bin/dot"), \
+                patch.object(pyreverse.subprocess, "run", side_effect=fake_run):
             result = pyreverse.execute({
                 "source_path": str(self.source), "output_directory": str(self.output),
                 "format": "dot", **options,
             }, logger=self.logger)
         manifest = json.loads((self.output / "job_manifest.json").read_text(encoding="utf-8"))
+        self.commands = commands
         return commands[0], result, manifest
 
     def test_default_is_quick(self):
@@ -50,6 +58,8 @@ class PyreverseModesTests(unittest.TestCase):
         self.assertIn(str(self.source / "src" / "app.py"), command)
         self.assertNotIn("--all-associated", command)
         self.assertEqual(manifest["source_roots"], [str(self.source / "src")])
+        self.assertEqual(result["formats"], ["dot"])
+        self.assertEqual(len(self.commands), 1)
 
     def test_full_includes_installed_masterlib(self):
         legacy = self.source / "src" / "legacy"
@@ -70,6 +80,47 @@ class PyreverseModesTests(unittest.TestCase):
         self.assertIn("--all-associated", command)
         self.assertIn("--all-ancestors", command)
         self.assertIn("ALL", command)
+        self.assertEqual(command[command.index("--output") + 1], "dot")
+        self.assertEqual(result["formats"], ["dot", "svg"])
+        self.assertEqual(manifest["formats"], ["dot", "svg"])
+        self.assertEqual({a["format"] for a in result["artifacts"]}, {"dot", "svg"})
+        self.assertEqual(len(self.commands), 2)
+
+    def test_full_also_produces_both_when_svg_requested(self):
+        command, result, _ = self.run_analysis(mode="full", format="svg")
+        self.assertEqual(command[command.index("--output") + 1], "dot")
+        self.assertEqual(result["format"], "svg")
+        self.assertEqual({a["format"] for a in result["artifacts"]}, {"dot", "svg"})
+
+    def test_full_requires_graphviz_even_when_dot_requested(self):
+        with patch.object(pyreverse.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(FileNotFoundError, "Graphviz"):
+                pyreverse.execute({
+                    "source_path": str(self.source), "output_directory": str(self.output),
+                    "format": "dot", "mode": "full",
+                }, logger=self.logger)
+
+    def test_render_failure_is_reported(self):
+        dot_file = self.root / "example.dot"
+        dot_file.write_text("digraph { A -> B }", encoding="utf-8")
+        with patch.object(pyreverse.subprocess, "run", return_value=
+                          subprocess.CompletedProcess([], 1, "", "invalid graph")):
+            with self.assertRaisesRegex(RuntimeError, "invalid graph"):
+                pyreverse._render_svg_files([dot_file], "/usr/bin/dot",
+                                           time.monotonic() + 10, logger=self.logger)
+
+    @unittest.skipUnless(shutil.which("dot"), "Graphviz absent")
+    def test_graphviz_renders_the_same_dot(self):
+        dot_file = self.root / "example.dot"
+        original = "digraph { Alpha -> Beta }"
+        dot_file.write_text(original, encoding="utf-8")
+        svg_file, = pyreverse._render_svg_files(
+            [dot_file], shutil.which("dot"), time.monotonic() + 10, logger=self.logger,
+        )
+        self.assertEqual(dot_file.read_text(encoding="utf-8"), original)
+        svg = ElementTree.parse(svg_file)
+        titles = {element.text for element in svg.iter("{http://www.w3.org/2000/svg}title")}
+        self.assertTrue({"Alpha", "Beta", "Alpha->Beta"} <= titles)
 
     def test_invalid_mode_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "mode"):

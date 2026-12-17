@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
@@ -86,6 +87,32 @@ def _full_scope(source_root: Path, output: Path):
         yield combined
 
 
+def _render_svg_files(dot_files: list[Path], dot_binary: str, deadline: float, *, logger) -> list[Path]:
+    """Rend chaque graphe DOT en SVG sans relancer l'analyse du code."""
+    rendered = []
+    for dot_file in dot_files:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Délai du job dépassé pendant le rendu SVG.")
+        svg_file = dot_file.with_suffix(".svg")
+        try:
+            result = subprocess.run(
+                [dot_binary, "-Tsvg", str(dot_file), "-o", str(svg_file)],
+                text=True, capture_output=True, timeout=remaining, check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise TimeoutError("Délai du job dépassé pendant le rendu SVG.") from exc
+        if result.stderr:
+            logger.warning("graphviz: %s", result.stderr.strip())
+        if result.returncode != 0:
+            diagnostic = (result.stderr or result.stdout or "").strip()[-2000:]
+            raise RuntimeError(f"Graphviz a échoué pour {dot_file.name} (code {result.returncode}) : {diagnostic}")
+        if not svg_file.is_file() or svg_file.stat().st_size == 0:
+            raise RuntimeError(f"Graphviz n'a pas produit le SVG attendu : {svg_file.name}.")
+        rendered.append(svg_file)
+    return rendered
+
+
 def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
     """Produit les diagrammes de classes et paquets pour un répertoire local."""
     source_value = payload.get("source_path")
@@ -111,10 +138,13 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
     mode = payload.get("mode", "quick")
     if mode not in ALLOWED_MODES:
         raise ValueError("mode doit être quick ou full.")
-    if output_format == "svg" and shutil.which("dot") is None:
+    dot_binary = shutil.which("dot") if mode == "full" or output_format == "svg" else None
+    if (mode == "full" or output_format == "svg") and dot_binary is None:
         raise FileNotFoundError(
-            "Graphviz (commande dot) doit être installé pour produire un SVG."
+            "Graphviz (commande dot) doit être installé pour produire un SVG, y compris en mode full."
         )
+    generated_format = "dot" if mode == "full" else output_format
+    formats = ["dot", "svg"] if mode == "full" else [output_format]
     timeout = int(payload.get("timeout_seconds", 300))
     if not 1 <= timeout <= 1800:
         raise ValueError("timeout_seconds doit être compris entre 1 et 1800.")
@@ -173,13 +203,14 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
                 sys.executable,
                 "-c",
                 "from pylint import run_pyreverse; run_pyreverse()",
-                "--output", output_format,
+                "--output", generated_format,
                 "--output-directory", str(output),
                 "--project", project_name,
                 "--source-roots", str(analysis_root),
                 *extra_options,
                 *targets,
             ]
+            deadline = time.monotonic() + timeout
             result = subprocess.run(
                 command, cwd=analysis_root, text=True, capture_output=True,
                 timeout=timeout, check=False,
@@ -208,12 +239,14 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
 
     artifacts = sorted(
         path for path in output.iterdir()
-        if path.is_file() and path.suffix.lower() == f".{output_format}"
+        if path.is_file() and path.suffix.lower() == f".{generated_format}"
     )
     if not artifacts:
         raise RuntimeError("Pyreverse a terminé sans produire de diagramme.")
+    if mode == "full":
+        artifacts = sorted(artifacts + _render_svg_files(artifacts, dot_binary, deadline, logger=logger))
     artifact_records = [
-        {"name": path.name, "path": str(path), "format": output_format}
+        {"name": path.name, "path": str(path), "format": path.suffix.lower().lstrip(".")}
         for path in artifacts
     ]
     request_context = payload.get("request_context")
@@ -230,6 +263,7 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
         "mode": mode,
         "source_roots": [str(root) for root in roots],
         "format": output_format,
+        "formats": formats,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "artifacts": artifact_records,
     }
@@ -243,6 +277,7 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
         "source_path": str(source),
         "mode": mode,
         "format": output_format,
+        "formats": formats,
         "request_context": request_context,
         "manifest_path": str(manifest_path),
         "artifacts": artifact_records,

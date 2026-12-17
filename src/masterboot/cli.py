@@ -419,7 +419,7 @@ def _cmd_help(args: argparse.Namespace) -> int:
             print(f"  {command}")
         print("Exemple :")
         print(f"  {routed['usage']}")
-        print("Format accepté : svg ou dot (défaut : svg).")
+        print("Formats : quick produit le format choisi, full produit SVG et DOT.")
     else:
         print("Aucune commande CLI routée pour ce module pour le moment.")
     return 0
@@ -480,7 +480,7 @@ def _cmd_module(argv: list[str]) -> int:
     )
     parser.add_argument(
         "--format", choices=("svg", "dot"), default="svg",
-        help="Format des diagrammes (défaut : svg).",
+        help="Format de quick (défaut : svg). En mode full, SVG et DOT sont produits.",
     )
     parser.add_argument(
         "--mode", choices=("quick", "full"), default="quick",
