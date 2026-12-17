@@ -51,6 +51,7 @@ class ServiceIhm:
         self.client: MasterBusClient | None = None
         self.metrics_client: MasterBusClient | None = None
         self._stop_event = threading.Event()
+        self._lifecycle_lock = threading.RLock()
         self._state_dirty = threading.Event()
         self._wake_event = threading.Event()
         self._change_lock = threading.Lock()
@@ -64,17 +65,43 @@ class ServiceIhm:
         self._state_signature: str | None = None
 
     @property
+    def worker_health(self) -> dict[str, bool]:
+        """État de chaque worker requis, utile au diagnostic du Kernel."""
+        return {
+            "bus": bool(self._thread and self._thread.is_alive()),
+            "notify": bool(self._notify_thread and self._notify_thread.is_alive()),
+            "metrics": bool(self._metrics_thread and self._metrics_thread.is_alive()),
+        }
+
+    @property
     def is_running(self) -> bool:
-        return bool(
-            (self._thread and self._thread.is_alive())
-            or (self._notify_thread and self._notify_thread.is_alive())
-            or (self._metrics_thread and self._metrics_thread.is_alive())
-        )
+        return not self._stop_event.is_set() and all(self.worker_health.values())
+
+    @property
+    def has_live_workers(self) -> bool:
+        return any(self.worker_health.values())
+
+    @property
+    def needs_cleanup(self) -> bool:
+        return self._thread is not None and not self._stop_event.is_set() and not self.is_running
+
+    @property
+    def stop_requested(self) -> bool:
+        return self._stop_event.is_set()
 
     def start(self, thread_manager, *, parent_entry_id: str | None = None) -> None:
+        """Ne crée jamais de seconde génération tant qu'un ancien worker vit."""
+        with self._lifecycle_lock:
+            if self.is_running:
+                return
+            if self.has_live_workers:
+                raise RuntimeError("Les anciens workers ServiceIhm sont encore actifs.")
+            if self.needs_cleanup:
+                self.stop()
+            self._start_locked(thread_manager, parent_entry_id=parent_entry_id)
+
+    def _start_locked(self, thread_manager, *, parent_entry_id: str | None = None) -> None:
         """Inscrit les producteurs et démarre les consommateurs supervisés."""
-        if self.is_running:
-            return
         client = MasterBusClient(
             self.bus_endpoint, self.COMPONENT_ID,
             node_id=str(self.system.uuid_noeud), timeout=2.0,
@@ -125,6 +152,13 @@ class ServiceIhm:
             raise
 
     def stop(self) -> None:
+        """Demande l'arrêt une seule fois sans attendre un worker du Kernel."""
+        with self._lifecycle_lock:
+            if self._stop_event.is_set():
+                return
+            self._stop_locked()
+
+    def _stop_locked(self) -> None:
         """Arrête l'échantillonneur et réveille le consommateur en attente."""
         self.system.logger.info("Arrêt ServiceIhm : signalement des événements.")
         self._stop_event.set()
@@ -168,12 +202,18 @@ class ServiceIhm:
         try:
             while not self._stop_event.is_set():
                 try:
-                    message = client.receive()
+                    # Une échéance borne aussi l'arrêt si le notifier est tombé.
+                    message = client.receive(timeout=1.0)
                 except Exception as exc:
                     if self._stop_event.is_set():
                         break
                     self._report_bus_error(exc)
-                    self._stop_event.wait(0.1)
+                    if self._stop_event.wait(0.2):
+                        break
+                    try:
+                        client.connect()
+                    except Exception as reconnect_error:
+                        self._report_bus_error(reconnect_error)
                     continue
 
                 if message is None:
@@ -227,6 +267,10 @@ class ServiceIhm:
                 except Exception as exc:
                     if not self._stop_event.is_set():
                         self._report_bus_error(exc)
+                        try:
+                            client.connect()
+                        except Exception as reconnect_error:
+                            self._report_bus_error(reconnect_error)
         finally:
             try:
                 client.close()

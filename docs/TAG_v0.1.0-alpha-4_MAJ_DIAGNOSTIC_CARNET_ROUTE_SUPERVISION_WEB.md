@@ -18,9 +18,9 @@ Commit de validation — à renseigner.
 
 ### D02 — Santé des threads de ServiceIhm
 
-État — À FAIRE
-Réalisation — à renseigner.
-Essais isolés — à renseigner.
+État — CORRIGÉ À VÉRIFIER
+Réalisation — contrôle des trois workers, arrêt de la génération dégradée avant reprise et reconnexion au bus.
+Essais isolés — 5 tests ciblés de santé et de reprise réussis.
 Date de validation locale — à renseigner.
 Commit de validation — à renseigner.
 

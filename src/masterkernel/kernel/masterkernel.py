@@ -175,7 +175,19 @@ class Kernel:
 
     def _ensure_ihm_service(self) -> None:
         """Démarre ou relance le worker de supervision une fois MasterBus prêt."""
-        if self.ihm_service.is_running:
+        if self.stopping or self.ihm_service.is_running:
+            return
+        if self.ihm_service.needs_cleanup:
+            self.system.errors.report(
+                RuntimeError(f"Workers ServiceIhm dégradés : {self.ihm_service.worker_health}"),
+                code=ErrorCodes.KERNEL_IHM_SERVICE_START_FAILED,
+                component="masterkernel.service_ihm", operation="recover_workers",
+                entry=self.ihm_entry, state=EntryState.ERROR.value,
+            )
+            self.ihm_service.stop()
+            return
+        if self.ihm_service.has_live_workers:
+            # La génération précédente termine encore. Réessayer au prochain tour.
             return
         now = time.monotonic()
         if now < self._ihm_start_retry_at:
@@ -259,6 +271,7 @@ class Kernel:
             "stopping": self.stopping,
             "masterbus_ready": self._masterbus_ready,
             "service_ihm_ready": bool(self._masterbus_ready and self.ihm_service.is_running),
+            "service_ihm_workers": self.ihm_service.worker_health,
             "masterservice_ready": bool(self._masterbus_ready and self.master_service.is_running),
             "started_at": self.started_at,
             "config_status": self.status_update_config,
