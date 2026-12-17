@@ -9,6 +9,14 @@ from typing import Any
 from masterbus import MasterBusClient
 
 
+def query_job_status(bus: MasterBusClient, job_id: str, *, timeout: float = 5.0) -> dict:
+    """Consulte le registre via MasterService après la perte d'une notification."""
+    return bus.request(
+        "masterkernel.service.manager.bus", "masterservice.module.job.status",
+        {"job_id": job_id}, timeout=timeout,
+    )
+
+
 class MasterModuleClient:
     """Soumet les jobs au contrôleur du Kernel et attend leurs événements finaux."""
 
@@ -67,6 +75,12 @@ class MasterModuleClient:
                     and message.payload.get("job_id") == job_id):
                 return message.payload
             self._deferred.append(message)
+        try:
+            status = query_job_status(self.bus, job_id)
+        except Exception as exc:
+            raise TimeoutError(f"État final du job {job_id} indisponible.") from exc
+        if status.get("found") and status.get("state") in {"COMPLETED", "FAILED", "CANCELLED"}:
+            return {key: value for key, value in status.items() if key != "found"}
         raise TimeoutError(f"Le job {job_id} n'a pas terminé dans le délai prévu.")
 
     def close(self) -> None:

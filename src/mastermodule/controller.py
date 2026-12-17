@@ -18,6 +18,7 @@ class ModuleController:
     COMPONENT_ID = "masterkernel.modules"
     READY_TOPIC = "module.runtime.ready"
     SUBMIT_TOPIC = "module.job.submit"
+    STATUS_TOPIC = "module.job.status"
     EXECUTE_TOPIC = "module.job.execute"
     COMPLETED_TOPIC = "module.job.completed"
     FAILED_TOPIC = "module.job.failed"
@@ -168,6 +169,11 @@ class ModuleController:
                     continue
                 if message.kind == "request" and message.topic == self.SUBMIT_TOPIC:
                     self._accept_job(client, message)
+                elif message.kind == "request" and message.topic == self.STATUS_TOPIC:
+                    try:
+                        client.reply(message, self._job_status(message.payload))
+                    except Exception as exc:
+                        self._report_bus_error(exc)
         finally:
             try:
                 client.close()
@@ -178,6 +184,34 @@ class ModuleController:
                 self.entry.set_state(EntryState.STOPPED)
             else:
                 self.entry.set_state(EntryState.CRASHED)
+
+    def _job_status(self, payload: dict) -> dict:
+        """Relit un job encore présent dans le registre de cette instance."""
+        job_id = payload.get("job_id") if isinstance(payload, dict) else None
+        if not isinstance(job_id, str) or not 0 < len(job_id) <= 128:
+            return {"found": False}
+        for entry in self.system.registre.get_by_type("job"):
+            if entry.meta.get("job_id") != job_id:
+                continue
+            status = entry.status.upper()
+            terminal = (
+                status in {"COMPLETED", "FAILED", "CANCELLED"}
+                and entry.state in {EntryState.STOPPED.value, EntryState.ERROR.value, EntryState.CRASHED.value}
+            )
+            result = {
+                "found": True, "job_id": job_id, "module_id": entry.meta.get("module_id"),
+                "state": status if terminal or status in {"ACCEPTED", "STARTING", "RUNNING"} else "RUNNING",
+                "request_context": entry.meta.get("request_context"),
+            }
+            if terminal:
+                if entry.meta.get("output_directory"):
+                    result["output_directory"] = entry.meta["output_directory"]
+                if status == "COMPLETED":
+                    result["result"] = entry.result
+                elif isinstance(entry.result, dict):
+                    result["error"] = entry.result.get("error")
+            return result
+        return {"found": False}
 
     def _accept_job(self, client: MasterBusClient, message) -> None:
         """Valide le job, répond vite au demandeur puis délègue le travail."""
@@ -287,15 +321,16 @@ class ModuleController:
                 owner_name="kernel", parent_entry_id=self.entry.id,
             )
         except Exception as exc:
+            error = {"type": type(exc).__name__, "message": str(exc)}
             job_entry.status = "failed"
+            job_entry.result = {"error": error}
             job_entry.set_desired(DesiredState.STOPPED)
             job_entry.set_state(EntryState.ERROR, error=str(exc))
             job_entry.touch()
             self._slots.release()
-            client.publish(self.FAILED_TOPIC, {
+            self._publish_final(self.FAILED_TOPIC, {
                 "job_id": job_id, "module_id": module_id,
-                "state": "FAILED", "request_context": request_context,
-                "error": {"type": type(exc).__name__, "message": str(exc)},
+                "state": "FAILED", "request_context": request_context, "error": error,
             })
 
     def _run_job(
@@ -310,10 +345,16 @@ class ModuleController:
         module_entry = self.module_entries[module_id]
         try:
             if self._stop_event.is_set():
+                error = {"type": "Cancelled", "message": "Arrêt demandé avant le démarrage du job."}
                 job_entry.status = "cancelled"
+                job_entry.result = {"error": error}
                 job_entry.set_desired(DesiredState.STOPPED)
                 job_entry.set_state(EntryState.STOPPED)
                 job_entry.touch()
+                self._publish_final(self.FAILED_TOPIC, {
+                    "job_id": job_id, "module_id": module_id, "state": "CANCELLED",
+                    "request_context": request_context, "error": error,
+                })
                 return
             _manifest, module_root = self.modules[module_id]
             component_id = f"{self.system.app_name}.{process_key}"
@@ -427,13 +468,20 @@ class ModuleController:
                 topic = self.FAILED_TOPIC
             job_entry.touch()
             self._publish_final(topic, event)
-            if process.poll() is None:
-                try:
-                    process.wait(timeout=5)
-                except Exception:
-                    self.system.process_manager.stop(process_key)
+            try:
+                if process.poll() is None:
+                    try:
+                        process.wait(timeout=5)
+                    except Exception:
+                        self.system.process_manager.stop(process_key)
+            except Exception:
+                # Le résultat est déjà publié. Un échec de nettoyage ne doit
+                # pas transformer un job terminé en second événement final.
+                self.system.logger.exception("Échec du nettoyage du processus %s.", process_key)
         except Exception as exc:
             cancelled = self._stop_event.is_set()
+            error = {"type": type(exc).__name__, "message": str(exc)}
+            job_entry.result = {"error": error}
             job_entry.status = "cancelled" if cancelled else "failed"
             job_entry.set_desired(DesiredState.STOPPED)
             job_entry.set_state(
@@ -452,7 +500,7 @@ class ModuleController:
                 "job_id": job_id, "module_id": module_id,
                 "state": "CANCELLED" if cancelled else "FAILED",
                 "request_context": request_context,
-                "error": {"type": type(exc).__name__, "message": str(exc)},
+                "error": error,
             })
             try:
                 self.system.process_manager.stop(process_key)
@@ -471,6 +519,7 @@ class ModuleController:
         """Diffuse l'événement final sans interrompre le suivi du processus."""
         client = self.client
         if client is None:
+            self.system.logger.warning("Événement final indisponible pour le job %s.", payload.get("job_id"))
             return
         try:
             client.publish(topic, payload)

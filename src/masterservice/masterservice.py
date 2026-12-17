@@ -17,6 +17,8 @@ class MasterService:
 
     COMPONENT_ID = "masterkernel.service.manager"
     REQUEST_TOPIC = "masterservice.module.job.submit"
+    STATUS_TOPIC = "masterservice.module.job.status"
+    MODULE_STATUS_TOPIC = "module.job.status"
     MODULE_CONTROLLER_ID = "masterkernel.modules"
     MODULE_SUBMIT_TOPIC = "module.job.submit"
 
@@ -60,7 +62,7 @@ class MasterService:
             timeout=10.0,
         )
         try:
-            client.connect((self.REQUEST_TOPIC,))
+            client.connect((self.REQUEST_TOPIC, self.STATUS_TOPIC))
             forwarder.connect()
             self.client = client
             self.forwarder = forwarder
@@ -120,7 +122,7 @@ class MasterService:
                         )
                     self._stop_event.wait(0.2)
                     try:
-                        client.connect((self.REQUEST_TOPIC,))
+                        client.connect((self.REQUEST_TOPIC, self.STATUS_TOPIC))
                     except Exception:
                         continue
                     continue
@@ -128,7 +130,7 @@ class MasterService:
                 last_bus_error = None
                 if message is None or message.kind != "request":
                     continue
-                if message.topic != self.REQUEST_TOPIC:
+                if message.topic not in (self.REQUEST_TOPIC, self.STATUS_TOPIC):
                     continue
                 self._forward_request(client, message)
         finally:
@@ -156,21 +158,23 @@ class MasterService:
             return
 
         forwarded_payload = dict(payload)
-        requester_id = str(
-            getattr(message, "source_component_id", "") or "unknown"
-        )
-        raw_context = forwarded_payload.get("request_context")
-        request_context = dict(raw_context) if isinstance(raw_context, dict) else {}
-        request_context.setdefault(
-            "origin",
-            "user.manual"
-            if requester_id.startswith("masterboot.cli.module.")
-            else "system.manual",
-        )
-        actor_id = request_context.get("actor_id")
-        if not isinstance(actor_id, str) or not actor_id.strip():
-            request_context["actor_id"] = requester_id
-        forwarded_payload["request_context"] = request_context
+        is_status = message.topic == self.STATUS_TOPIC
+        if not is_status:
+            requester_id = str(
+                getattr(message, "source_component_id", "") or "unknown"
+            )
+            raw_context = forwarded_payload.get("request_context")
+            request_context = dict(raw_context) if isinstance(raw_context, dict) else {}
+            request_context.setdefault(
+                "origin",
+                "user.manual"
+                if requester_id.startswith("masterboot.cli.module.")
+                else "system.manual",
+            )
+            actor_id = request_context.get("actor_id")
+            if not isinstance(actor_id, str) or not actor_id.strip():
+                request_context["actor_id"] = requester_id
+            forwarded_payload["request_context"] = request_context
 
         try:
             forwarder = self.forwarder
@@ -178,7 +182,7 @@ class MasterService:
                 raise RuntimeError("Le client de transfert MasterService n'est pas prêt.")
             response = forwarder.request(
                 self.MODULE_CONTROLLER_ID,
-                self.MODULE_SUBMIT_TOPIC,
+                self.MODULE_STATUS_TOPIC if is_status else self.MODULE_SUBMIT_TOPIC,
                 forwarded_payload,
                 timeout=10.0,
             )

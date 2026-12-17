@@ -558,54 +558,66 @@ def _cmd_module(argv: list[str]) -> int:
 
         print(f"[MASTER] Job accepté : {job_id}; attente du résultat.")
         deadline = time.monotonic() + args.timeout_seconds + 45.0
-        while True:
+        final_topic = None
+        final_payload = None
+        while time.monotonic() < deadline:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise TimeoutError(
-                    f"Aucun résultat reçu pour le job {job_id} avant le délai prévu."
-                )
+                break
             message = client.receive(timeout=remaining)
             if message is None:
-                raise TimeoutError(
-                    f"Aucun résultat reçu pour le job {job_id} avant le délai prévu."
-                )
+                break
             if message.kind != "event" or message.topic not in {
-                "module.job.completed",
-                "module.job.failed",
+                "module.job.completed", "module.job.failed",
             }:
                 continue
             if message.payload.get("job_id") != job_id:
                 continue
+            final_topic, final_payload = message.topic, message.payload
+            break
 
-            output_payload = {"topic": message.topic, **message.payload}
-            if (
-                message.topic == "module.job.completed"
-                and args.module_id == "pyreverse"
-            ):
-                try:
-                    result = message.payload.get("result")
-                    if not isinstance(result, dict):
-                        raise ValueError("Le résultat Pyreverse est absent ou invalide.")
-                    workspace_copy = _copy_manual_pyreverse_result(
-                        project_root, job_id, result,
-                    )
-                    output_payload["workspace_copy_directory"] = str(workspace_copy)
-                    print(
-                        f"[MASTER] Copie utilisateur disponible : {workspace_copy}",
-                        file=sys.stderr,
-                    )
-                except Exception as exc:
-                    output_payload["workspace_copy_error"] = str(exc)
-                    print(
-                        f"[MASTER] Job terminé, mais copie vers tmp impossible : {exc}",
-                        file=sys.stderr,
-                    )
-            print(json.dumps(
-                output_payload,
-                ensure_ascii=False,
-                indent=2,
-            ))
-            return 0 if message.topic == "module.job.completed" else 1
+        if final_payload is None:
+            from mastermodule.client import query_job_status
+            try:
+                status = query_job_status(client, job_id)
+            except Exception as exc:
+                raise TimeoutError(f"État final du job {job_id} indisponible.") from exc
+            if not status.get("found") or status.get("state") not in {"COMPLETED", "FAILED", "CANCELLED"}:
+                raise TimeoutError(f"Aucun résultat final reçu pour le job {job_id}.")
+            final_topic = (
+                "module.job.completed" if status["state"] == "COMPLETED" else "module.job.failed"
+            )
+            final_payload = {key: value for key, value in status.items() if key != "found"}
+
+        output_payload = {"topic": final_topic, **final_payload}
+        if (
+            final_topic == "module.job.completed"
+            and args.module_id == "pyreverse"
+        ):
+            try:
+                result = final_payload.get("result")
+                if not isinstance(result, dict):
+                    raise ValueError("Le résultat Pyreverse est absent ou invalide.")
+                workspace_copy = _copy_manual_pyreverse_result(
+                    project_root, job_id, result,
+                )
+                output_payload["workspace_copy_directory"] = str(workspace_copy)
+                print(
+                    f"[MASTER] Copie utilisateur disponible : {workspace_copy}",
+                    file=sys.stderr,
+                )
+            except Exception as exc:
+                output_payload["workspace_copy_error"] = str(exc)
+                print(
+                    f"[MASTER] Job terminé, mais copie vers tmp impossible : {exc}",
+                    file=sys.stderr,
+                )
+        print(json.dumps(
+            output_payload,
+            ensure_ascii=False,
+            indent=2,
+        ))
+        return 0 if final_topic == "module.job.completed" else 1
 
     except KeyboardInterrupt:
         suffix = f" ({job_id})" if job_id else ""

@@ -34,11 +34,19 @@ Commit de validation — à renseigner.
 
 ### D18 — Issue terminale des jobs annulés
 
-État — À FAIRE
-Réalisation — à renseigner.
-Essais isolés — à renseigner.
+État — CORRIGÉ À VÉRIFIER
+Réalisation — publication d'un état terminal lors de l'annulation, gestion des échecs de démarrage et consultation du statut par MasterService si l'événement final a été manqué. La consultation porte sur le registre de l'instance en cours.
+Essais isolés — 5 tests ciblés d'annulation et de consultation réussis.
 Date de validation locale — à renseigner.
 Commit de validation — à renseigner.
+
+## Vérifications isolées du lot
+
+- Suite de 26 tests réussie dans deux environnements de dépendances Pyreverse.
+- Essai isolé avec le Kernel, MasterBus, ServiceIhm et ReineRouge démarrés.
+- Pyreverse full soumis par le bus puis par la CLI, production SVG et DOT, copie CLI présente.
+- Consultation du job terminé et arrêt propre vérifiés. Le registre sauvegardé indique STOPPED pour le noyau, son thread principal et le broker.
+- Les essais sur la machine de développement et les scénarios d'arrêt dégradé restent à valider avant publication.
 
 ## Validation avant le tag alpha-5
 
