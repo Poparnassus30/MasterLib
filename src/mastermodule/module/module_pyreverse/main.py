@@ -7,16 +7,83 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 
 ALLOWED_FORMATS = frozenset({"svg", "dot"})
+ALLOWED_MODES = ("quick", "full")
+MASTERLIB_PACKAGES = (
+    "masterboot", "masterbus", "masterihm", "masterkernel",
+    "mastermodule", "masterservice", "masterstruct",
+)
 EXCLUDED_SOURCE_DIRS = frozenset({
     ".git", ".venv", "venv", "env", "build", "dist", "node_modules",
     "__pycache__", ".mypy_cache", ".pytest_cache", ".tox",
 })
+
+
+def _copy_python_tree(source: Path, destination: Path, *, skip_root_init=False) -> int:
+    """Copie les sources Python sans modifier le projet analysé."""
+    count = 0
+    for directory, subdirectories, files in os.walk(source):
+        current = Path(directory)
+        subdirectories[:] = sorted(
+            name for name in subdirectories
+            if name not in EXCLUDED_SOURCE_DIRS and not name.startswith(".")
+        )
+        for name in subdirectories:
+            child = current / name
+            if child.is_symlink():
+                raise ValueError(f"Lien de dossier non pris en charge en mode full : {child}")
+        for name in sorted(files):
+            if not name.endswith(".py") or name.startswith("."):
+                continue
+            original = current / name
+            relative = original.relative_to(source)
+            if skip_root_init and relative == Path("__init__.py"):
+                continue
+            if (original.is_symlink() or not original.stem.isidentifier()
+                    or any(not part.isidentifier() for part in relative.parts[:-1])):
+                raise ValueError(f"Fichier Python non pris en charge en mode full : {original}")
+            target = destination / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(original, target)
+            count += 1
+    return count
+
+
+@contextmanager
+def _full_scope(source_root: Path, output: Path):
+    """Prépare un arbre temporaire commun, y compris les modules sans __init__.py."""
+    library_root = Path(__file__).resolve().parents[3]
+    source_root = source_root.resolve()
+    for package in MASTERLIB_PACKAGES:
+        if not (library_root / package / "__init__.py").is_file():
+            raise FileNotFoundError(f"Paquet MasterLib introuvable : {library_root / package}")
+    if source_root != library_root:
+        collisions = [name for name in MASTERLIB_PACKAGES
+                      if (source_root / name).exists() or (source_root / f"{name}.py").exists()]
+        if collisions:
+            raise ValueError(f"Noms ambigus avec MasterLib : {', '.join(collisions)}")
+    with tempfile.TemporaryDirectory(prefix=".pyreverse-input-", dir=output) as temporary:
+        combined = Path(temporary) / "sources"
+        combined.mkdir()
+        if source_root != library_root:
+            if not _copy_python_tree(source_root, combined, skip_root_init=True):
+                raise ValueError("Aucun fichier Python dans la source demandée.")
+        for package in MASTERLIB_PACKAGES:
+            _copy_python_tree(library_root / package, combined / package)
+        # Pyreverse parcourt les paquets classiques. Ces marqueurs temporaires
+        # rendent également visibles les anciens modules sans __init__.py.
+        for directory, _, _ in os.walk(combined, topdown=False):
+            current = Path(directory)
+            if current != combined and not (current / "__init__.py").exists():
+                (current / "__init__.py").write_text("", encoding="utf-8")
+        yield combined
 
 
 def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
@@ -41,6 +108,9 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
     output_format = str(payload.get("format", "svg")).lower()
     if output_format not in ALLOWED_FORMATS:
         raise ValueError(f"Format de diagramme non autorisé : {output_format!r}.")
+    mode = payload.get("mode", "quick")
+    if mode not in ALLOWED_MODES:
+        raise ValueError("mode doit être quick ou full.")
     if output_format == "svg" and shutil.which("dot") is None:
         raise FileNotFoundError(
             "Graphviz (commande dot) doit être installé pour produire un SVG."
@@ -49,7 +119,7 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
     if not 1 <= timeout <= 1800:
         raise ValueError("timeout_seconds doit être compris entre 1 et 1800.")
 
-    source_root = source / "src" if (source / "src").is_dir() else source
+    source_root = (source / "src" if (source / "src").is_dir() else source).resolve()
     packages = []
     for child in source_root.iterdir():
         if (not child.is_dir() or child.name in EXCLUDED_SOURCE_DIRS
@@ -72,26 +142,48 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
         if child.name != "__init__.py" and not child.name.startswith(".")
     )
     targets = packages + modules
-    if not targets:
+    if not targets and mode == "quick":
         raise ValueError("Aucun paquet ou module Python n'a été trouvé dans le dossier source.")
 
     project_name = source.name.replace(" ", "_") or "project"
-    command = [
-        sys.executable,
-        "-c",
-        "from pylint import run_pyreverse; run_pyreverse()",
-        "--output", output_format,
-        "--output-directory", str(output),
-        "--project", project_name,
-        "--source-roots", str(source_root),
-        *targets,
-    ]
-    logger.info("Analyse Pyreverse démarrée source=%s format=%s", source, output_format)
+    roots = [source_root]
+    if mode == "full":
+        library_root = Path(__file__).resolve().parents[3]
+        if library_root != source_root:
+            roots.append(library_root)
+        project_name += "-full"
+        scope = _full_scope(source_root, output)
+    else:
+        scope = nullcontext(source_root)
+    logger.info("Analyse Pyreverse démarrée source=%s format=%s mode=%s", source, output_format, mode)
     try:
-        result = subprocess.run(
-            command, cwd=source, text=True, capture_output=True,
-            timeout=timeout, check=False,
-        )
+        with scope as analysis_root:
+            if "," in str(analysis_root):
+                raise ValueError("Le chemin de la source ne doit pas contenir de virgule.")
+            if mode == "full":
+                targets = [str(child) for child in sorted(analysis_root.iterdir())]
+                extra_options = ["--filter-mode", "ALL", "--module-names", "y",
+                                 "--all-ancestors", "--all-associated"]
+            else:
+                # Chemins explicites même lorsque src/ est absent de sys.path.
+                targets = [str(source_root / target) if (source_root / target).is_dir()
+                           else str(source_root / f"{target}.py") for target in targets]
+                extra_options = []
+            command = [
+                sys.executable,
+                "-c",
+                "from pylint import run_pyreverse; run_pyreverse()",
+                "--output", output_format,
+                "--output-directory", str(output),
+                "--project", project_name,
+                "--source-roots", str(analysis_root),
+                *extra_options,
+                *targets,
+            ]
+            result = subprocess.run(
+                command, cwd=analysis_root, text=True, capture_output=True,
+                timeout=timeout, check=False,
+            )
     except subprocess.TimeoutExpired as exc:
         logger.error("Pyreverse a dépassé le délai de %s secondes.", timeout)
         raise TimeoutError(f"Pyreverse a dépassé le délai de {timeout} secondes.") from exc
@@ -135,6 +227,8 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
         "command": payload.get("command", "pyreverse.analyze"),
         "request_context": request_context,
         "source_path": str(source),
+        "mode": mode,
+        "source_roots": [str(root) for root in roots],
         "format": output_format,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "artifacts": artifact_records,
@@ -147,6 +241,7 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
     return {
         "job_id": payload.get("job_id"),
         "source_path": str(source),
+        "mode": mode,
         "format": output_format,
         "request_context": request_context,
         "manifest_path": str(manifest_path),

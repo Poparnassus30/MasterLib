@@ -204,6 +204,8 @@ class ModuleController:
             output_format = str(arguments.get("format", "svg")).lower()
             if output_format not in {"svg", "dot"}:
                 raise ValueError("format doit être svg ou dot.")
+            if arguments.get("mode", "quick") not in ("quick", "full"):
+                raise ValueError("mode doit être quick ou full.")
             timeout = int(arguments.get("timeout_seconds", 300))
             if not 1 <= timeout <= 1800:
                 raise ValueError("timeout_seconds doit être compris entre 1 et 1800.")
@@ -380,6 +382,7 @@ class ModuleController:
                         "source_path": str(source_path),
                         "output_directory": str(output_dir),
                         "format": arguments.get("format", "svg"),
+                        "mode": arguments.get("mode", "quick"),
                         "timeout_seconds": timeout,
                         "request_context": request_context,
                     },

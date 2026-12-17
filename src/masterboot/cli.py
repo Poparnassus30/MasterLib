@@ -65,7 +65,7 @@ _ROUTED_MODULE_COMMANDS = {
         "commands": ("pyreverse.analyze",),
         "usage": (
             "master pyreverse pyreverse.analyze --source DOSSIER "
-            "[--format {svg,dot}] [--timeout-seconds SECONDES] "
+            "[--mode {quick,full}] [--format {svg,dot}] [--timeout-seconds SECONDES] "
             "[--project-root DOSSIER] [--project-name NOM]"
         ),
     },
@@ -86,7 +86,7 @@ def _module_help_epilog() -> str:
         "Jobs module :",
         "  master <module_id> <commande> --source DOSSIER [options]",
         "  Options communes actuellement disponibles : --format,",
-        "  --timeout-seconds, --project-root et --project-name.",
+        "  --timeout-seconds, --project-root et --project-name. Pour Pyreverse, --mode.",
         "",
         "Modules déclarés dans les manifestes :",
     ]
@@ -483,6 +483,10 @@ def _cmd_module(argv: list[str]) -> int:
         help="Format des diagrammes (défaut : svg).",
     )
     parser.add_argument(
+        "--mode", choices=("quick", "full"), default="quick",
+        help="Pyreverse : quick analyse la source, full ajoute la MasterLib active (défaut : quick).",
+    )
+    parser.add_argument(
         "--timeout-seconds", type=int, default=300,
         help="Durée maximale du job (1 à 1800 secondes, défaut : 300).",
     )
@@ -534,6 +538,7 @@ def _cmd_module(argv: list[str]) -> int:
                 "arguments": {
                     "source_path": str(source_path),
                     "format": args.format,
+                    "mode": args.mode,
                     "timeout_seconds": args.timeout_seconds,
                 },
                 "request_context": {"origin": "user.manual"},
