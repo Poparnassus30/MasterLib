@@ -26,9 +26,9 @@ Commit de validation — à renseigner.
 
 ### D06 — Projection du registre pour l'IHM
 
-État — À FAIRE
-Réalisation — à renseigner.
-Essais isolés — à renseigner.
+État — CORRIGÉ À VÉRIFIER
+Réalisation — snapshot v5 avec politique de service, identifiants de job, origine et noms d'artefacts filtrés, sans métadonnées ni chemins internes.
+Essais isolés — 3 tests de projection et de filtrage réussis.
 Date de validation locale — à renseigner.
 Commit de validation — à renseigner.
 

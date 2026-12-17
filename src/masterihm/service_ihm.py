@@ -23,14 +23,14 @@ class ServiceIhm:
     TOPIC = "ihm.snapshot"
     TOPIC_CHANGED = "ihm.snapshot.changed"
     TOPIC_METRICS = "ihm.metrics"
-    SNAPSHOT_SCHEMA_VERSION = 4
+    SNAPSHOT_SCHEMA_VERSION = 5
     METRICS_INTERVAL_SECONDS = 1.0
     REGISTRY_FIELDS = (
         "id", "nom", "type", "pid", "tid", "parent_entry_id", "ppid",
         "relations", "desired_state", "state", "restart_policy",
         "restart_count", "last_error_code", "last_error_id", "created_at",
         "updated_at", "started_at", "finished_at", "execution_mode",
-        "module_nom", "job_type", "status",
+        "module_nom", "job_type", "status", "service_mode",
     )
     ERROR_FIELDS = (
         "error_id", "code", "severity", "message", "component",
@@ -374,19 +374,51 @@ class ServiceIhm:
             "processes": processes,
         }
 
+    @staticmethod
+    def _public_links(entry: dict[str, Any]) -> dict[str, Any]:
+        """Projette les identifiants utiles sans exposer les métadonnées ni les chemins."""
+        public: dict[str, Any] = {}
+        meta = entry.get("meta")
+        if isinstance(meta, dict):
+            for field in ("job_id", "module_id"):
+                value = meta.get(field)
+                if isinstance(value, str) and 0 < len(value) <= 128:
+                    public[field] = value
+            context = meta.get("request_context")
+            if (isinstance(context, dict) and isinstance(context.get("origin"), str)
+                    and context["origin"] in {
+                        "user.manual", "system.manual", "system.ai", "system.sequence",
+                    }):
+                public["request_origin"] = context["origin"]
+
+        result = entry.get("result")
+        artifacts = result.get("artifacts") if isinstance(result, dict) else None
+        if isinstance(artifacts, list):
+            safe = []
+            for artifact in artifacts[:256]:
+                if not isinstance(artifact, dict):
+                    continue
+                name, fmt = artifact.get("name"), artifact.get("format")
+                if (not isinstance(name, str) or not 0 < len(name) <= 255
+                        or name in {".", ".."} or any(c in name for c in ("/", "\\", "\x00", ":"))):
+                    continue
+                if isinstance(fmt, str) and 0 < len(fmt) <= 32 and fmt.isalnum():
+                    safe.append({"name": name, "format": fmt})
+            public["artifacts"] = safe
+        return public
+
     def _registry_snapshot(self, registry: dict[str, Any]) -> dict[str, dict[str, Any]]:
-        """Filtre le registre aux champs nécessaires à la supervision IHM."""
+        """Filtre le registre aux champs nécessaires à la supervision."""
         if not isinstance(registry, dict):
             return {}
-        return {
-            str(entry_id): {
-                field: entry.get(field)
-                for field in self.REGISTRY_FIELDS
-                if field in entry
-            }
-            for entry_id, entry in registry.items()
-            if isinstance(entry, dict)
-        }
+        projected = {}
+        for entry_id, entry in registry.items():
+            if not isinstance(entry, dict):
+                continue
+            fields = {field: entry[field] for field in self.REGISTRY_FIELDS if field in entry}
+            fields.update(self._public_links(entry))
+            projected[str(entry_id)] = fields
+        return projected
 
     @classmethod
     def _errors_snapshot(cls, errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
