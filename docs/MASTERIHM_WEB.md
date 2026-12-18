@@ -65,8 +65,8 @@ Le navigateur ne reçoit aucun droit de commande.
 | Étape | Affichage | État |
 | --- | --- | --- |
 | D05a | Serveur local supervisé et résumé du snapshot | Validé et publié dans 94c0e6f |
-| D05b | Registre, services, processus, incidents et mises à jour de l’état | Patch préparé, validation locale attendue |
-| D05c | Graphes de classes et paquets Pyreverse full, navigation repliable | À faire |
+| D05b | Registre, services, processus, incidents et mises à jour de l’état | Validé et publié dans 7a3aca0 |
+| D05c | Graphes de classes et paquets Pyreverse full, navigation repliable | Patch préparé, validation locale attendue |
 | D05d | Échanges observés sur MasterBus, horodatage et animation activable | À faire |
 
 Le graphe Pyreverse décrit les relations du code analysé. Le registre décrit
@@ -77,3 +77,35 @@ fraîcheur de chaque source.
 L’animation sera désactivée par défaut. Quand elle est coupée, la page cessera
 de demander les traces destinées à l’animation. La journalisation propre à D03
 restera indépendante de cet interrupteur.
+
+## D05c — navigation UML
+
+Après un job réel `pyreverse.analyze --mode full`, choisir son identifiant dans
+« UML du code », puis afficher le graphe. Le serveur lit les deux DOT annoncés
+par le job terminé et vérifie leur manifeste v2. Il ne lance aucune analyse.
+Les fichiers sont ouverts sous `data/reports/pyreverse/<job_id>/`, sans suivre
+les liens symboliques. Le jeton HTTP local reste requis.
+
+Les bulles ouvrent les niveaux de paquets et les classes. Le sélecteur permet
+d’afficher les relations de classes ou les imports de paquets. Cliquer sur une
+classe affiche ses membres et ses relations déclarées par Pyreverse. Les
+relations vers d’autres niveaux restent accessibles depuis ce détail.
+Les grandes vues sont paginées. Les liens entre pages ne sont pas dessinés
+dans la vue courante. Les types sans paquet identifié ont leur propre groupe.
+
+Les flèches suivent le sens du DOT. Pour une composition ou une agrégation,
+le losange se trouve à l’extrémité indiquée par Pyreverse. Les relations sont
+des estimations statiques issues du code. Les objets en mémoire et les
+messages échangés ne sont pas déduits de ces graphes. Le registre D05b fournit
+les observations d’exécution. D05d ajoutera la visualisation des traces.
+
+La liste est limitée aux jobs présents dans le registre du noyau courant.
+Après un redémarrage, un ancien rapport peut rester sur disque sans apparaître
+dans la liste. Relancer Pyreverse full pour obtenir un nouveau job visible.
+L’interface affiche les révisions et empreintes disponibles dans le manifeste.
+Les fichiers locaux restent modifiables par le compte système.
+
+La lecture des DOT est bornée à 8 MiB par fichier, 12 000 nœuds et 60 000
+relations par graphe. Les formes DOT non reconnues sont refusées. La lecture
+sans liens symboliques requiert les primitives POSIX utilisées sous Linux.
+Les coûts de charge et la persistance des anciens jobs restent à étudier en D17.

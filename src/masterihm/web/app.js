@@ -160,6 +160,7 @@ function render(data) {
   }
   renderSummary(data);
   metricCellsUpdate(data);
+  document.dispatchEvent(new CustomEvent("masterlib:snapshot", {detail: data}));
 }
 function showStatus(message, stale = false) {
   statusLine.textContent = message;

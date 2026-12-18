@@ -151,7 +151,9 @@ class Kernel:
         self.module_controller = ModuleController(
             self.system, self.paths, self.kernel_entry, self.masterbus_endpoint,
         )
-        self.web_ihm = WebIhmSupervisor(self.system, self.masterbus_endpoint, self.kernel_entry.id)
+        self.web_ihm = WebIhmSupervisor(
+            self.system, self.masterbus_endpoint, self.kernel_entry.id, self.paths.data_dir,
+        )
         self.master_service = MasterService(
             self.system, self.kernel_entry, self.masterbus_endpoint,
         )

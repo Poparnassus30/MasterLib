@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MasterLib — Supervision</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="/uml.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -34,6 +35,33 @@
           <tbody></tbody>
         </table>
       </div>
+    </section>
+    <section aria-labelledby="uml-title">
+      <h2 id="uml-title">UML du code · Pyreverse full</h2>
+      <p>Choisir un job terminé. Les bulles ouvrent les paquets et les classes.</p>
+      <div class="controls">
+        <label>Job <select id="uml-job"></select></label>
+        <button id="uml-load" type="button" disabled>Afficher le graphe</button>
+        <label>Liens
+          <select id="uml-links">
+            <option value="classes">Classes</option>
+            <option value="packages">Imports des paquets</option>
+          </select>
+        </label>
+      </div>
+      <p id="uml-status" role="status">Aucun job sélectionné.</p>
+      <nav id="uml-breadcrumb" aria-label="Chemin dans le graphe"></nav>
+      <div class="controls">
+        <button id="uml-prev" type="button" disabled>Précédent</button>
+        <span id="uml-page"></span>
+        <button id="uml-next" type="button" disabled>Suivant</button>
+      </div>
+      <div class="uml-canvas"><svg id="uml-graph" xmlns="http://www.w3.org/2000/svg" aria-label="Graphe UML"></svg></div>
+      <p class="uml-legend">Triangle vide · héritage. Losange plein · composition.
+        Losange vide · agrégation. Flèche · association ou import.
+        Les liens entre pages restent consultables dans le détail d’une classe.
+        Les relations sont estimées par Pyreverse.</p>
+      <div id="uml-detail"></div>
     </section>
     <section aria-labelledby="incidents-title">
       <h2 id="incidents-title">Incidents récents</h2>

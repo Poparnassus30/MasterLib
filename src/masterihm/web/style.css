@@ -32,3 +32,26 @@ td { font-variant-numeric: tabular-nums; }
   header, section { padding: 1rem; }
   dl { grid-template-columns: 1fr 1fr; }
 }
+select { font: inherit; max-width: 100%; padding: .35rem; }
+button:disabled { cursor: default; opacity: .6; }
+#uml-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+#uml-breadcrumb button { border: 0; background: #e8f1fa; border-radius: .4rem; color: #174e76; }
+.uml-canvas { overflow: auto; max-height: 65vh; border: 1px solid #dce5ed; border-radius: .5rem; }
+#uml-graph { display: block; width: 100%; min-width: 240px; }
+.uml-node { cursor: pointer; }
+.uml-node rect { stroke: #55748b; stroke-width: 1.5; }
+.uml-package { fill: #dceff6; }
+.uml-class { fill: #edf2fb; }
+.uml-node text { fill: #172635; font: 13px system-ui, sans-serif; pointer-events: none; }
+.uml-node:hover rect, .uml-node:focus rect, .uml-node.selected rect { stroke: #135f93; stroke-width: 3; }
+.uml-edge { fill: none; stroke: #607d92; stroke-width: 1.5; opacity: .75; }
+.uml-inheritance { stroke: #7653a1; }
+.uml-composition { stroke: #16704f; }
+.uml-aggregation { stroke: #338067; stroke-dasharray: 5 3; }
+.uml-import { stroke: #366b99; stroke-dasharray: 4 3; }
+.uml-marker { fill: white; stroke: #607d92; stroke-width: 1.4; }
+.uml-marker-composition { fill: #16704f; stroke: #16704f; }
+.uml-marker-association, .uml-marker-import { fill: none; }
+.uml-legend { color: #526170; font-size: .9rem; }
+#uml-detail { overflow-wrap: anywhere; }
+#uml-detail li { margin: .25rem 0; }

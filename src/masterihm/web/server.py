@@ -10,14 +10,17 @@ from pathlib import Path
 import secrets
 import signal
 import threading
+from urllib.parse import parse_qs, urlsplit
 
 from masterihm.web.endpoint import endpoint_path, remove_endpoint, write_endpoint
 from masterihm.web.snapshot_feed import WebSnapshotFeed
+from masterihm.web.uml import UmlUnavailable, load_uml
 
 _ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/uml.js": ("uml.js", "text/javascript; charset=utf-8"),
 }
 _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; "
         "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
@@ -26,9 +29,10 @@ _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; "
 class WebServer(HTTPServer):
     """Le serveur écoute uniquement sur IPv4 loopback."""
 
-    def __init__(self, feed: WebSnapshotFeed, token: str):
+    def __init__(self, feed: WebSnapshotFeed, token: str, data_dir: Path):
         self.feed = feed
         self.token = token
+        self.data_dir = data_dir
         super().__init__(("127.0.0.1", 0), WebHandler)
         self.timeout = 0.25
 
@@ -66,16 +70,21 @@ class WebHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         host = f"127.0.0.1:{self.server.server_port}"
         origin = self.headers.get("Origin")
+        try:
+            target = urlsplit(self.path)
+        except ValueError:
+            self._json(400, {"error": "Requête invalide."})
+            return
         if (self.headers.get("Host") != host
                 or (origin is not None and origin != f"http://{host}")
-                or (self.path == "/api/snapshot" and self.headers.get("Sec-Fetch-Site") == "cross-site")):
+                or (target.path.startswith("/api/") and self.headers.get("Sec-Fetch-Site") == "cross-site")):
             self._json(403, {"error": "Origine refusée."})
             return
         if self.path in _ASSETS:
             name, content_type = _ASSETS[self.path]
             self._respond(200, (Path(__file__).parent / name).read_bytes(), content_type)
             return
-        if self.path != "/api/snapshot":
+        if self.path != "/api/snapshot" and target.path != "/api/uml":
             self._json(404, {"error": "Ressource inconnue."})
             return
         supplied = self.headers.get("Authorization", "")
@@ -85,6 +94,21 @@ class WebHandler(BaseHTTPRequestHandler):
         snapshot, etag = self.server.feed.current()
         if snapshot is None:
             self._json(503, {"error": "ServiceIhm indisponible."})
+            return
+        if target.path == "/api/uml":
+            try:
+                query = parse_qs(target.query, strict_parsing=True, max_num_fields=1)
+                if set(query) != {"job_id"} or len(query["job_id"]) != 1:
+                    raise ValueError()
+            except ValueError:
+                self._json(400, {"error": "Un identifiant de job est requis."})
+                return
+            try:
+                graph = load_uml(self.server.data_dir, snapshot["snapshot"], query["job_id"][0])
+            except UmlUnavailable as exc:
+                self._json(404, {"error": str(exc)})
+                return
+            self._json(200, graph)
             return
         if self.headers.get("If-None-Match") == etag:
             self._respond(304, b"", "application/json; charset=utf-8", etag=etag)
@@ -109,7 +133,7 @@ def main() -> int:
             return 1
         feed.start()
         token = secrets.token_hex(32)
-        server = WebServer(feed, token)
+        server = WebServer(feed, token, Path(os.environ["MASTERLIB_WEB_DATA_DIR"]))
         write_endpoint(path, port=server.server_port, token=token, pid=os.getpid())
         while not stop.is_set():
             if os.name == "posix" and os.getppid() != parent_pid:
