@@ -5,8 +5,8 @@
 | Départ | `v0.1.0-alpha-4` |
 | Cible de travail | `v0.1.0-alpha-5`, périmètre à confirmer avant publication |
 | Dernière revue | 17 décembre 2026 |
-| MasterLib revu | [adaf433](https://github.com/Poparnassus30/MasterLib/commit/adaf433958d0c852fbbd7766c83d9b7d003524c9) |
-| ReineRouge revu | [4ee0d43](https://github.com/Poparnassus30/reinerouge/commit/4ee0d431b437cd26b306a8668d1782cba29e986c) |
+| MasterLib revu | [096ab72](https://github.com/Poparnassus30/MasterLib/commit/096ab72ee3d3c62924904773d331d75ba36f56c2) |
+| ReineRouge revu | [025f168](https://github.com/Poparnassus30/reinerouge/commit/025f168f570996906707c1c0a8a039c1637c6b06) |
 | Diagnostic initial figé | [Archive alpha-4](TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) |
 
 ## Règles de suivi
@@ -55,6 +55,8 @@ Dates des commits GitHub en UTC. Les validations de terrain ci-dessus proviennen
 | 2026-12-17 | ReineRouge | [e4674a1](https://github.com/Poparnassus30/reinerouge/commit/e4674a1f08fd07b4f40b61d54e28b91b2db60893) | Essais D06, job quick |
 | 2026-12-17 | MasterLib | [adaf433](https://github.com/Poparnassus30/MasterLib/commit/adaf433958d0c852fbbd7766c83d9b7d003524c9) | D18, annulation et consultation du statut |
 | 2026-12-17 | ReineRouge | [4ee0d43](https://github.com/Poparnassus30/reinerouge/commit/4ee0d431b437cd26b306a8668d1782cba29e986c) | Essai full et artefacts générés |
+| 2026-12-17 | MasterLib | [096ab72](https://github.com/Poparnassus30/MasterLib/commit/096ab72ee3d3c62924904773d331d75ba36f56c2) | Archivage du diagnostic alpha-4 et carnet de travail commun |
+| 2026-12-17 | ReineRouge | [025f168](https://github.com/Poparnassus30/reinerouge/commit/025f168f570996906707c1c0a8a039c1637c6b06) | Même archivage et carnet de travail |
 
 ## Diagnostic restant
 
@@ -99,3 +101,39 @@ Les descriptions détaillées et les preuves de l’audit initial restent dans l
 - [ ] Valider le lot web retenu, les droits locaux et la reconnexion.
 - [ ] Vérifier les artefacts et les fichiers générés à publier.
 - [ ] Reporter les références finales dans les messages des deux tags signés.
+
+## Reprise au prochain contexte — 17 décembre 2026
+
+### État vérifié en ligne
+
+- MasterLib `dev` se trouve à [096ab72ee3d3c62924904773d331d75ba36f56c2](https://github.com/Poparnassus30/MasterLib/commit/096ab72ee3d3c62924904773d331d75ba36f56c2).
+- ReineRouge `dev` se trouve à [025f168f570996906707c1c0a8a039c1637c6b06](https://github.com/Poparnassus30/reinerouge/commit/025f168f570996906707c1c0a8a039c1637c6b06).
+- Les derniers commits de ces deux dépôts archivent le diagnostic alpha-4 et ajoutent le carnet actif. Les deux fichiers actifs sont identiques, tout comme les deux archives.
+- Le tag `v0.1.0-alpha-4` reste la référence publiée. Aucun tag `v0.1.0-alpha-5` n’a été trouvé lors de cette vérification.
+- Les SHA ci-dessus sont les bases de la revue. Vérifier les nouvelles têtes `dev` avant tout prochain patch. Le contenu du code est celui des commits liés dans le journal précédent.
+
+### Premier travail — D14 uniquement
+
+1. Relire le code actuel de `src/mastermodule/module/module_pyreverse/main.py`, les tests `tests/test_pyreverse_modes.py` et le manifeste d’un job full. Le manifeste actuel fournit les chemins, le mode et les formats. Le mode full sélectionne explicitement des paquets MasterLib.
+2. Proposer une version de manifeste qui conserve les champs utilisés par les clients. Identifier séparément les sources ReineRouge et MasterLib réellement analysées, les exclusions, la révision Git quand elle existe et l’état modifié ou non suivi. Conserver une empreinte déterministe des entrées effectivement analysées. Signaler les données indisponibles.
+3. Relever les versions de Python, Pylint et Graphviz disponibles pendant le job. Tenir compte de la préparation éventuelle de copies temporaires et de leurs différences avec les sources originales. Signaler si les sources ont changé pendant l’analyse lorsque cela peut être détecté.
+4. Ne pas modifier les dépôts sources pendant l’analyse. Éviter les secrets dans le manifeste et limiter la diffusion des chemins locaux. Une absence de Git ou de version d’outil doit rester explicite.
+5. Tester en répertoires temporaires les sources Git propres, modifiées, non suivies et hors Git. Vérifier les erreurs d’outil et le comportement quick et full, la présence des DOT et SVG, ainsi que la couverture des paquets MasterLib. Relancer la suite et faire un essai du job sur une instance isolée.
+6. Fournir un seul patch D14 basé sur le nouveau `dev`, avec tests et mise à jour du carnet. Nicolas applique, teste dans ReineRouge, signe le commit et pousse. Vérifier ensuite le commit en ligne avant D15.
+
+Ces éléments constituent un plan de travail. D14 reste ouvert tant que le code et les essais ne sont pas validés.
+
+### Travaux suivants
+
+| Ordre | Point | Résultat attendu |
+| --- | --- | --- |
+| 2 | D15 | Examiner les fichiers réellement suivis avec `git ls-files`. Définir les exclusions des journaux, registres et rapports temporaires et garder uniquement des exemples choisis. Tester avec un nouveau job. Conserver l’historique Git existant et examiner les données sensibles avant publication. |
+| 3 | D11 | Déclarer les ressources nécessaires au paquet, notamment le manifeste Pyreverse et les scripts de préparation. Construire une roue propre et la tester dans un environnement temporaire hors dépôt, avec découverte et exécution quick/full. Garder l’installation pipx de développement intacte. |
+| 4 | D03, D07, D04 | Préparer la trace de routage, la resynchronisation après perte et les droits. Les événements seuls ne montrent pas toutes les requêtes. Mesurer les pertes et tester les refus. |
+| 5 | D05 | Ajouter la première page web en lecture seule. Afficher le graphe statique repliable et les échanges observés, avec horodatage et état de fraîcheur. Garder Rich disponible et vérifier que l’arrêt du serveur web ne coupe pas le noyau. |
+
+Les essais de panne réelle, de charge et d’annulation pendant un job restent ouverts. D08 à D10, D13, D16 et D17 gardent leur statut dans le diagnostic. Confirmer le périmètre de la prochaine alpha après validation des lots.
+
+### Consigne pour une nouvelle conversation
+
+Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis commencer par D14 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
