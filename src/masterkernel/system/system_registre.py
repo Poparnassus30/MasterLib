@@ -21,6 +21,7 @@ class EntryState(str, Enum):
     STOPPED = "STOPPED"
     CRASHED = "CRASHED"
     ERROR = "ERROR"
+    UNKNOWN = "UNKNOWN"
 
 class RestartPolicy(str, Enum):
     NEVER = "NEVER"
@@ -522,7 +523,10 @@ class ManagerRegistre:
             entry.uuid_noeud = self.node_uuid
             entry._change_callback = self._entry_changed
             self._registre[entry.id] = entry
-            self.lier_automatiquement(entry)  # auto-relation intelligente
+            # Les observateurs externes ont une identité propre et aucune
+            # relation structurelle déduite de leur nom.
+            if entry.type != "observer":
+                self.lier_automatiquement(entry)
         self._notify_change()
 
     def add_change_listener(self, listener) -> None:
@@ -744,7 +748,7 @@ class ManagerRegistre:
         id_nouvel = nouvelle_entree.id
 
         for autre_id, autre in self._registre.items():
-            if autre.id == id_nouvel:
+            if autre.id == id_nouvel or autre.type == "observer":
                 continue
 
             # Ex : tous ceux qui partagent le même nom de base

@@ -158,11 +158,21 @@ Chaque moniteur utilise un identifiant par PID et une boîte MasterBus distincte
 
 Le 18 décembre, un essai isolé a démarré un vrai noyau et cinq moniteurs. Reboot a fermé les cinq moniteurs et redémarré le noyau sans ouvrir Rich. Les commandes update et upgrade ont renvoyé 2. Deux tests de CLI ont réussi sans simulation ajoutée. Validation sur la machine de développement et commits à renseigner.
 
+### Visibilité des processus et moniteurs Rich
+
+Le correctif ajoute une entrée `[observer] ihm.rich` par moniteur inscrit au MasterBus. Le broker vérifie le PID et son heure de création. Le Kernel projette les moniteurs dans le registre et retire les inscriptions disparues. Il conserve le PPID réel, qui peut être le shell. Ces processus externes ne deviennent pas des enfants du Kernel. MasterBoot conserve la fermeture des moniteurs à l’arrêt.
+
+ServiceIhm expose le snapshot v6 et le nombre de PID actifs connus, dédupliqués par PID, ainsi que le nombre de moniteurs Rich. Rich affiche les deux nombres dans son en-tête et chaque moniteur dans le tableau. La découverte est rafraîchie environ chaque seconde. Si l’observation est indisponible, le compteur Rich indique « indéterminé » et les entrées précédentes passent à UNKNOWN. La liste couvre les processus enregistrés et les moniteurs inscrits, sans inventaire des autres processus de la machine ou de tous leurs descendants.
+
+Les PID sont déclarés à l’inscription MasterBus et contrôlés localement par heure de création. Cette vérification protège contre la réutilisation d’un PID. Elle ne constitue pas une authentification des clients.
+
+Le 18 décembre, un essai isolé avec cinq vrais moniteurs a vérifié leur présence, le retrait après fermeture normale et brutale, puis le redémarrage. Un test d’intégration reproductible avec un vrai Kernel, un broker et trois moniteurs a été ajouté. Le correctif reste à valider sur la machine de développement. Reporter ensuite les commits de reboot et de visibilité dans ce carnet commun.
+
 ### Travaux suivants
 
 | Ordre | Point | Résultat attendu |
 | --- | --- | --- |
-| 1 | Exploitation | Valider reboot sur la machine de développement et reporter les commits. |
+| 1 | Exploitation | Valider reboot et visibilité des PID sur la machine de développement, puis reporter les commits. |
 | 2 | D03, D07, D04 | Préparer la trace de routage, la resynchronisation après perte et les droits. Les événements seuls ne montrent pas toutes les requêtes. Mesurer les pertes et tester les refus. |
 | 3 | D05 | Ajouter la première page web en lecture seule. Afficher le graphe statique repliable et les échanges observés, avec horodatage et état de fraîcheur. Garder Rich disponible et vérifier que l’arrêt du serveur web ne coupe pas le noyau. |
 
@@ -170,4 +180,4 @@ Les essais de panne réelle, de charge et d’annulation pendant un job restent 
 
 ### Consigne pour une nouvelle conversation
 
-Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis vérifier la validation de reboot. Après validation, renseigner ses commits et préparer D03 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
+Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis vérifier la validation de reboot. Après validation de reboot et de la visibilité des PID, renseigner les commits et préparer D03 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.

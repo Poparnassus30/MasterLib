@@ -137,6 +137,11 @@ class KernelIhm:
         resources = metrics.get("system", {})
         entries = snapshot.get("registry", {}).get("entries", {})
         errors = snapshot.get("errors", [])
+        process_summary = snapshot.get("process_summary", {})
+        pid_count = process_summary.get("active_pid_count")
+        monitor_count = process_summary.get("rich_monitor_count")
+        pid_label = str(pid_count) if isinstance(pid_count, int) else "indéterminé"
+        monitor_label = str(monitor_count) if isinstance(monitor_count, int) else "indéterminé"
 
         def formater_pourcentage(value) -> str:
             return f"{value:.1f}%" if isinstance(value, (int, float)) else "—"
@@ -166,7 +171,8 @@ class KernelIhm:
             f"Transport : {transport.get('name', '—')} — {transport.get('endpoint', self.endpoint_file)}\n"
             f"Ressources système : CPU {formater_pourcentage(resources.get('cpu_percent'))}   "
             f"RAM {memory_summary}\n"
-            f"UUID instance : {identity.get('node_id', '—')}",
+            f"UUID instance : {identity.get('node_id', '—')}\n"
+            f"PID actifs connus : {pid_label}   Moniteurs Rich : {monitor_label}",
             title=f"{snapshot.get('app', self.app_name)} — MasterKernel",
             border_style="cyan",
         )
@@ -351,6 +357,7 @@ class KernelIhm:
                 "STOPPED": "dim",
                 "CRASHED": "bold red",
                 "ERROR": "bold red",
+                "UNKNOWN": "yellow",
             }.get(state_value, "white")
             state_text = Text(state_value, style=state_style)
             error_code = entry.get("last_error_code")

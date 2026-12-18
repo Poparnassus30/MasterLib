@@ -9,6 +9,8 @@ import threading
 import time
 from typing import Any
 
+import psutil
+
 from masterbus.envelope import BusEnvelope
 from masterservice.errors.codes import ErrorCodes
 from masterservice.errors.exceptions import MasterLibError
@@ -125,6 +127,7 @@ class MasterBusBroker:
             "bus.send": self._send,
             "bus.receive": self._receive,
             "bus.wake": self._wake,
+            "bus.rich_monitors": self._rich_monitors,
         }
         handler = handlers.get(topic)
         if handler is None:
@@ -221,6 +224,17 @@ class MasterBusBroker:
                 "Les paramètres d'enregistrement MasterBus sont invalides.",
                 component="masterbus.broker", operation="register",
             )
+        # Une identité Rich est liée à une incarnation du processus, pas au seul PID.
+        rich_created_at = None
+        if component_id == f"masterihm.rich.{pid}":
+            try:
+                rich_created_at = psutil.Process(pid).create_time()
+            except (psutil.Error, OSError, OverflowError) as exc:
+                raise MasterLibError(
+                    ErrorCodes.KERNEL_BUS_CLIENT_NOT_REGISTERED,
+                    "Impossible de vérifier le processus Rich.",
+                    component="masterbus.broker", operation="register",
+                ) from exc
         with self._lock:
             old = self._clients.get(component_id)
             if old and old["pid"] != pid and self._alive(old["pid"]):
@@ -231,8 +245,45 @@ class MasterBusBroker:
                     context={"component_id": component_id, "existing_pid": old["pid"], "requested_pid": pid},
                 )
             inbox = old["inbox"] if old and old["pid"] == pid else queue.Queue(self._mailbox_limit)
-            self._clients[component_id] = {"pid": pid, "subscriptions": set(subscriptions), "inbox": inbox}
+            self._clients[component_id] = {
+                "pid": pid, "subscriptions": set(subscriptions), "inbox": inbox,
+                "rich_created_at": rich_created_at,
+            }
         return {"registered": True, "node_id": self.node_id}
+
+    def _rich_monitors(self, message: dict[str, Any]) -> dict[str, Any]:
+        """Liste les moniteurs inscrits dont le processus local existe encore."""
+        self._client(message, "rich_monitors")
+        monitors = []
+        with self._lock:
+            clients = list(self._clients.items())
+        for component_id, client in clients:
+            created_at = client.get("rich_created_at")
+            if created_at is None:
+                continue
+            pid = client["pid"]
+            try:
+                process = psutil.Process(pid)
+                alive = process.create_time() == created_at and process.status() != psutil.STATUS_ZOMBIE
+                if alive:
+                    monitors.append({
+                        "component_id": component_id, "pid": pid,
+                        "ppid": process.ppid(), "created_at": created_at,
+                    })
+                    continue
+            except psutil.NoSuchProcess:
+                pass
+            except (psutil.AccessDenied, OSError) as exc:
+                raise MasterLibError(
+                    ErrorCodes.KERNEL_BUS_HANDLER_FAILED,
+                    "Impossible de vérifier un processus Rich inscrit.",
+                    component="masterbus.broker", operation="rich_monitors",
+                    retryable=True, context={"pid": pid},
+                ) from exc
+            with self._lock:
+                if self._clients.get(component_id) is client:
+                    self._clients.pop(component_id, None)
+        return {"monitors": sorted(monitors, key=lambda item: item["pid"])}
 
     def _unregister(self, message: dict[str, Any]) -> dict[str, Any]:
         """Retire un composant qui ferme proprement sa connexion au broker."""

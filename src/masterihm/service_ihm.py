@@ -23,7 +23,7 @@ class ServiceIhm:
     TOPIC = "ihm.snapshot"
     TOPIC_CHANGED = "ihm.snapshot.changed"
     TOPIC_METRICS = "ihm.metrics"
-    SNAPSHOT_SCHEMA_VERSION = 5
+    SNAPSHOT_SCHEMA_VERSION = 6
     METRICS_INTERVAL_SECONDS = 1.0
     REGISTRY_FIELDS = (
         "id", "nom", "type", "pid", "tid", "parent_entry_id", "ppid",
@@ -429,18 +429,42 @@ class ServiceIhm:
             if isinstance(error, dict)
         ]
 
+    @staticmethod
+    def _process_summary(entries: dict[str, dict[str, Any]], rich_available: bool) -> dict[str, Any]:
+        """Compte les PID actifs distincts, sans compter plusieurs fois leurs threads."""
+        active_states = {"STARTING", "RUNNING", "STOPPING", "RESTARTING"}
+        pids = {
+            entry["pid"] for entry in entries.values()
+            if entry.get("type") in {"kernel", "subprocess", "observer"}
+            and entry.get("state") in active_states
+            and type(entry.get("pid")) is int and entry["pid"] > 0
+        }
+        monitors = {
+            entry["pid"] for entry in entries.values()
+            if entry.get("type") == "observer" and entry.get("nom") == "ihm.rich"
+            and entry.get("state") == "RUNNING"
+            and type(entry.get("pid")) is int and entry["pid"] > 0
+        }
+        return {
+            "active_pid_count": len(pids),
+            "rich_monitor_count": len(monitors) if rich_available else None,
+        }
+
     def _application_snapshot(self) -> dict[str, Any]:
         """Construit uniquement l'état applicatif, sans mesures système volatiles."""
+        entries = self._registry_snapshot(self.system.registre.to_dict())
+        kernel = self.kernel_status_provider()
         return {
             "schema_version": self.SNAPSHOT_SCHEMA_VERSION,
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
             "app": self.system.app_name,
             "identity": {"node_id": self.system.uuid_noeud},
-            "kernel": self.kernel_status_provider(),
+            "kernel": kernel,
             "transport": self.transport_provider(),
-            "registry": {
-                "entries": self._registry_snapshot(self.system.registre.to_dict())
-            },
+            "registry": {"entries": entries},
+            "process_summary": self._process_summary(
+                entries, bool(kernel.get("rich_observation_available"))
+            ),
             "errors": self._errors_snapshot(self.system.errors.snapshot()),
         }
 

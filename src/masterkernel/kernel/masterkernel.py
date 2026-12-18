@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 
 from masterkernel.kernel.kernel_bus import KernelBus
 from masterkernel.system.system_registre import DesiredState, EntryState, RegistreEntry
+from masterbus import MasterBusClient
 from masterservice.transport.ipc.transport_ipc import TransportIpc
 from masterservice.masterservice import MasterService
 from masterihm import ServiceIhm
@@ -87,6 +88,7 @@ class Kernel:
         self._shutdown_complete_event = threading.Event()
         self._stop_lock = threading.Lock()
         self._shutdown_error = None
+        self._rich_observation_available = False
         self.system.shutdown_cb = self.stop
 
         kernel_entries = self.system.registre.get_by_name("kernel")
@@ -272,6 +274,7 @@ class Kernel:
             "masterbus_ready": self._masterbus_ready,
             "service_ihm_ready": bool(self._masterbus_ready and self.ihm_service.is_running),
             "service_ihm_workers": self.ihm_service.worker_health,
+            "rich_observation_available": self._rich_observation_available,
             "masterservice_ready": bool(self._masterbus_ready and self.master_service.is_running),
             "started_at": self.started_at,
             "config_status": self.status_update_config,
@@ -623,6 +626,78 @@ class Kernel:
         self._app_core_entry = entry
         self._schedule_app_core_restart(entry)
 
+    def _observe_rich_monitors(self, stop_event: threading.Event) -> None:
+        """Projette les clients Rich du broker dans le registre sans les piloter."""
+        client = MasterBusClient(
+            self.masterbus_endpoint, "masterkernel.observers", timeout=0.5
+        )
+        entries = {}
+        connected = False
+        unavailable = False
+        try:
+            while not stop_event.is_set():
+                try:
+                    if not connected:
+                        client.connect()
+                        connected = True
+                    monitors = client.rich_monitors()
+                    observed = {
+                        (item["pid"], item["created_at"]): item
+                        for item in monitors
+                    }
+                    for key in entries.keys() - observed.keys():
+                        self.system.registre.supprimer(entries.pop(key).id)
+                    for key, monitor in observed.items():
+                        entry = entries.get(key)
+                        if entry is None:
+                            entry = RegistreEntry(
+                                "ihm.rich", type_objet="observer", pid=monitor["pid"],
+                                meta={
+                                    "component_id": monitor["component_id"],
+                                    "process_created_at": monitor["created_at"],
+                                    "managed_by": "masterboot",
+                                },
+                            )
+                            entry.source = "masterbus"
+                            entry.ppid = monitor["ppid"]
+                            entry.restart_policy = "NEVER"
+                            entry.set_state(EntryState.RUNNING)
+                            entry.started_at = datetime.fromtimestamp(monitor["created_at"], timezone.utc)
+                            self.system.registre.ajouter(entry)
+                            entries[key] = entry
+                        else:
+                            if entry.ppid != monitor["ppid"]:
+                                entry.ppid = monitor["ppid"]
+                                entry.touch()
+                            if entry.state != EntryState.RUNNING.value:
+                                entry.set_state(EntryState.RUNNING)
+                                entry.started_at = datetime.fromtimestamp(monitor["created_at"], timezone.utc)
+                                entry.touch()
+                    if not self._rich_observation_available:
+                        self._rich_observation_available = True
+                        self.kernel_entry.touch()
+                    if unavailable:
+                        self.logger.info("Observation des moniteurs Rich rétablie.")
+                    unavailable = False
+                except Exception as exc:
+                    connected = False
+                    if not unavailable:
+                        self.logger.warning("Observation des moniteurs Rich indisponible : %s", exc)
+                    unavailable = True
+                    if self._rich_observation_available:
+                        self._rich_observation_available = False
+                        self.kernel_entry.touch()
+                    for entry in entries.values():
+                        entry.set_state(EntryState.UNKNOWN)
+                stop_event.wait(1.0)
+        finally:
+            for entry in entries.values():
+                self.system.registre.supprimer(entry.id)
+            try:
+                client.close()
+            except Exception:
+                self.logger.debug("Fermeture du client d'observation impossible.", exc_info=True)
+
     def run(self) -> int:
         self.running = True
         self.started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -641,6 +716,10 @@ class Kernel:
 
         # Le bus démarre avant l'application métier afin que celle-ci puisse s'y inscrire.
         self._launch_masterbus()
+        self.system.thread_manager.run(
+            "kernel.observers", self._observe_rich_monitors, self._shutdown_event,
+            owner_name="kernel", parent_entry_id=self.kernel_entry.id,
+        )
 
         try:
             while not self._shutdown_event.wait(0.25):

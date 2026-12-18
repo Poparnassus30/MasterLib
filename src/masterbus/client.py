@@ -123,6 +123,14 @@ class MasterBusClient:
         self._connected = True
         return self.node_id
 
+    def rich_monitors(self) -> list[dict[str, Any]]:
+        """Retourne les moniteurs Rich inscrits au broker local."""
+        self._require_connection()
+        response = self._call(
+            "bus.rich_monitors", {"component_id": self.component_id, "pid": os.getpid()}
+        )
+        return response["monitors"]
+
     def publish(self, topic: str, payload: dict[str, Any] | None = None) -> int:
         """Publie un événement aux composants locaux abonnés au topic."""
         self._require_connection()
