@@ -9,3 +9,31 @@
 Bases de P0001-r2 : MasterLib `fab22ac741981bbe7f901b5c06582b1c41d57378`, ReineRouge `994cd1f851f2c49c8379cd8319c3cc60525ac667`. Aucun changement fonctionnel. La première proposition P0001 (r1) contenait une analyse détaillée à reprendre au prochain chantier documentaire ; ne pas appliquer les deux révisions.
 
 À compléter au prochain patch : journal détaillé, état des Dxx, preuves et commits de publication de cette réorganisation, puis évolution selon la [méthode de patching](../methodes/METHODE_PATCHING.md).
+
+## 2026-12-19 — P0001-r2 publié et vérifié
+
+La proposition du 18 décembre ci-dessus est conservée. Le contrôle GitHub du 19 décembre établit les signatures, parents et arbres ci-dessous :
+
+| Dépôt | Commit publié | Parent exact | Arbre Git | Date UTC |
+| --- | --- | --- | --- | --- |
+| MasterLib | [`6b4ab49`](https://github.com/Poparnassus30/MasterLib/commit/6b4ab4969ab692b2af8aea437c12705a3577edb7) | `fab22ac741981bbe7f901b5c06582b1c41d57378` | `ba638be9f06b432844010e99bf03f219c1901c8e` | 2026-12-18 23:00:38 |
+| ReineRouge | [`80d1227`](https://github.com/Poparnassus30/reinerouge/commit/80d12270d3b5b9ac608ed4afad08d558da3e1e8d) | `994cd1f851f2c49c8379cd8319c3cc60525ac667` | `5f2e3f3b4fe48c8137d0ad0f078c9827bf5f27e4` | 2026-12-18 23:00:16 |
+
+Les arbres publiés correspondent exactement aux arbres reconstruits par application de P0001-r2. Les signatures sont vérifiées dans GitHub ; les 14 documents communs, l’archive et les fichiers techniques conservés correspondent aux patchs testés. Nicolas a publié les deux commits. P0001 est donc publié et contrôlé ; aucune modification de code ni nouveau tag. Les arbres exacts constituent la base P0002.
+
+## 2026-12-19 — P0002 / DOC, consolidation de l’état courant
+
+| Étape | État / preuve |
+| --- | --- |
+| Préparation | Intégration de l’analyse vérifiée du 18 décembre, consolidation de D01–D18, premier registre E0001–E0007, inventaire des tags signés, mise à jour des descriptions et de l’autorité du carnet général. |
+| Bases | MasterLib `6b4ab4969ab692b2af8aea437c12705a3577edb7` ; ReineRouge `80d12270d3b5b9ac608ed4afad08d558da3e1e8d`. |
+| Périmètre | Uniquement six documents et l’index `docs/README.md`. Préserver l’ancien carnet complet (seul un renvoi daté est ajouté), les archives et toutes les sources. |
+| Vérification isolée | Application, vérification des arbres, diff, liens documentaires, synchronisation des documents communs et réversion du patch sur copie de la base exacte. Aucun nouveau test runtime : le code n’a pas changé. |
+| Validation / publication | À confirmer par Nicolas ; vérifier les commits signés sur GitHub après push et consigner le résultat ultérieurement. |
+| Suite | Consolider les méthodes et règles, cartographie et documents spécialisés prioritaires, puis générateur de contexte et validation de la reprise avant D17. |
+
+Les 52 tests réussis, trois non exécutés et l’essai réel de ReineRouge correspondent à la revue du 18 décembre ; consulter [ANALYSE_CODE.md](../analyse_code/ANALYSE_CODE.md) pour les limites. Aucun chantier fonctionnel n’est clos par P0002.
+
+## Modèle de journal à compléter pour les prochains patchs
+
+Un événement daté par étape : proposition, vérification isolée, résultat utilisateur, publication. Indiquer Pxxxx/révision/Dxx, bases exactes, objet et fichiers, tests exécutés ou exclus, preuves, limites, commits signés des deux dépôts, relation aux erreurs et version cible, puis suite. Les anciens événements restent lisibles jusqu’au tag ; après archive vérifiée, une synthèse remplace les détails résolus sans réutiliser les identifiants.

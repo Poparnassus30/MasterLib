@@ -6,6 +6,8 @@
 
 2026-12-18 — Ordre des prochaines étapes : reclassement → consolidation des analyses, erreurs, chantiers, patchs et versions → amélioration des méthodes et contrats → générateur de contexte IA, configuration et point d’entrée AGENTS → D17. Les scripts de génération et le futur MasterDoc ne font pas partie de cette révision.
 
+2026-12-19 — P0001 publié et vérifié, P0002 consolide l’état, sans modification de code. Les méthodes détaillées, la cartographie et le contexte IA restent les étapes suivantes.
+
 ## Méthodes
 
 **2026-12-18 — [methodes/METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md)** — Règles de classement, descriptions datées et allègement après archivage vérifié à chaque tag.
@@ -21,25 +23,49 @@
 
 ## Analyse du code
 
-**2026-12-18 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Analyse du code actuel et constats associés ; intégration détaillée prévue à l’étape suivante.
+> ["
+> **2026-12-18 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Analyse du code actuel et constats associés ; intégration détaillée prévue à l’étape suivante.
+> "]
+
+**2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue du 18 décembre intégrée : parcours actifs, contrats, points de pression D17, tests et limites aux SHA vérifiés.
 
 **2026-12-18 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Cartographie globale et distinction entre fonctionnement réel et architecture cible ; à compléter.
 
 
 ## Analyse des erreurs
 
-**2026-12-18 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Registre des erreurs documentées ; consolidation des incidents à venir.
+> ["
+> **2026-12-18 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Registre des erreurs documentées ; consolidation des incidents à venir.
+> "]
+
+**2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Premier registre des anomalies et avertissements documentés E0001–E0007, causes, preuves, correctifs et limites.
 
 
 ## Suivi
 
-**2026-12-18 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Carnet général des travaux et priorités ; état détaillé à consolider avant D17.
+> ["
+> **2026-12-18 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Carnet général des travaux et priorités ; état détaillé à consolider avant D17.
+> "]
 
-**2026-12-18 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique détaillé de la supervision jusqu’à D05d : chantiers, preuves, journal des commits et idées. Référence pendant le reclassement.
+**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Référence générale des états D01 à D18 et priorités, critères de reprise et horizon.
 
-**2026-12-18 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal des patchs et de leur état de validation/publication.
+> ["
+> **2026-12-18 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique détaillé de la supervision jusqu’à D05d : chantiers, preuves, journal des commits et idées. Référence pendant le reclassement.
+> "]
 
-**2026-12-18 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Registre des versions, commits, périmètres et archives ; à consolider.
+**2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
+
+> ["
+> **2026-12-18 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal des patchs et de leur état de validation/publication.
+> "]
+
+**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001 publié et vérifié, proposition P0002, bases exactes et modèle de suivi.
+
+> ["
+> **2026-12-18 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Registre des versions, commits, périmètres et archives ; à consolider.
+> "]
+
+**2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Inventaire des tags annotés signés et commits associés vérifiés, réserve alpha.3 et prochaine version non publiée.
 
 
 ## Documentation technique

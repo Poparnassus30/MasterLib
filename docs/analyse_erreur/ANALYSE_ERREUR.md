@@ -1,7 +1,35 @@
 # Analyse des erreurs
 
-2026-12-18 — Registre des problèmes observés et diagnostiqués. Une erreur `Exxxx` est distincte d’un chantier `Dxx` et d’un patch `Pxxxx`. Les identifiants seront attribués lors de la reprise des erreurs réellement documentées ; aucun nouvel identifiant fictif.
+2026-12-19 — Première consolidation du registre des anomalies observées, à partir de l’[audit alpha-4](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md#4-diagnostic-et-points-à-valider), du [carnet de supervision](../suivi/CARNET_ROUTE_SUPERVISION_WEB.md) et de la [revue du code](../analyse_code/ANALYSE_CODE.md). La date d’attribution E0001 à E0007 est le 19 décembre ; les événements sources sont antérieurs. Cette liste n’est pas un inventaire de tous les incidents historiques. Aucun défaut n’est déclaré reproduit à nouveau par P0002.
 
-Pour chaque erreur : date, symptôme, conditions, preuves nettoyées, hypothèses, cause confirmée ou non, composants, chantier et patch éventuels, validation et limites. Les erreurs non résolues restent actives ; les résolues sont résumées puis retirées du registre actif seulement après archive vérifiée d’une version.
+| Erreur | Composant / chantier | Symptôme et cause documentés | Preuve / état actuel |
+| --- | --- | --- | --- |
+| E0001 | MasterKernel, registre / D01 | Après un arrêt, `kernel.main` reste STOPPING et `masterbus.transport.ipc` RUNNING dans le registre sauvegardé alors que le broker est terminé. Sauvegarde avant fin effective du thread noyau et réconciliation incomplète. | Reproduit en essai isolé alpha-4. Correction `5ad687f` ; arrêt normal validé. Arrêt avec job actif, délai dépassé et absence d’orphelin à vérifier. Partiel. |
+| E0002 | ServiceIhm / D02 | `is_running()` pouvait rester vrai lorsqu’un seul des trois workers vivait ; une panne partielle était masquée. | Reproduit en scénario simulé alpha-4. Correction `a656dd9` et cinq tests ciblés ; état normal validé. Panne réelle et reprise sans doublon non validées. Partiel. |
+| E0003 | MasterBus / D03 | Un observateur des seules publications ne recevait pas les messages ciblés : les requêtes/réponses utilisaient les boîtes de leurs destinataires. Déficit d’observation, pas une perte démontrée du message métier. | Reproduit alpha-4. Trace explicite `580622a`, essais réels et validation Nicolas. Corrigé pour le parcours local ; coût et pertes de rétention à mesurer D17. |
+| E0004 | ModuleController / D18 | Un job annulé avant démarrage, lorsque le signal d’arrêt était déjà présent à l’acquisition du verrou pouvait obtenir CANCELLED sans événement final ; un demandeur pouvait attendre jusqu’au timeout. | Annulation ciblée reproduite alpha-4. Correction `adaf433`, cinq tests dont annulation avant démarrage simulée ; consultation et fin normale confirmées. Annulation en cours et course avec fin à tester. Partiel. |
+| E0005 | ManagerConfig / D10 | Une clé supprimée persistait après relecture dans le même `ConfigParser` ; le mtime avancé avant validation peut empêcher une nouvelle lecture après erreur sans nouvelle modification. | Clé persistante reproduite alpha-4, risque mtime relevé dans le code. Ouvert : nouvelle configuration validée avant remplacement, conserver la précédente si invalide. |
+| E0006 | Packaging / D11 | Roue non editable dépourvue du manifeste Pyreverse et de `prepare_workspace.sh` ; catalogue et démarrage hors dépôt incomplets. | Reproduit sur roue locale alpha-4. Correction `28f6efd`, roue installée hors dépôt, démarrage/job full/arrêt vérifiés historiquement. Corrigé pour le périmètre validé ; retester si packaging modifié. |
+| E0007 | Code Python / à qualifier | Avertissements préexistants sur `datetime.utcnow()` relevés pendant les tests D04. Aucun échec fonctionnel associé n’est démontré par cette indication. | [Suivi D04](../suivi/CARNET_ROUTE_SUPERVISION_WEB.md#d04--droits-locaux-de-masterbus). Avertissement à localiser et qualifier séparément ; aucun Dxx ou correctif supplémentaire attribué ici. |
 
-Sources de reprise : [carnet de supervision](../suivi/CARNET_ROUTE_SUPERVISION_WEB.md), [analyse du code](../analyse_code/ANALYSE_CODE.md).
+## Signaux à ne pas confondre avec une régression
+
+- `MAILBOX_FULL` : alerte volontairement provoquée par l’essai de saturation D04. Elle atteste le signalement de la limite ; ce n’est pas la preuve d’une panne inattendue. D17 mesurera les conditions réelles de saturation.
+- D17 : les files, la sérialisation, le registre et les coûts web sont des risques fondés sur le code et à mesurer. Aucun résultat de performance n’est déduit des tests de référence.
+- Les erreurs d’anciennes sessions de développement non retrouvées dans les sources de preuve ci-dessus seront ajoutées après récupération de leurs logs ou commits. Ne pas inventer leur cause ou leur résolution.
+
+## Règles de suivi
+
+Chaque nouvelle fiche comporte date, symptôme, conditions, preuve nettoyée, hypothèses distinctes de la cause confirmée, source, Dxx/Pxxxx si attribués, état, validation et limites. Conserver les identifiants jusqu’à archivage, puis ne jamais les réutiliser. L’archive de publication doit être vérifiée avant de retirer du registre actif un problème entièrement résolu. Aucun secret ou journal brut sensible ne doit être publié.
+
+## Historique de l’ouverture du document
+
+> ["
+>
+> 2026-12-18 — Registre des problèmes observés et diagnostiqués. Une erreur `Exxxx` est distincte d’un chantier `Dxx` et d’un patch `Pxxxx`. Les identifiants seront attribués lors de la reprise des erreurs réellement documentées ; aucun nouvel identifiant fictif.
+>
+> Pour chaque erreur : date, symptôme, conditions, preuves nettoyées, hypothèses, cause confirmée ou non, composants, chantier et patch éventuels, validation et limites. Les erreurs non résolues restent actives ; les résolues sont résumées puis retirées du registre actif seulement après archive vérifiée d’une version.
+>
+> Sources de reprise : [carnet de supervision](../suivi/CARNET_ROUTE_SUPERVISION_WEB.md), [analyse du code](../analyse_code/ANALYSE_CODE.md).
+>
+> "]

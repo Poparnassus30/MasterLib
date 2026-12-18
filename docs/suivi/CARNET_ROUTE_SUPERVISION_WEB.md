@@ -1,5 +1,7 @@
 # Carnet de route vivant — Supervision web
 
+2026-12-19 — Carnet historique conservé jusqu’à D05d. À compter de P0002 publié, l’état actif des chantiers se trouve dans [CARNET_ROUTE.md](CARNET_ROUTE.md) et les nouveaux patchs dans [SUIVI_PATCHS.md](SUIVI_PATCHS.md). Le journal et les preuves ci-dessous restent intacts.
+
 | Référence | Valeur |
 | --- | --- |
 | Départ | `v0.1.0-alpha-4` |
