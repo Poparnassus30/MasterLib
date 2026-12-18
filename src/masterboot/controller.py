@@ -594,6 +594,30 @@ class ProjectController:
         self.paths.pid_file.unlink(missing_ok=True)
         return 1
 
+    def update(self) -> int | None:
+        """Point d’entrée réservé à la future mise à jour."""
+        print("[BOOT] update non implémenté, aucune mise à jour effectuée.", flush=True)
+        return None
+
+    def upgrade(self) -> int | None:
+        """Point d’entrée réservé à la future mise à niveau."""
+        print("[BOOT] upgrade non implémenté, aucune mise à niveau effectuée.", flush=True)
+        return None
+
+    def reboot(self, *, upgrade: bool = False) -> int:
+        """Arrête, appelle les étapes de maintenance puis redémarre le projet."""
+        result = self.stop()
+        if result != 0:
+            return result
+        operations = (self.update, self.upgrade) if upgrade else (self.update,)
+        for operation in operations:
+            result = operation()
+            # None indique une étape encore absente, annoncée par son point d’entrée.
+            if result is not None and result != 0:
+                _log(self.paths, "[BOOT] maintenance échouée, redémarrage interrompu.")
+                return result
+        return self.start()
+
     def status(self) -> str:
         if not self.paths.pid_file.exists():
             active_kernels = self._project_kernel_pids()

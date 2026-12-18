@@ -35,6 +35,7 @@ EXEMPLES
 - master start
 - master start reinerouge
 - master status
+- master reboot [--upgrade]
 - master stop
 - master pyreverse pyreverse.analyze --source ~/github/reinerouge --format svg
 - master help
@@ -154,6 +155,24 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Active un mode debug côté masterboot (logs plus verbeux).",
     )
+
+    # --- reboot, update et upgrade ---
+    p_reboot = sub.add_parser(
+        "reboot",
+        help="Arrête le projet, prépare la mise à jour et redémarre.",
+    )
+    p_reboot.add_argument("project_name", nargs="?", default=None)
+    p_reboot.add_argument("--project-root", default=None, help="Racine du projet.")
+    p_reboot.add_argument("--config", dest="config_path", default=None)
+    p_reboot.add_argument(
+        "--upgrade", action="store_true",
+        help="Appelle aussi le point d’entrée upgrade après update.",
+    )
+    for name in ("update", "upgrade"):
+        maintenance = sub.add_parser(name, help=f"Point d’entrée {name}, non implémenté.")
+        maintenance.add_argument("project_name", nargs="?", default=None)
+        maintenance.add_argument("--project-root", default=None, help="Racine du projet.")
+        maintenance.add_argument("--config", dest="config_path", default=None)
 
     # --- status ---
     p_status = sub.add_parser(
@@ -305,6 +324,31 @@ def _cmd_start(args: argparse.Namespace) -> int:
         )
         print(f"[BOOT] ❌ {envelope.code} error_id={envelope.error_id}: {envelope.message}")
         return 1
+
+def _cmd_reboot_or_maintenance(args: argparse.Namespace) -> int:
+    """Délègue la séquence de cycle de vie au contrôleur de projet."""
+    from masterboot.controller import ProjectController
+
+    project_root = _resolve_project_root(args.project_root)
+    ctl = ProjectController(
+        project_root=project_root,
+        project_name=args.project_name,
+        config_path=_resolve_config_path(project_root, args.config_path),
+    )
+    try:
+        if args.command in {"update", "upgrade"}:
+            result = ctl.update() if args.command == "update" else ctl.upgrade()
+            return 2 if result is None else result
+
+        return ctl.reboot(upgrade=args.upgrade)
+    except Exception as exc:
+        envelope = ctl._error_manager().report(
+            exc, code=ErrorCodes.BOOT_COMMAND_FAILED, component="masterboot.cli",
+            operation=args.command, context={"project_root": str(project_root)},
+        )
+        print(f"[BOOT] {envelope.code} error_id={envelope.error_id}: {envelope.message}")
+        return 1
+
 
 def _cmd_status(args: argparse.Namespace) -> int:
     project_root = _resolve_project_root(args.project_root)
@@ -639,7 +683,8 @@ def _cmd_module(argv: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     command_argv = list(sys.argv[1:] if argv is None else argv)
-    built_in_commands = {"start", "status", "stop", "monitor", "init", "help"}
+    built_in_commands = {"start", "status", "stop", "reboot", "update", "upgrade",
+                         "monitor", "init", "help"}
     if (
         command_argv
         and command_argv[0] not in built_in_commands
@@ -652,6 +697,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if ns.command == "start":
         return _cmd_start(ns)
+    if ns.command in {"reboot", "update", "upgrade"}:
+        return _cmd_reboot_or_maintenance(ns)
     if ns.command == "status":
         return _cmd_status(ns)
     if ns.command == "stop":

@@ -5,8 +5,8 @@
 | Départ | `v0.1.0-alpha-4` |
 | Cible de travail | `v0.1.0-alpha-5`, périmètre à confirmer avant publication |
 | Dernière revue | 18 décembre 2026 |
-| MasterLib revu | [96af7d5](https://github.com/Poparnassus30/MasterLib/commit/96af7d50c030e1e167be90bbb770d31d2e0352c1) |
-| ReineRouge revu | [ceb321d](https://github.com/Poparnassus30/reinerouge/commit/ceb321dfa6c4b7d4a47b49c73599115850645c04) |
+| MasterLib revu | [28f6efd](https://github.com/Poparnassus30/MasterLib/commit/28f6efd91f3d25cf52e7e9ad67cad0f440092b56) |
+| ReineRouge revu | [7107b68](https://github.com/Poparnassus30/reinerouge/commit/7107b6870a1020ce51dfa6f98e385afa255b8e98) |
 | Diagnostic initial figé | [Archive alpha-4](TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) |
 
 ## Règles de suivi
@@ -63,6 +63,8 @@ Dates des commits GitHub en UTC. Les validations de terrain ci-dessus proviennen
 | 2026-12-18 | ReineRouge | [8a44e6f](https://github.com/Poparnassus30/reinerouge/commit/8a44e6f2a82e73b606a948384e2e4f6fde76d446) | Job full D14 et fichiers générés de développement |
 | 2026-12-18 | MasterLib | [96af7d5](https://github.com/Poparnassus30/MasterLib/commit/96af7d50c030e1e167be90bbb770d31d2e0352c1) | D15, synchronisation du carnet |
 | 2026-12-18 | ReineRouge | [ceb321d](https://github.com/Poparnassus30/reinerouge/commit/ceb321dfa6c4b7d4a47b49c73599115850645c04) | D15, exclusions des données locales et synchronisation du carnet |
+| 2026-12-18 | MasterLib | [28f6efd](https://github.com/Poparnassus30/MasterLib/commit/28f6efd91f3d25cf52e7e9ad67cad0f440092b56) | D11, ressources du paquet Python |
+| 2026-12-18 | ReineRouge | [7107b68](https://github.com/Poparnassus30/reinerouge/commit/7107b6870a1020ce51dfa6f98e385afa255b8e98) | D11, synchronisation du carnet |
 
 ## Diagnostic restant
 
@@ -77,7 +79,7 @@ Les descriptions détaillées et les preuves de l’audit initial restent dans l
 | D08 | Ouvert | AUTO, MANUAL et OFF sont déclarés et projetés. Le noyau démarre encore des services via ses méthodes de supervision. Définir et appliquer la politique des services éligibles, les refus et le sort des jobs actifs. Traiter la politique entre nœuds séparément. |
 | D09 | Ouvert | Le catalogue lit les manifestes, mais le contrôleur accepte explicitement Pyreverse. Définir un contrat générique de commandes et paramètres avant un deuxième module. Isoler les erreurs de manifeste et les doublons. |
 | D10 | Ouvert | La relecture de configuration conserve des clés supprimées et avance le mtime avant validation. Lire et valider dans un nouvel objet, conserver la dernière version valide et tester ajout, suppression, erreur et correction. |
-| D11 | Correctif préparé, essai isolé réussi | Déclarer les manifestes, scripts de démarrage et ressources ciblées dans la roue. Résoudre prepare_workspace.sh depuis le paquet installé. La roue de référence les omettait. Vérifier le correctif sur la machine de développement. |
+| D11 | Correctif publié, essai isolé réussi | Les manifestes, scripts et ressources ciblées sont inclus dans la roue. Le démarrage résout le script depuis le paquet installé. Les commits sont publiés. |
 | D12 | Partiel | La suite est passée de 8 à 26 tests avec le lot 1. Ajouter des essais d’intégration reproductibles pour les pannes, la reconnexion, les droits et la charge. Les tests de workers actuels utilisent notamment des simulations. |
 | D13 | Ouvert | Le DOT décrit les sources. Ajouter plus tard une instrumentation ciblée des instances et liens vivants, avec identifiants et durée de vie. Afficher les liens inconnus comme tels. |
 | D14 | Job full publié vérifié | Le manifeste du job 4b90dc43 expose les deux sources, leurs empreintes et les versions des outils. Les sources étaient modifiées au moment du job, avant le commit D14. |
@@ -144,13 +146,23 @@ Le paquet déclare les manifestes de modules, les scripts de démarrage, les scr
 
 Le 18 décembre, une roue a été construite puis installée avec ses dépendances dans une venv temporaire hors dépôt. `pip check` et deux tests de ressources ont réussi. Avec cette installation, `master start`, Pyreverse full et `master stop` ont réussi sur un projet temporaire. Le manifeste v2 contenait les sources application et MasterLib ainsi que les formats DOT et SVG. Aucun test simulé n’a été ajouté ou exécuté pour D11.
 
-L’installation pipx de développement n’a pas été modifiée. Le test couvre Linux avec Graphviz disponible. Les dépendances propres aux anciens modules restent à examiner lors de leur activation. Renseigner les commits D11 après validation et push.
+L’installation pipx de développement n’a pas été modifiée. Le test couvre Linux avec Graphviz disponible. Les dépendances propres aux anciens modules restent à examiner lors de leur activation. Les SHA D11 figurent au journal.
+
+### Exploitation — reboot et moniteurs Rich
+
+Le correctif ajoute `master reboot`. La séquence arrête le projet, appelle update, appelle upgrade si `--upgrade` est fourni puis démarre le projet. La commande revient au terminal après le démarrage. Ouvrir `master monitor` séparément si nécessaire. Un échec d’arrêt ou de démarrage interrompt la séquence. Un échec d’une future opération de maintenance laisse le projet arrêté.
+
+Les points d’entrée update et upgrade annoncent leur absence d’implémentation et ne modifient aucun logiciel. Appelés directement, ils renvoient le code 2. Pendant reboot, ces étapes sont signalées puis ignorées. Aucune mise à jour n’est effectuée.
+
+Chaque moniteur utilise un identifiant par PID et une boîte MasterBus distincte. Les abonnements augmentent le trafic IPC et le coût mémoire et processeur. Les boîtes sont bornées et une boîte saturée peut perdre des événements. `master stop` ferme les moniteurs enregistrés du projet. Ctrl+C ferme seulement le moniteur courant.
+
+Le 18 décembre, un essai isolé a démarré un vrai noyau et cinq moniteurs. Reboot a fermé les cinq moniteurs et redémarré le noyau sans ouvrir Rich. Les commandes update et upgrade ont renvoyé 2. Deux tests de CLI ont réussi sans simulation ajoutée. Validation sur la machine de développement et commits à renseigner.
 
 ### Travaux suivants
 
 | Ordre | Point | Résultat attendu |
 | --- | --- | --- |
-| 1 | D11 | Valider le correctif sur la machine de développement puis reporter les commits. |
+| 1 | Exploitation | Valider reboot sur la machine de développement et reporter les commits. |
 | 2 | D03, D07, D04 | Préparer la trace de routage, la resynchronisation après perte et les droits. Les événements seuls ne montrent pas toutes les requêtes. Mesurer les pertes et tester les refus. |
 | 3 | D05 | Ajouter la première page web en lecture seule. Afficher le graphe statique repliable et les échanges observés, avec horodatage et état de fraîcheur. Garder Rich disponible et vérifier que l’arrêt du serveur web ne coupe pas le noyau. |
 
@@ -158,4 +170,4 @@ Les essais de panne réelle, de charge et d’annulation pendant un job restent 
 
 ### Consigne pour une nouvelle conversation
 
-Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis vérifier la validation D11. Après validation, renseigner ses commits et préparer D03 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
+Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis vérifier la validation de reboot. Après validation, renseigner ses commits et préparer D03 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
