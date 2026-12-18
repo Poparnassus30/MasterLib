@@ -5,6 +5,7 @@
 | Départ | `v0.1.0-alpha-4` |
 | Cible de travail | `v0.1.0-alpha-5`, périmètre à confirmer avant publication |
 | Dernière revue | 18 décembre 2026 |
+| Dernier état de développement vérifié | [MasterLib 39f7408](https://github.com/Poparnassus30/MasterLib/commit/39f74087437f2bbacfda026ccba851e836ae2d18) et [ReineRouge b5da00b](https://github.com/Poparnassus30/reinerouge/commit/b5da00bb9399c52aad3d3ce11849d13ce8205f9b) |
 | MasterLib revu | [29c965f](https://github.com/Poparnassus30/MasterLib/commit/29c965fb59eba778b3766c4d18b7e00aee8c8489) |
 | ReineRouge revu | [7107b68](https://github.com/Poparnassus30/reinerouge/commit/7107b6870a1020ce51dfa6f98e385afa255b8e98) |
 | Diagnostic initial figé | [Archive alpha-4](TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) |
@@ -70,6 +71,12 @@ Dates des commits GitHub en UTC. Les validations de terrain ci-dessus proviennen
 | 2026-12-18 | MasterLib | [580622a](https://github.com/Poparnassus30/MasterLib/commit/580622a47c385eb324af60845d9a7a7ad0837a52) | D03, trace locale des messages et traitements, validation confirmée par Nicolas |
 | 2026-12-18 | MasterLib | [3fc5885](https://github.com/Poparnassus30/MasterLib/commit/3fc58857d45513c254d06f222d90634bdb07d485) | D07, resynchronisation IHM publiée et validée |
 | 2026-12-18 | MasterLib | [29c965f](https://github.com/Poparnassus30/MasterLib/commit/29c965fb59eba778b3766c4d18b7e00aee8c8489) | D04, droits locaux validés par Nicolas |
+| 2026-12-18 | MasterLib | [94c0e6f](https://github.com/Poparnassus30/MasterLib/commit/94c0e6f87175a075ba4d9c297f774924b0ae0fec) | D05a, serveur web local |
+| 2026-12-18 | ReineRouge | [542109f](https://github.com/Poparnassus30/reinerouge/commit/542109fd801645eb372e1c6adb53c77575265cc9) | Synchronisation D04 |
+| 2026-12-18 | MasterLib | [7a3aca0](https://github.com/Poparnassus30/MasterLib/commit/7a3aca0b42f0403c421d0c098c44567441fc18e0) | D05b, registre dynamique |
+| 2026-12-18 | ReineRouge | [b5da00b](https://github.com/Poparnassus30/reinerouge/commit/b5da00bb9399c52aad3d3ce11849d13ce8205f9b) | Synchronisation D05b |
+| 2026-12-18 | MasterLib | [cd5a235](https://github.com/Poparnassus30/MasterLib/commit/cd5a23590738a945154bde5efa3e0f97a9ecd6ec) | D05c, navigation UML |
+| 2026-12-18 | MasterLib | [39f7408](https://github.com/Poparnassus30/MasterLib/commit/39f74087437f2bbacfda026ccba851e836ae2d18) | D05d, visualisation des échanges MasterBus |
 
 ## Diagnostic restant
 
@@ -79,7 +86,7 @@ Les descriptions détaillées et les preuves de l’audit initial restent dans l
 | --- | --- | --- |
 | D03 | Publié et validé par Nicolas | Journal mémoire borné, étapes de routage et signalements explicites des gestionnaires. Les clients non instrumentés restent sans état de traitement confirmé. |
 | D04 | Droits locaux publiés et validés, distant ouvert | Jetons signés par session, profils de routage, réponses corrélées et lecture seule de Rich. L’authentification distante, le transport chiffré et le filtrage des données restent ouverts. |
-| D05 | En cours, D05a à D05c publiés, D05d préparé | Serveur local, registre dynamique et navigation UML validés. Animation des échanges à valider. |
+| D05 | D05a à D05d publiés et validés visuellement | Serveur local, registre dynamique, navigation UML et échanges observés. Améliorations de l’interface à planifier. |
 | D07 | Publié et validé par Nicolas | Flux par génération, révisions stables, reprise sur écart, reconnexion ou absence de métriques. Voir le protocole et les essais ci-dessous. |
 | D08 | Ouvert | AUTO, MANUAL et OFF sont déclarés et projetés. Le noyau démarre encore des services via ses méthodes de supervision. Définir et appliquer la politique des services éligibles, les refus et le sort des jobs actifs. Traiter la politique entre nœuds séparément. |
 | D09 | Ouvert | Le catalogue lit les manifestes, mais le contrôleur accepte explicitement Pyreverse. Définir un contrat générique de commandes et paramètres avant un deuxième module. Isoler les erreurs de manifeste et les doublons. |
@@ -212,11 +219,12 @@ l’ouverture de la page. Base ReineRouge publiée
   dans ReineRouge [b5da00b](https://github.com/Poparnassus30/reinerouge/commit/b5da00bb9399c52aad3d3ce11849d13ce8205f9b).
 - D05c publié dans [cd5a235](https://github.com/Poparnassus30/MasterLib/commit/cd5a23590738a945154bde5efa3e0f97a9ecd6ec).
   Nicolas a confirmé le fonctionnement et la publication. Le carnet de
-  ReineRouge reste sur D05b au commit b5da00b et sera synchronisé avec D05d.
-- D05d prépare la lecture à la demande de la trace D03 avec un profil web
+  ReineRouge reste sur D05b au commit b5da00b et sera synchronisé avec le carnet actualisé.
+- D05d publié dans [39f7408](https://github.com/Poparnassus30/MasterLib/commit/39f74087437f2bbacfda026ccba851e836ae2d18). Il fournit
+  la lecture à la demande de la trace D03 avec un profil web
   dédié en lecture seule. La page affiche les échanges et leurs étapes.
   L’animation est désactivée par défaut. Les pertes de journal et les
-  redémarrages de broker sont signalés. La validation visuelle reste attendue.
+  redémarrages de broker sont signalés. Nicolas a confirmé l’affichage et le filtrage.
 - L’IHM métier de chaque `app_core` reste sous sa responsabilité. Son serveur
   éventuel sera indépendant et hors D05. L’accès distant reste lié à D04.
 
@@ -235,15 +243,14 @@ Les tests d’intégration locaux ont réussi avec Pylint 3.0.4 et 4.2.0 sur de
 vrais processus et un job full. Ils vérifient les relations, la provenance,
 les droits HTTP et le refus des rapports incohérents ou liés symboliquement.
 Le parseur a aussi lu les DOT générés sur les sources MasterLib.
-La syntaxe JavaScript a été vérifiée. Le rendu dans un navigateur reste à
-valider sur la machine de Nicolas. Aucun simulateur de production ajouté.
+La syntaxe JavaScript a été vérifiée. Nicolas a confirmé le rendu dans son navigateur. Aucun simulateur de production ajouté.
 Aucune dépendance Python ou JavaScript supplémentaire.
 
-D05c est publié dans cd5a235. D05d et les mesures de charge D17 restent ouverts.
+D05c est publié dans cd5a235. D05d est publié dans 39f7408. Les mesures de charge D17 restent ouvertes.
 Les graphes décrivent le code statique, les instances et les échanges nécessitent
 leurs sources d’observation respectives. Voir [MASTERIHM_WEB.md](MASTERIHM_WEB.md).
 
-### D05d — préparation du 18 décembre 2026
+### D05d — suivi du 18 décembre 2026
 
 Le serveur web lit le journal MasterBus sur demande HTTP authentifiée avec
 un jeton dédié `web_trace`. L’onglet démarre au dernier événement disponible,
@@ -256,11 +263,39 @@ dans [MASTERIHM_WEB.md](MASTERIHM_WEB.md).
 Un test d’intégration sur un vrai noyau et un vrai broker a vérifié la trace
 d’une requête, la protection HTTP et la reprise après redémarrage du broker.
 Les tests de droits MasterBus couvrent le profil en lecture seule. La syntaxe
-JavaScript a été vérifiée. Le rendu visuel et les coûts sous charge restent
-à valider. Aucun simulateur de production ni dépendance supplémentaire ajouté.
+JavaScript a été vérifiée. Les coûts sous charge restent à mesurer. Aucun simulateur de production ni dépendance supplémentaire ajouté.
 
-D05d attend la validation sur la machine de Nicolas. Mesurer ensuite D17,
-notamment le coût de plusieurs onglets et la rétention sous forte activité.
+Nicolas a confirmé l’affichage et le filtrage sur sa machine. D05d est publié
+dans 39f7408. Mesurer en D17 le coût de plusieurs onglets et la rétention
+sous forte activité.
+
+### Améliorations futures de l’IHM web
+
+#### Actualiser le graphe UML depuis la page
+
+Idée relevée le 18 décembre 2026. À étudier après D05d.
+
+Aujourd’hui, la page récupère les identifiants des jobs Pyreverse full terminés
+dans le registre du noyau courant. La liste est triée par date de fin décroissante.
+Le choix d’un job déjà sélectionné est conservé. « Afficher le graphe » charge
+les rapports existants de ce job. Il ne lance aucun job.
+
+Évolution souhaitée
+
+- Ajouter un bouton « Actualiser UML » pour lancer explicitement une nouvelle
+  analyse Pyreverse full depuis l’IHM.
+- Définir les sources à analyser et afficher leur périmètre avant le lancement.
+  Prévoir ReineRouge et MasterLib ensemble lorsque cette source est configurée.
+- Faire passer la demande autorisée par MasterService et le mécanisme de jobs.
+  La page reste en lecture seule tant que ce contrat de commande et ses droits
+  spécifiques ne sont pas définis.
+- Afficher l’identifiant, l’état et l’échec éventuel du job. Éviter les demandes
+  en double pendant une analyse. Charger les nouveaux rapports DOT après succès.
+- Conserver la possibilité de consulter les anciens jobs du registre.
+  Prévoir aussi un simple rechargement des résultats existants sans relancer
+  l’analyse. Évaluer le coût du job et les limites de fréquence avec D17.
+
+Aucun bouton de lancement ni droit supplémentaire n’est ajouté à ce stade.
 
 ### Travaux suivants
 
@@ -268,10 +303,23 @@ notamment le coût de plusieurs onglets et la rétention sous forte activité.
 | --- | --- | --- |
 | 1 | Exploitation | Reboot et visibilité des PID validés sur la machine de développement et publiés dans MasterLib. |
 | 2 | D03, D07, D04 | Trace, resynchronisation et droits locaux publiés et validés. Les accès distants restent ouverts. |
-| 3 | D05 | Ajouter la première page web en lecture seule. Afficher le graphe statique repliable et les échanges observés, avec horodatage et état de fraîcheur. Garder Rich disponible et vérifier que l’arrêt du serveur web ne coupe pas le noyau. |
+| 3 | D05 | Première page web locale publiée et validée visuellement, avec registre, UML repliable et échanges observés. Conserver Rich. Les améliorations futures sont listées plus haut. |
+| 4 | D17 | Mesurer CPU, mémoire, latence, volume et pertes sur un job réel, animation coupée puis activée, avec un puis plusieurs onglets. Relever les limites avant d’ajuster le code. |
+| 5 | D01, D02, D18, D12 | Compléter les essais sur instance isolée pour l’arrêt avec job actif, la panne réelle, la reconnexion et l’annulation concurrente avec la fin du job. |
+| 6 | D08, D09, D10 | Traiter ensuite la politique AUTO/MANUAL/OFF, le contrat générique des modules puis la relecture fiable de la configuration. |
 
-Les essais de panne réelle, de charge et d’annulation pendant un job restent ouverts. D08 à D10, D13, D16 et D17 gardent leur statut dans le diagnostic. Confirmer le périmètre de la prochaine alpha après validation des lots.
+Les essais de panne réelle, de charge et d’annulation pendant un job restent ouverts. D04 distant, D13 et D16 gardent leur statut dans le diagnostic. Confirmer le périmètre de la prochaine alpha après validation des lots.
 
 ### Consigne pour une nouvelle conversation
 
-Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne. D04 local est validé dans 29c965f. D05a est publié dans 94c0e6f. D05b est publié dans 7a3aca0 et b5da00b. D05c est publié dans cd5a235. D05d est préparé sur cette base, sous réserve de validation locale et de publication. Vérifier la synchronisation du carnet et poursuivre D05 par étapes. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
+Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes
+`dev` et les différences en ligne. D05d est publié dans 39f7408 et validé
+visuellement. La demande de lancement UML depuis la page figure dans les
+améliorations futures. Vérifier que les deux carnets sont synchronisés.
+
+La prochaine étape proposée est D17, une mesure de charge sur une instance
+isolée. Les compléments de tests D01, D02, D18 et D12 restent ouverts. Mettre à
+jour seulement les lignes concernées du carnet à chaque commit, ajouter la date
+et les preuves au journal, puis synchroniser les deux dépôts. Nicolas réalise
+les commits signés et les push. Vérifier ensuite en ligne. Aucun nouveau tag
+avant validation du périmètre.
