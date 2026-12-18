@@ -14,6 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from mastermodule.module.module_pyreverse.provenance import git_provenance, source_fingerprint, tool_versions
+
 
 ALLOWED_FORMATS = frozenset({"svg", "dot"})
 ALLOWED_MODES = ("quick", "full")
@@ -185,9 +187,51 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
         scope = _full_scope(source_root, output)
     else:
         scope = nullcontext(source_root)
+    # Les sources originales et l'arbre temporaire sont décrits séparément.
+    # En mode full, les marqueurs __init__.py ajoutés à la copie influencent
+    # l'empreinte de l'entrée réellement fournie à Pyreverse.
+    if mode == "full":
+        library_root = Path(__file__).resolve().parents[3]
+        source_groups = []
+        if source_root != library_root:
+            source_groups.append(("application", source_root, None, True))
+        source_groups.append((
+            "masterlib", library_root,
+            [library_root / name for name in MASTERLIB_PACKAGES], False,
+        ))
+    else:
+        selected = [
+            source_root / name if (source_root / name).is_dir()
+            else source_root / f"{name}.py"
+            for name in targets
+        ]
+        source_groups = [("application", source_root, selected, False)]
+
+    def observe_sources():
+        return [
+            {
+                "role": role,
+                "root": str(root),
+                "git": git_provenance(root),
+                "fingerprint": source_fingerprint(
+                    root, selected_paths, EXCLUDED_SOURCE_DIRS,
+                    skip_root_init=skip_init,
+                ),
+            }
+            for role, root, selected_paths, skip_init in source_groups
+        ]
+
+    sources_before = observe_sources()
+    versions = tool_versions(dot_binary)
     logger.info("Analyse Pyreverse démarrée source=%s format=%s mode=%s", source, output_format, mode)
     try:
         with scope as analysis_root:
+            if mode == "full":
+                analysis_fingerprint = source_fingerprint(
+                    analysis_root, None, EXCLUDED_SOURCE_DIRS,
+                )
+            else:
+                analysis_fingerprint = sources_before[0]["fingerprint"]
             if "," in str(analysis_root):
                 raise ValueError("Le chemin de la source ne doit pas contenir de virgule.")
             if mode == "full":
@@ -219,6 +263,7 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
         logger.error("Pyreverse a dépassé le délai de %s secondes.", timeout)
         raise TimeoutError(f"Pyreverse a dépassé le délai de {timeout} secondes.") from exc
 
+    sources_after = observe_sources()
     for line in (result.stdout or "").splitlines():
         logger.info("pyreverse: %s", line)
     for line in (result.stderr or "").splitlines():
@@ -254,7 +299,7 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
         request_context = {"origin": "system.manual", "actor_id": "unknown"}
     manifest_path = output / "job_manifest.json"
     manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "job_id": payload.get("job_id"),
         "module_id": payload.get("module_id", "pyreverse"),
         "command": payload.get("command", "pyreverse.analyze"),
@@ -262,6 +307,18 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
         "source_path": str(source),
         "mode": mode,
         "source_roots": [str(root) for root in roots],
+        "provenance": {
+            "sources": sources_before,
+            "analysis_fingerprint": analysis_fingerprint,
+            "sources_changed_during_analysis": any(
+                before["fingerprint"] != after["fingerprint"]
+                or before["git"]["commit"] != after["git"]["commit"]
+                for before, after in zip(sources_before, sources_after)
+            ),
+            "tools": versions,
+            "excluded_directories": sorted(EXCLUDED_SOURCE_DIRS),
+            "masterlib_packages": list(MASTERLIB_PACKAGES) if mode == "full" else [],
+        },
         "format": output_format,
         "formats": formats,
         "created_at": datetime.now(timezone.utc).isoformat(),
