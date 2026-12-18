@@ -41,15 +41,31 @@ Un autre processus du même compte, ou root, peut accéder au secret. Ne pas
 partager le lien ni exposer ce serveur par un tunnel. L’accès distant demandera
 une authentification, un transport sécurisé et une politique de filtrage.
 
-La première page affiche un résumé actualisé à la demande. Elle ne permet pas
+La page affiche les données de supervision en lecture seule. Elle ne permet pas
 encore de commander les services.
+
+## D05b — registre et actualisation
+
+Le serveur web s’abonne une fois aux changements et aux métriques de ServiceIhm.
+Il charge un snapshot initial, applique les révisions avec `SnapshotSync` et
+recharge l’état après un écart ou une reconnexion. Les onglets lisent ce cache.
+Une interruption laisse le dernier état visible avec un avertissement de
+fraîcheur. Les mesures de processus proviennent de ServiceIhm.
+
+La page présente l’arbre du registre, les PID, TID, PPID, états, relations,
+mesures CPU/RAM et incidents. Les branches peuvent être repliées.
+L’actualisation automatique interroge le serveur toutes les cinq secondes
+lorsque l’onglet est visible. La case permet de l’arrêter et le bouton conserve
+l’actualisation manuelle. Après des erreurs HTTP, le délai augmente jusqu’à
+30 secondes. Une réponse conditionnelle évite de retransmettre un état inchangé.
+Le navigateur ne reçoit aucun droit de commande.
 
 ## Étapes prévues
 
 | Étape | Affichage | État |
 | --- | --- | --- |
-| D05a | Serveur local supervisé et résumé du snapshot | Patch préparé, validation sur la machine de Nicolas attendue |
-| D05b | Registre, services, processus, incidents et mises à jour de l’état | À faire |
+| D05a | Serveur local supervisé et résumé du snapshot | Validé et publié dans 94c0e6f |
+| D05b | Registre, services, processus, incidents et mises à jour de l’état | Patch préparé, validation locale attendue |
 | D05c | Graphes de classes et paquets Pyreverse full, navigation repliable | À faire |
 | D05d | Échanges observés sur MasterBus, horodatage et animation activable | À faire |
 

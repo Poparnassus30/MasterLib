@@ -79,7 +79,7 @@ Les descriptions détaillées et les preuves de l’audit initial restent dans l
 | --- | --- | --- |
 | D03 | Publié et validé par Nicolas | Journal mémoire borné, étapes de routage et signalements explicites des gestionnaires. Les clients non instrumentés restent sans état de traitement confirmé. |
 | D04 | Droits locaux publiés et validés, distant ouvert | Jetons signés par session, profils de routage, réponses corrélées et lecture seule de Rich. L’authentification distante, le transport chiffré et le filtrage des données restent ouverts. |
-| D05 | En cours, D05a préparé | Serveur local supervisé et résumé en lecture seule. D05b registre, D05c UML et D05d animation restent à valider. |
+| D05 | En cours, D05a publié, D05b préparé | Serveur local et registre dynamique en lecture seule. D05c UML et D05d animation restent à faire. |
 | D07 | Publié et validé par Nicolas | Flux par génération, révisions stables, reprise sur écart, reconnexion ou absence de métriques. Voir le protocole et les essais ci-dessous. |
 | D08 | Ouvert | AUTO, MANUAL et OFF sont déclarés et projetés. Le noyau démarre encore des services via ses méthodes de supervision. Définir et appliquer la politique des services éligibles, les refus et le sort des jobs actifs. Traiter la politique entre nœuds séparément. |
 | D09 | Ouvert | Le catalogue lit les manifestes, mais le contrôleur accepte explicitement Pyreverse. Définir un contrat générique de commandes et paramètres avant un deuxième module. Isoler les erreurs de manifeste et les doublons. |
@@ -199,24 +199,26 @@ Nicolas a confirmé les 13 tests ciblés réussis et un job Pyreverse full termi
 
 Les jetons sont des secrets au porteur. Des processus sous le même compte ou root peuvent accéder aux secrets selon les protections de l’OS. L’identité des nœuds, le chiffrement et le filtrage pour une exposition distante restent ouverts. Aucun accès distant n’est activé.
 
-### D05 — IHM web MasterLib, préparation du 18 décembre 2026
+### D05 — IHM web MasterLib, suivi du 18 décembre 2026
 
-Base MasterLib publiée [e19ed90](https://github.com/Poparnassus30/MasterLib/commit/e19ed902ba78469438878106e2ee66c670d48891).
-Base ReineRouge publiée [542109f](https://github.com/Poparnassus30/reinerouge/commit/542109fd801645eb372e1c6adb53c77575265cc9).
+D05a publié dans [94c0e6f](https://github.com/Poparnassus30/MasterLib/commit/94c0e6f87175a075ba4d9c297f774924b0ae0fec).
+Nicolas a confirmé l’affichage du serveur web et de son PID dans Rich ainsi que
+l’ouverture de la page. Base ReineRouge publiée
+[542109f](https://github.com/Poparnassus30/reinerouge/commit/542109fd801645eb372e1c6adb53c77575265cc9).
 
-- D05a prépare un processus HTTP local supervisé par MasterKernel, un accès
-  `master web` et un résumé en lecture seule obtenu via ServiceIhm et MasterBus.
-  Les tests locaux sur processus réels et sur paquet installé ont réussi.
+- D05b prépare le registre repliable, les PID/TID/PPID, états, relations,
+  CPU/RAM, incidents et l’actualisation automatique. Un seul abonnement web
+  MasterBus alimente tous les onglets. Les tests sur processus réels couvrent
+  la reprise après redémarrage du broker et la supervision du serveur web.
   Validation sur la machine de Nicolas et publication encore attendues.
-- D05b ajoutera le registre, les services, les processus, les incidents et
-  l’actualisation de l’état. D05c affichera les graphes Pyreverse full avec
-  navigation repliable. D05d affichera les échanges observés avec horodatage et
-  animation désactivée par défaut. Interrupteur coupé, la page ne demandera plus
-  les traces destinées à l’animation. La trace D03 restera indépendante.
+- D05c affichera les graphes Pyreverse full avec navigation repliable.
+  D05d affichera les échanges observés avec horodatage et animation désactivée
+  par défaut. Interrupteur coupé, la page ne demandera plus les traces destinées
+  à l’animation. La trace D03 restera indépendante.
 - L’IHM métier de chaque `app_core` reste sous sa responsabilité. Son serveur
   éventuel sera indépendant et hors D05. L’accès distant reste lié à D04.
 
-Voir [MASTERIHM_WEB.md](MASTERIHM_WEB.md) pour le fonctionnement et les limites.
+Voir [MASTERIHM_WEB.md](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/MASTERIHM_WEB.md) pour le fonctionnement et les limites.
 
 ### Travaux suivants
 
@@ -230,4 +232,4 @@ Les essais de panne réelle, de charge et d’annulation pendant un job restent 
 
 ### Consigne pour une nouvelle conversation
 
-Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne. D04 local est validé dans 29c965f. D05a est préparé sur la base e19ed90, sous réserve de validation locale et de publication. Vérifier la synchronisation du carnet et poursuivre D05 par étapes. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
+Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne. D04 local est validé dans 29c965f. D05a est publié dans 94c0e6f. D05b est préparé sur cette base, sous réserve de validation locale et de publication. Vérifier la synchronisation du carnet et poursuivre D05 par étapes. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.

@@ -9,11 +9,41 @@
 </head>
 <body>
   <main>
-    <h1>MasterLib · Supervision</h1>
-    <p>État local du noyau en lecture seule.</p>
-    <button id="refresh" type="button">Actualiser l’état</button>
-    <p id="status" role="status">Connexion…</p>
-    <dl id="summary"></dl>
+    <header>
+      <h1>MasterLib · Supervision</h1>
+      <p>État local de l’instance en lecture seule.</p>
+      <div class="controls">
+        <button id="refresh" type="button">Actualiser l’état</button>
+        <label><input id="automatic" type="checkbox" checked> Actualisation automatique</label>
+      </div>
+      <p id="status" role="status">Connexion…</p>
+    </header>
+    <section aria-labelledby="summary-title">
+      <h2 id="summary-title">Instance</h2>
+      <dl id="summary"></dl>
+    </section>
+    <section aria-labelledby="registry-title">
+      <h2 id="registry-title">Registre local</h2>
+      <p>Déplier les éléments pour voir leurs enfants.</p>
+      <div class="table-wrap">
+        <table id="registry">
+          <thead><tr>
+            <th>Élément</th><th>PID</th><th>TID</th><th>PPID</th>
+            <th>CPU</th><th>RAM</th><th>État</th><th>Souhaité</th><th>Relations</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="incidents-title">
+      <h2 id="incidents-title">Incidents récents</h2>
+      <div class="table-wrap">
+        <table id="incidents">
+          <thead><tr><th>Heure</th><th>Code</th><th>Composant</th><th>Diagnostic</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 </body>
 </html>

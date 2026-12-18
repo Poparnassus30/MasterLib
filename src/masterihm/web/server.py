@@ -5,15 +5,14 @@ from __future__ import annotations
 import hmac
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
-import logging
 import os
 from pathlib import Path
 import secrets
 import signal
 import threading
 
-from masterbus import MasterBusClient
 from masterihm.web.endpoint import endpoint_path, remove_endpoint, write_endpoint
+from masterihm.web.snapshot_feed import WebSnapshotFeed
 
 _ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -27,8 +26,8 @@ _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; "
 class WebServer(HTTPServer):
     """Le serveur écoute uniquement sur IPv4 loopback."""
 
-    def __init__(self, client: MasterBusClient, token: str):
-        self.client = client
+    def __init__(self, feed: WebSnapshotFeed, token: str):
+        self.feed = feed
         self.token = token
         super().__init__(("127.0.0.1", 0), WebHandler)
         self.timeout = 0.25
@@ -45,10 +44,13 @@ class WebHandler(BaseHTTPRequestHandler):
         # Les URLs et les en-têtes peuvent contenir des secrets.
         pass
 
-    def _respond(self, status: int, body: bytes, content_type: str) -> None:
+    def _respond(self, status: int, body: bytes, content_type: str, *, etag: str | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
+        if status != 304:
+            self.send_header("Content-Length", str(len(body)))
+        if etag is not None:
+            self.send_header("ETag", etag)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy", _CSP)
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -80,19 +82,20 @@ class WebHandler(BaseHTTPRequestHandler):
         if not hmac.compare_digest(supplied.encode(), ("Bearer " + self.server.token).encode()):
             self._json(401, {"error": "Authentification locale requise."})
             return
-        try:
-            snapshot = self.server.client.request("masterihm.service", "ihm.snapshot", {}, timeout=3)
-            if not snapshot.get("ok") or not isinstance(snapshot.get("snapshot"), dict):
-                raise ValueError("Snapshot indisponible.")
-        except Exception:
+        snapshot, etag = self.server.feed.current()
+        if snapshot is None:
             self._json(503, {"error": "ServiceIhm indisponible."})
             return
-        self._json(200, snapshot)
+        if self.headers.get("If-None-Match") == etag:
+            self._respond(304, b"", "application/json; charset=utf-8", etag=etag)
+            return
+        self._respond(200, json.dumps(snapshot, ensure_ascii=False).encode("utf-8"),
+                      "application/json; charset=utf-8", etag=etag)
 
 
 def main() -> int:
-    client = MasterBusClient.from_environment(timeout=3)
-    path = endpoint_path(client.endpoint_file)
+    path = endpoint_path(os.environ["MASTERLIB_BUS_ENDPOINT_FILE"])
+    feed = WebSnapshotFeed()
     parent_pid = int(os.environ["MASTERLIB_WEB_PARENT_PID"])
     stop = threading.Event()
     def request_stop(_signum, _frame):
@@ -104,9 +107,9 @@ def main() -> int:
     try:
         if os.name == "posix" and os.getppid() != parent_pid:
             return 1
-        client.connect()
+        feed.start()
         token = secrets.token_hex(32)
-        server = WebServer(client, token)
+        server = WebServer(feed, token)
         write_endpoint(path, port=server.server_port, token=token, pid=os.getpid())
         while not stop.is_set():
             if os.name == "posix" and os.getppid() != parent_pid:
@@ -119,8 +122,5 @@ def main() -> int:
         remove_endpoint(path, os.getpid())
         if server is not None:
             server.server_close()
-        try:
-            client.close()
-        except Exception:
-            logging.getLogger(__name__).warning("Fermeture du client MasterBus web impossible.")
+        feed.stop()
     return 0

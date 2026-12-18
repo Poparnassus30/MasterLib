@@ -57,14 +57,18 @@ class WebIhmLocalTests(unittest.TestCase):
         log = self.project / "data/logs/masterkernel.log"
         self.fail("Serveur web absent. Journal : " + (log.read_text()[-5000:] if log.exists() else "absent"))
 
-    def get(self, data, path, headers=None, method="GET"):
+    def request(self, data, path, headers=None, method="GET"):
         connection = http.client.HTTPConnection("127.0.0.1", data["port"], timeout=8)
         try:
             connection.request(method, path, headers=headers or {})
             response = connection.getresponse()
-            return response.status, response.read()
+            return response.status, response.read(), dict(response.getheaders())
         finally:
             connection.close()
+
+    def get(self, data, path, headers=None, method="GET"):
+        status, body, _headers = self.request(data, path, headers, method)
+        return status, body
 
     @unittest.skipUnless(os.name == "posix", "Supervision des processus POSIX")
     def test_supervision_access_restart_and_stop(self):
@@ -89,6 +93,30 @@ class WebIhmLocalTests(unittest.TestCase):
             state = json.loads(body)["snapshot"]
             self.assertEqual(state["app"], "webtest")
             self.assertTrue(state["kernel"]["running"])
+            entries = state["registry"]["entries"]
+            web = next(entry for entry in entries.values() if entry.get("nom") == "masterihm.web")
+            self.assertEqual(web["pid"], data["pid"])
+            self.assertEqual(web["ppid"], state["kernel"]["pid"])
+            # Le cache HTTP ne redemande pas un snapshot au bus pour chaque onglet.
+            for _ in range(10):
+                status, body, response_headers = self.request(data, "/api/snapshot", headers)
+                payload = json.loads(body)
+                self.assertFalse(payload["availability"]["stale"])
+                etag = response_headers["ETag"]
+                status, body, _ = self.request(data, "/api/snapshot", {**headers, "If-None-Match": etag})
+                if status == 304:
+                    self.assertEqual(body, b"")
+                    break
+            else:
+                self.fail("Aucune réponse conditionnelle 304.")
+            deadline = time.monotonic() + 6
+            while time.monotonic() < deadline:
+                status, body = self.get(data, "/api/snapshot", {**headers, "If-None-Match": etag})
+                if status == 200 and json.loads(body)["metrics"]["metrics_sequence"] > payload["metrics"]["metrics_sequence"]:
+                    break
+                time.sleep(0.15)
+            else:
+                self.fail("Les métriques web ne sont pas actualisées.")
             # Le PID appartient au processus lancé par ce noyau isolé.
             os.kill(data["pid"], signal.SIGKILL)
             successor = self.wait_endpoint(old_pid=data["pid"])
@@ -101,6 +129,40 @@ class WebIhmLocalTests(unittest.TestCase):
             self.cli("stop", check=False)
         self.assertFalse(self.endpoint.exists())
         self.assertNotEqual(self.cli("web", check=False).returncode, 0)
+
+    @unittest.skipUnless(os.name == "posix", "Supervision des processus POSIX")
+    def test_feed_recovers_after_real_broker_restart(self):
+        import psutil
+
+        try:
+            self.cli("start")
+            data = self.wait_endpoint()
+            headers = {"Authorization": "Bearer " + data["token"]}
+            status, body = self.get(data, "/api/snapshot", headers)
+            self.assertEqual(status, 200)
+            state = json.loads(body)["snapshot"]
+            broker = next(entry for entry in state["registry"]["entries"].values()
+                          if entry.get("nom") == "masterbus" and entry.get("type") == "subprocess")
+            process = psutil.Process(broker["pid"])
+            self.assertEqual(process.ppid(), state["kernel"]["pid"])
+            process.kill()
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                status, body = self.get(data, "/api/snapshot", headers)
+                if status == 200:
+                    payload = json.loads(body)
+                    entries = payload["snapshot"]["registry"]["entries"].values()
+                    replacement = next((entry for entry in entries if entry.get("nom") == "masterbus"
+                                        and entry.get("type") == "subprocess"), {})
+                    if (not payload["availability"]["stale"] and replacement.get("pid")
+                            and replacement["pid"] != broker["pid"]
+                            and replacement.get("state") == "RUNNING"):
+                        break
+                time.sleep(0.25)
+            else:
+                self.fail("Le flux web n’a pas repris après la relance de MasterBus.")
+        finally:
+            self.cli("stop", check=False)
 
     @unittest.skipUnless(os.name == "posix", "Permissions POSIX")
     def test_endpoint_rejects_public_files_and_symlinks(self):
