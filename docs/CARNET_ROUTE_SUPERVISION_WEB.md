@@ -5,8 +5,8 @@
 | Départ | `v0.1.0-alpha-4` |
 | Cible de travail | `v0.1.0-alpha-5`, périmètre à confirmer avant publication |
 | Dernière revue | 18 décembre 2026 |
-| MasterLib revu | [310e8bb](https://github.com/Poparnassus30/MasterLib/commit/310e8bb73d40bccdd3657576cd66f5758dab3a08) |
-| ReineRouge revu | [8a44e6f](https://github.com/Poparnassus30/reinerouge/commit/8a44e6f2a82e73b606a948384e2e4f6fde76d446) |
+| MasterLib revu | [96af7d5](https://github.com/Poparnassus30/MasterLib/commit/96af7d50c030e1e167be90bbb770d31d2e0352c1) |
+| ReineRouge revu | [ceb321d](https://github.com/Poparnassus30/reinerouge/commit/ceb321dfa6c4b7d4a47b49c73599115850645c04) |
 | Diagnostic initial figé | [Archive alpha-4](TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) |
 
 ## Règles de suivi
@@ -61,7 +61,8 @@ Dates des commits GitHub en UTC. Les validations de terrain ci-dessus proviennen
 | 2026-12-18 | ReineRouge | [5fe8006](https://github.com/Poparnassus30/reinerouge/commit/5fe8006c96b5f4ff27e952a7b888ef47161fbe85) | Même carnet de reprise |
 | 2026-12-18 | MasterLib | [310e8bb](https://github.com/Poparnassus30/MasterLib/commit/310e8bb73d40bccdd3657576cd66f5758dab3a08) | D14, provenance Pyreverse v2 et tests réels |
 | 2026-12-18 | ReineRouge | [8a44e6f](https://github.com/Poparnassus30/reinerouge/commit/8a44e6f2a82e73b606a948384e2e4f6fde76d446) | Job full D14 et fichiers générés de développement |
-| 2026-12-18 | ReineRouge | D15, commit à renseigner après push | Exclusions des données locales et synchronisation du carnet |
+| 2026-12-18 | MasterLib | [96af7d5](https://github.com/Poparnassus30/MasterLib/commit/96af7d50c030e1e167be90bbb770d31d2e0352c1) | D15, synchronisation du carnet |
+| 2026-12-18 | ReineRouge | [ceb321d](https://github.com/Poparnassus30/reinerouge/commit/ceb321dfa6c4b7d4a47b49c73599115850645c04) | D15, exclusions des données locales et synchronisation du carnet |
 
 ## Diagnostic restant
 
@@ -76,11 +77,11 @@ Les descriptions détaillées et les preuves de l’audit initial restent dans l
 | D08 | Ouvert | AUTO, MANUAL et OFF sont déclarés et projetés. Le noyau démarre encore des services via ses méthodes de supervision. Définir et appliquer la politique des services éligibles, les refus et le sort des jobs actifs. Traiter la politique entre nœuds séparément. |
 | D09 | Ouvert | Le catalogue lit les manifestes, mais le contrôleur accepte explicitement Pyreverse. Définir un contrat générique de commandes et paramètres avant un deuxième module. Isoler les erreurs de manifeste et les doublons. |
 | D10 | Ouvert | La relecture de configuration conserve des clés supprimées et avance le mtime avant validation. Lire et valider dans un nouvel objet, conserver la dernière version valide et tester ajout, suppression, erreur et correction. |
-| D11 | Ouvert | Une roue locale construite depuis le code revu omet le manifeste Pyreverse et les scripts de préparation et d’installation. Déclarer les ressources et tester une installation isolée hors dépôt, sans modifier pipx de développement. |
+| D11 | Correctif préparé, essai isolé réussi | Déclarer les manifestes, scripts de démarrage et ressources ciblées dans la roue. Résoudre prepare_workspace.sh depuis le paquet installé. La roue de référence les omettait. Vérifier le correctif sur la machine de développement. |
 | D12 | Partiel | La suite est passée de 8 à 26 tests avec le lot 1. Ajouter des essais d’intégration reproductibles pour les pannes, la reconnexion, les droits et la charge. Les tests de workers actuels utilisent notamment des simulations. |
 | D13 | Ouvert | Le DOT décrit les sources. Ajouter plus tard une instrumentation ciblée des instances et liens vivants, avec identifiants et durée de vie. Afficher les liens inconnus comme tels. |
 | D14 | Job full publié vérifié | Le manifeste du job 4b90dc43 expose les deux sources, leurs empreintes et les versions des outils. Les sources étaient modifiées au moment du job, avant le commit D14. |
-| D15 | Exclusions proposées, validation locale attendue | ReineRouge suit 59 fichiers générés dans les journaux, le registre, les rapports, les scans et `tmp`. Les exclure du suivi courant en les conservant sur disque. Examiner les données sensibles et sauvegarder l’identité de chaque nœud avant la mise à jour des autres clones. |
+| D15 | Exclusions publiées et job validé | ReineRouge ne suit plus les fichiers générés ciblés. Le job full 18b1273b a abouti après les exclusions. Les données déjà publiées restent dans l’historique. Examiner les données sensibles et sauvegarder l’identité de chaque nœud avant la mise à jour des autres clones. |
 | D16 | Ouvert | `src/app.py` est le point d’entrée actuel de ReineRouge et son traitement métier comporte `not_implemented`. Distinguer code actif et historique dans la navigation, puis ajouter les contrats métier séparément. |
 | D17 | À mesurer | Les snapshots, graphes et futures traces ont un coût. Mesurer fréquence, volume, latence et mémoire sous charge. Borner les files et la rétention, rendre les pertes visibles. |
 
@@ -135,19 +136,26 @@ La commande `git rm --cached` retire les chemins de l’index en conservant les 
 
 Les anciens commits et tags conservent les fichiers déjà publiés. Examiner les chemins et secrets éventuellement présents dans cet historique. Toute rotation de secret ou réécriture de l’historique demande une intervention distincte. Aucune purge automatique des rapports ou journaux locaux n’est ajoutée. Les exemples à versionner pourront être sélectionnés et nettoyés dans `docs/examples/`.
 
-Valider avec `git check-ignore`, `git ls-files` et un nouveau job Pyreverse. Reporter les SHA des commits D15 dans une révision ultérieure du carnet.
+Valider avec `git check-ignore`, `git ls-files` et un nouveau job Pyreverse. Les SHA D15 sont consignés dans le journal. Le job full du 18 décembre a produit les quatre artefacts et Git ignore les chemins ciblés.
+
+### D11 — ressources du paquet installé
+
+Le paquet déclare les manifestes de modules, les scripts de démarrage, les scripts d’audit réseau et le contrat textuel. Le démarrage résout le script de préparation relativement au paquet Python. Le script d’installation reste disponible comme ressource et conserve ses hypothèses sur le dépôt source.
+
+Le 18 décembre, une roue a été construite puis installée avec ses dépendances dans une venv temporaire hors dépôt. `pip check` et deux tests de ressources ont réussi. Avec cette installation, `master start`, Pyreverse full et `master stop` ont réussi sur un projet temporaire. Le manifeste v2 contenait les sources application et MasterLib ainsi que les formats DOT et SVG. Aucun test simulé n’a été ajouté ou exécuté pour D11.
+
+L’installation pipx de développement n’a pas été modifiée. Le test couvre Linux avec Graphviz disponible. Les dépendances propres aux anciens modules restent à examiner lors de leur activation. Renseigner les commits D11 après validation et push.
 
 ### Travaux suivants
 
 | Ordre | Point | Résultat attendu |
 | --- | --- | --- |
-| 1 | D15 | Valider les exclusions et la conservation des fichiers locaux avec un nouveau job. Examiner les données sensibles déjà publiées. |
-| 2 | D11 | Déclarer les ressources nécessaires au paquet, notamment le manifeste Pyreverse et les scripts de préparation. Construire une roue propre et la tester dans un environnement temporaire hors dépôt, avec découverte et exécution quick/full. Garder l’installation pipx de développement intacte. |
-| 3 | D03, D07, D04 | Préparer la trace de routage, la resynchronisation après perte et les droits. Les événements seuls ne montrent pas toutes les requêtes. Mesurer les pertes et tester les refus. |
-| 4 | D05 | Ajouter la première page web en lecture seule. Afficher le graphe statique repliable et les échanges observés, avec horodatage et état de fraîcheur. Garder Rich disponible et vérifier que l’arrêt du serveur web ne coupe pas le noyau. |
+| 1 | D11 | Valider le correctif sur la machine de développement puis reporter les commits. |
+| 2 | D03, D07, D04 | Préparer la trace de routage, la resynchronisation après perte et les droits. Les événements seuls ne montrent pas toutes les requêtes. Mesurer les pertes et tester les refus. |
+| 3 | D05 | Ajouter la première page web en lecture seule. Afficher le graphe statique repliable et les échanges observés, avec horodatage et état de fraîcheur. Garder Rich disponible et vérifier que l’arrêt du serveur web ne coupe pas le noyau. |
 
 Les essais de panne réelle, de charge et d’annulation pendant un job restent ouverts. D08 à D10, D13, D16 et D17 gardent leur statut dans le diagnostic. Confirmer le périmètre de la prochaine alpha après validation des lots.
 
 ### Consigne pour une nouvelle conversation
 
-Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis vérifier la validation D15. Après validation, commencer D11 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
+Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis vérifier la validation D11. Après validation, renseigner ses commits et préparer D03 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.

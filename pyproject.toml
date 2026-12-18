@@ -15,9 +15,19 @@ keyboard = ["pynput"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+include-package-data = false
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+masterboot = ["scripts/*.sh", "sequence.txt"]
+mastermodule = [
+  "module/*/manifest.json",
+  "module/*/audit-reseau-linux.sh",
+  "module/*/audit-reseau.ps1",
+  "contrat/*.txt",
+]
 
 [project.scripts]
 master = "masterboot.cli:main"

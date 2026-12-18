@@ -97,10 +97,8 @@ def _run_prepare_workspace_sh(project_root: Path, paths: BootPaths) -> int:
     Lance prepare_workspace.sh si présent.
     Le script est optionnel (il ne doit jamais empêcher le boot).
     """
-    # script installé dans MasterLib/src/masterboot/scripts/prepare_workspace.sh
-    here = Path(__file__).resolve()
-    repo_root = here.parents[2]  # .../MasterLib
-    script = repo_root / "src" / "masterboot" / "scripts" / "prepare_workspace.sh"
+    # Le script accompagne le paquet en mode éditable et dans une roue.
+    script = Path(__file__).resolve().parent / "scripts" / "prepare_workspace.sh"
 
     if not script.exists():
         _log(paths, f"[BOOT] (skip) prepare_workspace.sh introuvable: {script}")
