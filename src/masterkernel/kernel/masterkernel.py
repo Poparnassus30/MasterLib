@@ -19,6 +19,7 @@ from masterbus.security import BusAuthority
 from masterservice.transport.ipc.transport_ipc import TransportIpc
 from masterservice.masterservice import MasterService
 from masterihm import ServiceIhm
+from masterihm.web.supervisor import WebIhmSupervisor
 from mastermodule.controller import ModuleController
 from masterservice.errors.codes import ErrorCodes
 from masterservice.errors.exceptions import MasterLibError
@@ -150,6 +151,7 @@ class Kernel:
         self.module_controller = ModuleController(
             self.system, self.paths, self.kernel_entry, self.masterbus_endpoint,
         )
+        self.web_ihm = WebIhmSupervisor(self.system, self.masterbus_endpoint, self.kernel_entry.id)
         self.master_service = MasterService(
             self.system, self.kernel_entry, self.masterbus_endpoint,
         )
@@ -278,6 +280,7 @@ class Kernel:
             "service_ihm_workers": self.ihm_service.worker_health,
             "rich_observation_available": self._rich_observation_available,
             "masterservice_ready": bool(self._masterbus_ready and self.master_service.is_running),
+            "web_ihm_ready": bool(self._masterbus_ready and self.ihm_service.is_running and self.web_ihm.ready),
             "started_at": self.started_at,
             "config_status": self.status_update_config,
         }
@@ -734,6 +737,8 @@ class Kernel:
                 # Le Kernel rafraîchit l'état runtime; les interfaces ne font que lire.
                 self.system.process_manager.refresh_status()
                 self._supervise_masterbus()
+                if self._masterbus_ready and self.ihm_service.is_running:
+                    self.web_ihm.tick()
                 self._supervise_app_core()
         except KeyboardInterrupt:
             self.stop(reason="keyboard_interrupt")
@@ -803,6 +808,7 @@ class Kernel:
         self.logger.info("Arrêt demandé : %s", reason)
         self.running = False
         self._shutdown_event.set()
+        self.web_ihm.stop()
         self.logger.info("Arrêt Kernel : avant MasterService.stop().")
         self.master_service.stop()
         self.logger.info("Arrêt Kernel : après MasterService.stop().")

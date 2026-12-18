@@ -1,0 +1,6 @@
+body { font: 1rem system-ui, sans-serif; color: #172635; background: #f3f6fa; margin: 0; }
+main { max-width: 52rem; margin: 3rem auto; padding: 2rem; background: white; border-radius: .6rem; }
+button { font: inherit; padding: .5rem 1rem; cursor: pointer; }
+dl { display: grid; grid-template-columns: minmax(9rem, 1fr) 2fr; gap: .6rem 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; overflow-wrap: anywhere; }

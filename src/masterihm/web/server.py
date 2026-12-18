@@ -1,0 +1,126 @@
+"""Serveur HTTP local, en lecture seule, alimenté par ServiceIhm via MasterBus."""
+
+from __future__ import annotations
+
+import hmac
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import logging
+import os
+from pathlib import Path
+import secrets
+import signal
+import threading
+
+from masterbus import MasterBusClient
+from masterihm.web.endpoint import endpoint_path, remove_endpoint, write_endpoint
+
+_ASSETS = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+}
+_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; "
+        "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+
+
+class WebServer(HTTPServer):
+    """Le serveur écoute uniquement sur IPv4 loopback."""
+
+    def __init__(self, client: MasterBusClient, token: str):
+        self.client = client
+        self.token = token
+        super().__init__(("127.0.0.1", 0), WebHandler)
+        self.timeout = 0.25
+
+
+class WebHandler(BaseHTTPRequestHandler):
+    server: WebServer
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(3)
+
+    def log_message(self, _format, *args):
+        # Les URLs et les en-têtes peuvent contenir des secrets.
+        pass
+
+    def _respond(self, status: int, body: bytes, content_type: str) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", _CSP)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, status: int, data: dict) -> None:
+        self._respond(status, json.dumps(data, ensure_ascii=False).encode("utf-8"),
+                      "application/json; charset=utf-8")
+
+    def do_GET(self):
+        host = f"127.0.0.1:{self.server.server_port}"
+        origin = self.headers.get("Origin")
+        if (self.headers.get("Host") != host
+                or (origin is not None and origin != f"http://{host}")
+                or (self.path == "/api/snapshot" and self.headers.get("Sec-Fetch-Site") == "cross-site")):
+            self._json(403, {"error": "Origine refusée."})
+            return
+        if self.path in _ASSETS:
+            name, content_type = _ASSETS[self.path]
+            self._respond(200, (Path(__file__).parent / name).read_bytes(), content_type)
+            return
+        if self.path != "/api/snapshot":
+            self._json(404, {"error": "Ressource inconnue."})
+            return
+        supplied = self.headers.get("Authorization", "")
+        if not hmac.compare_digest(supplied.encode(), ("Bearer " + self.server.token).encode()):
+            self._json(401, {"error": "Authentification locale requise."})
+            return
+        try:
+            snapshot = self.server.client.request("masterihm.service", "ihm.snapshot", {}, timeout=3)
+            if not snapshot.get("ok") or not isinstance(snapshot.get("snapshot"), dict):
+                raise ValueError("Snapshot indisponible.")
+        except Exception:
+            self._json(503, {"error": "ServiceIhm indisponible."})
+            return
+        self._json(200, snapshot)
+
+
+def main() -> int:
+    client = MasterBusClient.from_environment(timeout=3)
+    path = endpoint_path(client.endpoint_file)
+    parent_pid = int(os.environ["MASTERLIB_WEB_PARENT_PID"])
+    stop = threading.Event()
+    def request_stop(_signum, _frame):
+        stop.set()
+
+    signal.signal(signal.SIGTERM, request_stop)
+    signal.signal(signal.SIGINT, request_stop)
+    server = None
+    try:
+        if os.name == "posix" and os.getppid() != parent_pid:
+            return 1
+        client.connect()
+        token = secrets.token_hex(32)
+        server = WebServer(client, token)
+        write_endpoint(path, port=server.server_port, token=token, pid=os.getpid())
+        while not stop.is_set():
+            if os.name == "posix" and os.getppid() != parent_pid:
+                break
+            try:
+                server.handle_request()
+            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                continue
+    finally:
+        remove_endpoint(path, os.getpid())
+        if server is not None:
+            server.server_close()
+        try:
+            client.close()
+        except Exception:
+            logging.getLogger(__name__).warning("Fermeture du client MasterBus web impossible.")
+    return 0

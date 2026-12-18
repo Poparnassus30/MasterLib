@@ -222,6 +222,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Dossier racine du projet (par défaut: dossier courant).",
     )
 
+    # --- web ---
+    p_web = sub.add_parser("web", help="Affiche le lien privé de l’IHM web locale.")
+    p_web.add_argument("project_name", nargs="?", default=None)
+    p_web.add_argument("--project-root", default=None)
+
     # --- monitor ---
     p_monitor = sub.add_parser(
         "monitor",
@@ -383,6 +388,24 @@ def _cmd_stop(args: argparse.Namespace) -> int:
         config_path=config_path,
     )
     return ctl.stop()
+
+
+def _cmd_web(args: argparse.Namespace) -> int:
+    from masterihm.web.endpoint import endpoint_path, read_endpoint
+    from masterkernel.paths import build_paths
+
+    root = _resolve_project_root(args.project_root)
+    name = args.project_name or root.name
+    paths = build_paths(name, app_root=str(root), mode="local")
+    bus_endpoint = paths.master_endpoint.with_name(f"{name}.bus.endpoint.json")
+    try:
+        data = read_endpoint(endpoint_path(bus_endpoint))
+        os.kill(data["pid"], 0)
+    except (OSError, ValueError):
+        print("[MASTER] IHM web indisponible. Vérifier master status et les logs du noyau.", file=sys.stderr)
+        return 1
+    print(f"http://127.0.0.1:{data['port']}/#{data['token']}")
+    return 0
 
 
 def _cmd_monitor(args: argparse.Namespace) -> int:
@@ -686,7 +709,7 @@ def _cmd_module(argv: list[str]) -> int:
 def main(argv: list[str] | None = None) -> int:
     command_argv = list(sys.argv[1:] if argv is None else argv)
     built_in_commands = {"start", "status", "stop", "reboot", "update", "upgrade",
-                         "monitor", "init", "help"}
+                         "monitor", "web", "init", "help"}
     if (
         command_argv
         and command_argv[0] not in built_in_commands
@@ -705,6 +728,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_status(ns)
     if ns.command == "stop":
         return _cmd_stop(ns)
+    if ns.command == "web":
+        return _cmd_web(ns)
     if ns.command == "monitor":
         return _cmd_monitor(ns)
     if ns.command == "init":

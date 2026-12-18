@@ -74,6 +74,20 @@ class BusSecurityTests(unittest.TestCase):
                                             credential=self.authority.issue("wild", "rich"))
         self.denied(lambda: bad_subscription.connect(("*",)))
 
+    def test_web_profile_only_requests_supervision_snapshot(self):
+        web = self.connect("web", "web")
+        ihm = self.connect("masterihm.service", "ihm")
+        web.send(ihm.component_id, "ihm.snapshot")
+        self.assertEqual(ihm.receive(timeout=2).topic, "ihm.snapshot")
+        self.denied(web.read_trace)
+        self.denied(web.rich_monitors)
+        self.denied(lambda: web.publish("ihm.snapshot.changed"))
+        self.denied(lambda: web.send("masterkernel.service.manager.bus",
+                                     "masterservice.module.job.submit"))
+        other = MasterBusClient(self.endpoint, "web-subscriber",
+                                credential=self.authority.issue("web-subscriber", "web"))
+        self.denied(lambda: other.connect(("ihm.snapshot.changed",)))
+
     def test_reply_must_match_request_and_recipient(self):
         cli = self.connect("cli", "cli")
         service = self.connect("masterkernel.service.manager.bus", "service")

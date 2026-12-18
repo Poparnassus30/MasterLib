@@ -42,6 +42,7 @@ PROFILES = {
     "observer": _permissions(observers=True),
     "app": _permissions(send=_SUBMISSIONS, subscribe=_EVENTS, reply=True),
     "cli": _permissions(send=_SUBMISSIONS, subscribe=_EVENTS),
+    "web": _permissions(send=(("ihm.snapshot", "masterihm.service"),)),
     "rich": _permissions(send=(("ihm.snapshot", "masterihm.service"),),
                          subscribe=("ihm.snapshot.changed", "ihm.metrics")),
     "diagnostic": _permissions(send=(("ihm.snapshot", "masterihm.service"),
