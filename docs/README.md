@@ -1,0 +1,77 @@
+# Documentation — MasterLib
+
+2026-12-18 — Index documentaire créé lors de P0001-r2. Il sert de point d’entrée pour Nicolas et les agents IA ; la documentation reste la référence versionnée. Ce patch organise les documents sans rediagnostiquer les chantiers ni modifier le runtime. Les fiches incomplètes sont explicitement signalées.
+
+2026-12-18 — Les descriptions ci-dessous sont datées de leur ajout dans cet index. Pour les fichiers historiques déplacés, la première date de création n’est pas déduite arbitrairement : elle sera relevée dans Git lors de la consolidation. La date de classement est distincte d’une modification du contenu technique.
+
+2026-12-18 — Ordre des prochaines étapes : reclassement → consolidation des analyses, erreurs, chantiers, patchs et versions → amélioration des méthodes et contrats → générateur de contexte IA, configuration et point d’entrée AGENTS → D17. Les scripts de génération et le futur MasterDoc ne font pas partie de cette révision.
+
+## Méthodes
+
+**2026-12-18 — [methodes/METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md)** — Règles de classement, descriptions datées et allègement après archivage vérifié à chaque tag.
+
+**2026-12-18 — [methodes/METHODE_PATCHING.md](methodes/METHODE_PATCHING.md)** — Méthode commune de production et de reprise des patchs ; cadre initial à compléter.
+
+**2026-12-18 — [methodes/METHODE_VALIDATION.md](methodes/METHODE_VALIDATION.md)** — Principes de validation ; matrice détaillée à consolider.
+
+**2026-12-18 — [methodes/REGLES_DEVELOPPEMENT.md](methodes/REGLES_DEVELOPPEMENT.md)** — Règles générales réutilisables dans les projets ; à consolider.
+
+**2026-12-18 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Règles et invariants propres au socle MasterLib ; à consolider.
+
+
+## Analyse du code
+
+**2026-12-18 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Analyse du code actuel et constats associés ; intégration détaillée prévue à l’étape suivante.
+
+**2026-12-18 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Cartographie globale et distinction entre fonctionnement réel et architecture cible ; à compléter.
+
+
+## Analyse des erreurs
+
+**2026-12-18 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Registre des erreurs documentées ; consolidation des incidents à venir.
+
+
+## Suivi
+
+**2026-12-18 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Carnet général des travaux et priorités ; état détaillé à consolider avant D17.
+
+**2026-12-18 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique détaillé de la supervision jusqu’à D05d : chantiers, preuves, journal des commits et idées. Référence pendant le reclassement.
+
+**2026-12-18 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal des patchs et de leur état de validation/publication.
+
+**2026-12-18 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Registre des versions, commits, périmètres et archives ; à consolider.
+
+
+## Documentation technique
+
+**2026-12-18 — [technique/masterbus/MASTERBUS.md](technique/masterbus/MASTERBUS.md)** — Description générale de MasterBus et index de ses sous-parties.
+
+**2026-12-18 — [technique/masterbus/MASTERBUS_SECURITE.md](technique/masterbus/MASTERBUS_SECURITE.md)** — Profils de sécurité, droits et limites du transport local.
+
+**2026-12-18 — [technique/masterbus/MASTERBUS_TRACE.md](technique/masterbus/MASTERBUS_TRACE.md)** — Contrat de trace des échanges et traitements, rétention, limites et sécurité.
+
+**2026-12-18 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — Description générale de MasterIhm et index des sous-parties.
+
+**2026-12-18 — [technique/masterihm/MASTERIHM_SYNCHRONISATION.md](technique/masterihm/MASTERIHM_SYNCHRONISATION.md)** — Contrat de synchronisation des snapshots, révisions et reprise.
+
+**2026-12-18 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — Supervision web : usage, architecture, navigation, UML, trace et limites.
+
+**2026-12-18 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Présentation du socle MasterLib et index des composants documentés.
+
+**2026-12-18 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide d’intégration de MasterLib dans une application métier.
+
+
+## Archives
+
+**2026-12-18 — [archives/README.md](archives/README.md)** — Index des archives par tag et règles de conservation.
+
+**2026-12-18 — [archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md](archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md)** — Diagnostic initial D01 à D18, archive figée du cycle alpha-4 (contenu original conservé).
+
+
+## Compatibilité
+
+**2026-12-18 — [CARNET_ROUTE_SUPERVISION_WEB.md](CARNET_ROUTE_SUPERVISION_WEB.md)** — Renvoi de compatibilité pour l’ancien lien GitHub ; le contenu intégral est classé dans `suivi/`.
+
+## Évolution de l’index
+
+2026-12-18 — Dater les nouvelles descriptions ; conserver une ancienne description devenue obsolète dans un bloc encadré par `["` et `"]`. À chaque tag, après vérification de l’archive, résumer les problèmes résolus et retirer leurs détails des listes actives ; laisser les références, preuves historiques et points ouverts accessibles. Voir [METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md).
