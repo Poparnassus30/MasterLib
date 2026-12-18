@@ -37,3 +37,23 @@ Les 52 tests réussis, trois non exécutés et l’essai réel de ReineRouge cor
 ## Modèle de journal à compléter pour les prochains patchs
 
 Un événement daté par étape : proposition, vérification isolée, résultat utilisateur, publication. Indiquer Pxxxx/révision/Dxx, bases exactes, objet et fichiers, tests exécutés ou exclus, preuves, limites, commits signés des deux dépôts, relation aux erreurs et version cible, puis suite. Les anciens événements restent lisibles jusqu’au tag ; après archive vérifiée, une synthèse remplace les détails résolus sans réutiliser les identifiants.
+
+## 2026-12-19 — P0002 publié et vérifié
+
+| Dépôt | Commit publié | Parent exact | Arbre Git | Date UTC |
+| --- | --- | --- | --- | --- |
+| MasterLib | [`851bfba`](https://github.com/Poparnassus30/MasterLib/commit/851bfba8bdd8b9c00ba4237ec90a1d3fa995275a) | `6b4ab4969ab692b2af8aea437c12705a3577edb7` | `63052bad6f8477fd52a88fe3460ec164b2f1acd7` | 2026-12-18 23:35:09 |
+| ReineRouge | [`b842ba1`](https://github.com/Poparnassus30/reinerouge/commit/b842ba1b68a2108543c4b6b2f8b5583b3e17cc0e) | `80d12270d3b5b9ac608ed4afad08d558da3e1e8d` | `7366207935e4fa9a710469bff84eed02f49466c8` | 2026-12-18 23:34:58 |
+
+Les signatures GitHub sont vérifiées et les arbres publiés correspondent exactement aux patchs testés. Nicolas a confirmé le push. P0002 est publié et contrôlé : sept documents par dépôt, aucune source ou archive modifiée, aucun nouveau tag ni diagnostic fonctionnel clos. Cette preuve complète les entrées précédentes sans les effacer.
+
+## 2026-12-19 — P0003 / DOC, méthodes et règles
+
+| Étape | État / preuve |
+| --- | --- |
+| Préparation | Consolider les méthodes générales de patch, documentation et validation, les règles de développement et les règles propres à chaque projet, puis l'index et le point de reprise. |
+| Bases | MasterLib `851bfba8bdd8b9c00ba4237ec90a1d3fa995275a` ; ReineRouge `b842ba1b68a2108543c4b6b2f8b5583b3e17cc0e`. |
+| Périmètre | Cinq fichiers dans `docs/methodes/` par dépôt, `docs/README.md`, `docs/suivi/CARNET_ROUTE.md`, `docs/suivi/SUIVI_PATCHS.md` ; aucune modification de sources, configuration, tests ou archives. |
+| Contrôles | Diff, application et réversion sur base reconstruite exacte, vérification des liens et synchronisation des documents communs. Aucun nouveau test runtime pour ce patch documentaire. |
+| Validation / publication | À confirmer par Nicolas. Après push, vérifier les commits signés et leurs arbres. |
+| Suite | Cartographie et index techniques ciblés, puis définition et réalisation du générateur de contexte IA, avant D17. |

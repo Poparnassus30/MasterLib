@@ -2,11 +2,11 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 publié, P0002 proposé |
+| Ouverture du carnet général | 19 décembre 2026 — P0001/P0002 publiés, P0003 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Cible en discussion | `v0.1.0-alpha-5` ; périmètre à confirmer après les essais |
-| Base MasterLib vérifiée | [6b4ab4969ab692b2af8aea437c12705a3577edb7](https://github.com/Poparnassus30/MasterLib/commit/6b4ab4969ab692b2af8aea437c12705a3577edb7) |
-| Base ReineRouge vérifiée | [80d12270d3b5b9ac608ed4afad08d558da3e1e8d](https://github.com/Poparnassus30/reinerouge/commit/80d12270d3b5b9ac608ed4afad08d558da3e1e8d) |
+| Base MasterLib vérifiée | [851bfba8bdd8b9c00ba4237ec90a1d3fa995275a](https://github.com/Poparnassus30/MasterLib/commit/851bfba8bdd8b9c00ba4237ec90a1d3fa995275a) |
+| Base ReineRouge vérifiée | [b842ba1b68a2108543c4b6b2f8b5583b3e17cc0e](https://github.com/Poparnassus30/reinerouge/commit/b842ba1b68a2108543c4b6b2f8b5583b3e17cc0e) |
 | Chantier fonctionnel suivant | **D17 — mesures de charge et de performance, après consolidation documentaire** |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
@@ -48,8 +48,9 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 | Ordre | Chantier | Résultat attendu avant de passer au suivant |
 | --- | --- | --- |
 | 0a | P0001 — organisation | Publié et vérifié dans les deux dépôts ; documents historiques préservés. |
-| 0b | P0002 — consolidation | État des Dxx, erreurs, analyse de référence, journal et tags ; publication à confirmer. |
-| 0c | Méthodes et contexte | Consolider règles, architecture et contrats prioritaires, puis construire et valider le générateur et le point d’entrée IA avant D17. |
+| 0b | P0002 — consolidation | Publié et vérifié : état des Dxx, erreurs, analyse, journal et tags. |
+| 0c | P0003 — méthodes | Consolidation des règles et méthodes, publication à confirmer. |
+| 0d | Architecture et contexte | Cartographie et contrats prioritaires, puis construire et valider le générateur et le point d’entrée IA avant D17. |
 | 1 | **D17** | Référence de charge reproductible, rapport des limites, décision sur les optimisations réellement nécessaires. |
 | 2 | D01 | Arrêt dégradé et registre terminal vérifiés avec un job actif, sans processus orphelin et avec délais constatés. |
 | 3 | D02 | Panne réelle d'un worker ServiceIhm et reprise vérifiées ; absence de duplication ou état trompeur. |
@@ -85,7 +86,8 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 ## 6. Conditions avant prochaine publication
 
 - [x] Vérifier la réorganisation documentaire P0001 et ses commits signés.
-- [ ] Valider P0002, consolider les méthodes et générer un contexte IA vérifié.
+- [x] Vérifier la publication de P0002.
+- [ ] Valider P0003, consolider la cartographie et générer un contexte IA vérifié.
 - [ ] Mesurer D17 et décider du périmètre de ses éventuels correctifs.
 - [ ] Compléter ou accepter explicitement les limites des scénarios dégradés D01/D02/D18 avec D12.
 - [ ] Confirmer le périmètre exact de l'alpha suivante, notamment D08 à D10 et les reports.
@@ -94,7 +96,7 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 
 ## 7. Point de reprise
 
-19 décembre 2026 — D05d validé et les carnets précédents synchronisés. Dernières têtes vérifiées : `6b4ab49` / `80d1227`. P0001 est publié et vérifié ; P0002 consolide les informations de référence. Après publication de P0002, continuer le travail documentaire (méthodes, règles, architecture puis contexte IA), et seulement ensuite reprendre D17. Suivre [METHODE_PATCHING.md](../methodes/METHODE_PATCHING.md) pour chaque patch. Les résultats d'exécution de D17, les nouveaux SHA ou tout changement d'ordre doivent être consignés par modification ciblée et ajout au [journal](SUIVI_PATCHS.md).
+19 décembre 2026 — D05d validé et les carnets précédents synchronisés. Dernières têtes vérifiées : `851bfba` / `b842ba1`. P0001 et P0002 sont publiés et vérifiés ; P0003 consolide les méthodes et règles. Après publication de P0003, continuer la cartographie et les documents techniques prioritaires, puis le contexte IA ; seulement ensuite reprendre D17. Suivre [METHODE_PATCHING.md](../methodes/METHODE_PATCHING.md) pour chaque patch. Les résultats d'exécution de D17, les nouveaux SHA ou tout changement d'ordre doivent être consignés par modification ciblée et ajout au [journal](SUIVI_PATCHS.md).
 
 ## Historique de l’ouverture du document
 

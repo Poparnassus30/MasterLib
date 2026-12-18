@@ -8,17 +8,39 @@
 
 2026-12-19 — P0001 publié et vérifié, P0002 consolide l’état, sans modification de code. Les méthodes détaillées, la cartographie et le contexte IA restent les étapes suivantes.
 
+2026-12-19 — P0002 publié et vérifié ; P0003 propose la consolidation des méthodes et règles. Aucun changement de code. La cartographie et le générateur de contexte restent les prochaines étapes.
+
 ## Méthodes
 
-**2026-12-18 — [methodes/METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md)** — Règles de classement, descriptions datées et allègement après archivage vérifié à chaque tag.
+> ["
+> **2026-12-18 — [methodes/METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md)** — Règles de classement, descriptions datées et allègement après archivage vérifié à chaque tag.
+> "]
 
-**2026-12-18 — [methodes/METHODE_PATCHING.md](methodes/METHODE_PATCHING.md)** — Méthode commune de production et de reprise des patchs ; cadre initial à compléter.
+**2026-12-19 — [methodes/METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md)** — Classement, autorité des documents, archivage par tag, descriptions datées et principes de lecture sélective pour le futur contexte IA.
 
-**2026-12-18 — [methodes/METHODE_VALIDATION.md](methodes/METHODE_VALIDATION.md)** — Principes de validation ; matrice détaillée à consolider.
+> ["
+> **2026-12-18 — [methodes/METHODE_PATCHING.md](methodes/METHODE_PATCHING.md)** — Méthode commune de production et de reprise des patchs ; cadre initial à compléter.
+> "]
 
-**2026-12-18 — [methodes/REGLES_DEVELOPPEMENT.md](methodes/REGLES_DEVELOPPEMENT.md)** — Règles générales réutilisables dans les projets ; à consolider.
+**2026-12-19 — [methodes/METHODE_PATCHING.md](methodes/METHODE_PATCHING.md)** — Méthode détaillée de reprise, préparation, livraison, application et publication ; identifiants E/D/P et étapes de validation.
 
-**2026-12-18 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Règles et invariants propres au socle MasterLib ; à consolider.
+> ["
+> **2026-12-18 — [methodes/METHODE_VALIDATION.md](methodes/METHODE_VALIDATION.md)** — Principes de validation ; matrice détaillée à consolider.
+> "]
+
+**2026-12-19 — [methodes/METHODE_VALIDATION.md](methodes/METHODE_VALIDATION.md)** — Niveaux de preuve, matrice de non-régression, tests et limites.
+
+> ["
+> **2026-12-18 — [methodes/REGLES_DEVELOPPEMENT.md](methodes/REGLES_DEVELOPPEMENT.md)** — Règles générales réutilisables dans les projets ; à consolider.
+> "]
+
+**2026-12-19 — [methodes/REGLES_DEVELOPPEMENT.md](methodes/REGLES_DEVELOPPEMENT.md)** — Règles générales d’architecture, code, sécurité, permissions et versionnement.
+
+> ["
+> **2026-12-18 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Règles et invariants propres au socle MasterLib ; à consolider.
+> "]
+
+**2026-12-19 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle : supervision, bus, modules, observation, sécurité et cycle de vie.
 
 
 ## Analyse du code
@@ -47,7 +69,11 @@
 > **2026-12-18 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Carnet général des travaux et priorités ; état détaillé à consolider avant D17.
 > "]
 
-**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Référence générale des états D01 à D18 et priorités, critères de reprise et horizon.
+> ["
+> **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Référence générale des états D01 à D18 et priorités, critères de reprise et horizon.
+> "]
+
+**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État D01–D18 inchangé ; P0002 vérifié et méthode P0003 proposée, périmètre documentaire avant D17.
 
 > ["
 > **2026-12-18 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique détaillé de la supervision jusqu’à D05d : chantiers, preuves, journal des commits et idées. Référence pendant le reclassement.
@@ -59,7 +85,11 @@
 > **2026-12-18 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal des patchs et de leur état de validation/publication.
 > "]
 
-**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001 publié et vérifié, proposition P0002, bases exactes et modèle de suivi.
+> ["
+> **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001 publié et vérifié, proposition P0002, bases exactes et modèle de suivi.
+> "]
+
+**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001/P0002 publiés et vérifiés, P0003 proposé, bases exactes et contrôles.
 
 > ["
 > **2026-12-18 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Registre des versions, commits, périmètres et archives ; à consolider.
