@@ -36,11 +36,17 @@ class MasterBusClient:
         self.node_id = node_id
         self.timeout = timeout
         self._connected = False
+        self._connection_generation = 0
         self._trace_enabled = False
         self._subscriptions: list[str] | None = None
         self._pending_messages: deque[BusEnvelope] = deque()
         self._receive_lock = threading.Lock()
         self._receive_session: TransportIpcSession | None = None
+
+    @property
+    def connection_generation(self) -> int:
+        """Nombre d'inscriptions réussies, y compris les reconnexions automatiques."""
+        return self._connection_generation
 
     @classmethod
     def from_environment(cls, *, timeout: float = 2.0) -> "MasterBusClient":
@@ -124,6 +130,7 @@ class MasterBusClient:
                 operation="connect",
             )
         self._connected = True
+        self._connection_generation += 1
         self._trace_enabled = response.get("trace_enabled") is True
         return self.node_id
 

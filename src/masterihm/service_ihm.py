@@ -4,8 +4,11 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import threading
+import time
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable
 
@@ -61,8 +64,13 @@ class ServiceIhm:
         self._last_bus_error: tuple[str, str] | None = None
         self._process_handles: dict[int, psutil.Process] = {}
         self._metrics_lock = threading.Lock()
+        self._metrics_sequence = 0
+        self._state_lock = threading.RLock()
+        self._stream_id = str(uuid.uuid4())
         self._revision = 0
         self._state_signature: str | None = None
+        self._state_snapshot: dict[str, Any] | None = None
+        self._pending_revision: int | None = None
 
     @property
     def worker_health(self) -> dict[str, bool]:
@@ -116,7 +124,16 @@ class ServiceIhm:
             # Initialise la base psutil; le prochain relevé fournira le premier % CPU.
             psutil.cpu_percent(interval=None)
             self._stop_event.clear()
-            self._state_dirty.clear()
+            # Chaque génération possède son propre espace de révisions.
+            with self._state_lock:
+                self._stream_id = str(uuid.uuid4())
+                self._revision = 0
+                self._state_signature = None
+                self._state_snapshot = None
+                self._pending_revision = None
+            with self._metrics_lock:
+                self._metrics_sequence = 0
+            self._state_dirty.set()
             self._wake_event.clear()
             self.client = client
             self.metrics_client = metrics_client
@@ -199,8 +216,29 @@ class ServiceIhm:
 
     def _serve(self, client: MasterBusClient) -> None:
         """Traite les requêtes et publie les transitions, sans polling à vide."""
+        retry_at = 0.0
         try:
             while not self._stop_event.is_set():
+                # Traite aussi les changements si la boîte reste occupée.
+                with self._change_lock:
+                    state_changed = self._state_dirty.is_set()
+                    self._state_dirty.clear()
+                if state_changed:
+                    try:
+                        with self._state_lock:
+                            self._refresh_state_locked()
+                    except Exception as exc:
+                        self._state_dirty.set()
+                        self._report_bus_error(exc)
+                if time.monotonic() >= retry_at:
+                    try:
+                        self._publish_pending(client)
+                        retry_at = 0.0
+                    except Exception as exc:
+                        # Une diffusion partielle peut déjà avoir atteint certains lecteurs.
+                        # Le dernier état sera réémis et dédupliqué par les lecteurs.
+                        retry_at = time.monotonic() + 1.0
+                        self._report_bus_error(exc)
                 try:
                     # Une échéance borne aussi l'arrêt si le notifier est tombé.
                     message = client.receive(timeout=1.0)
@@ -219,14 +257,6 @@ class ServiceIhm:
                 if message is None:
                     if self._stop_event.is_set():
                         break
-                    with self._change_lock:
-                        state_changed = self._state_dirty.is_set()
-                        self._state_dirty.clear()
-                    if state_changed:
-                        try:
-                            self._publish_state_if_changed(client)
-                        except Exception as exc:
-                            self._report_bus_error(exc)
                     continue
                 self._last_bus_error = None
                 if message.kind != "request":
@@ -352,7 +382,13 @@ class ServiceIhm:
     def _metrics_snapshot(self) -> dict[str, Any]:
         """Construit un relevé autonome; ces données ne sont pas dans l'état métier."""
         with self._metrics_lock:
-            return self._build_metrics_snapshot()
+            metrics = self._build_metrics_snapshot()
+            self._metrics_sequence += 1
+            metrics["metrics_sequence"] = self._metrics_sequence
+            with self._state_lock:
+                metrics["state_stream_id"] = self._stream_id
+                metrics["state_revision"] = self._revision
+            return metrics
 
     def _build_metrics_snapshot(self) -> dict[str, Any]:
         entries = self.system.registre.to_dict()
@@ -476,18 +512,32 @@ class ServiceIhm:
         stable = {key: value for key, value in snapshot.items() if key != "generated_at"}
         return json.dumps(stable, sort_keys=True, ensure_ascii=False, default=str)
 
-    def _publish_state_if_changed(self, client: MasterBusClient) -> None:
-        snapshot = self._application_snapshot()
+    def _refresh_state_locked(self) -> None:
+        """Associe une révision unique à une copie stable de l'état projeté."""
+        snapshot = copy.deepcopy(self._application_snapshot())
         signature = self._signature(snapshot)
         if signature == self._state_signature:
             return
-        revision = self._revision + 1
-        client.publish(self.TOPIC_CHANGED, {
-            "revision": revision,
-            "snapshot": snapshot,
-        })
+        self._revision += 1
         self._state_signature = signature
-        self._revision = revision
+        self._state_snapshot = snapshot
+        self._pending_revision = self._revision
+
+    def _publish_pending(self, client: MasterBusClient) -> None:
+        """Réessaie la dernière révision tant que sa diffusion n'a pas réussi."""
+        with self._state_lock:
+            revision = self._pending_revision
+            if revision is None:
+                return
+            payload = {
+                "stream_id": self._stream_id,
+                "revision": revision,
+                "snapshot": self._state_snapshot,
+            }
+        client.publish(self.TOPIC_CHANGED, payload)
+        with self._state_lock:
+            if self._pending_revision == revision:
+                self._pending_revision = None
 
     def handle_snapshot(self, message: BusEnvelope | dict[str, Any]) -> dict[str, Any]:
         """Retourne l'état initial et un premier relevé métrique séparé."""
@@ -496,17 +546,14 @@ class ServiceIhm:
             else message.get("id")
         )
         try:
-            snapshot = self._application_snapshot()
-            signature = self._signature(snapshot)
-            if self._state_signature is None:
-                self._state_signature = signature
-                self._revision = 1
-            return {
-                "ok": True,
-                "revision": self._revision,
-                "snapshot": snapshot,
-                "metrics": self._metrics_snapshot(),
-            }
+            with self._state_lock:
+                self._refresh_state_locked()
+                state = {
+                    "stream_id": self._stream_id,
+                    "revision": self._revision,
+                    "snapshot": copy.deepcopy(self._state_snapshot),
+                }
+            return {"ok": True, **state, "metrics": self._metrics_snapshot()}
         except Exception as exc:
             error = MasterLibError(
                 ErrorCodes.KERNEL_IHM_SNAPSHOT_UNAVAILABLE,

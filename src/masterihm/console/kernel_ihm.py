@@ -20,6 +20,7 @@ from rich.text import Text
 
 from masterbus import MasterBusClient
 from masterihm.service_ihm import ServiceIhm
+from masterihm.synchronization import SnapshotSync
 from masterservice.errors.exceptions import MasterLibError
 
 
@@ -409,12 +410,13 @@ class KernelIhm:
         return notice
 
     def run(self, refresh_seconds: float = 1.0, once: bool = False) -> int:
-        """Affiche un snapshot puis les événements, avec reconnexion progressive."""
-        state: dict = {"snapshot": {}, "metrics": {}, "revision": 0}
+        """Suit le flux et recharge un snapshot après une perte ou une reconnexion."""
+        sync = SnapshotSync(ServiceIhm.SNAPSHOT_SCHEMA_VERSION)
+        state: dict = {}
         try:
             if once:
                 try:
-                    state = self._snapshot()
+                    state = sync.install(self._snapshot())
                 except Exception as exc:
                     self.console.print(self._connection_display(state, exc))
                     return 1
@@ -424,6 +426,8 @@ class KernelIhm:
             self._register_monitor_process()
             retry_seconds = 0.5
             connected = False
+            generation = 0
+            last_metrics = 0.0
             with Live(
                 Panel(
                     "Connexion à MasterBus et attente du snapshot ServiceIhm…",
@@ -438,7 +442,9 @@ class KernelIhm:
                 while True:
                     if not connected:
                         try:
-                            state = self._snapshot()
+                            state = sync.install(self._snapshot())
+                            generation = self.client.connection_generation
+                            last_metrics = time.monotonic()
                             connected = True
                             retry_seconds = 0.5
                             live.update(self.generer_affichage(state), refresh=True)
@@ -450,29 +456,40 @@ class KernelIhm:
                             continue
 
                     try:
-                        message = self.client.receive()
+                        message = self.client.receive(timeout=1.0)
+                        if self.client.connection_generation != generation:
+                            raise RuntimeError("MasterBus a réinscrit le moniteur.")
+                        if time.monotonic() - last_metrics > 5.0:
+                            raise RuntimeError("Les métriques de ServiceIhm ne sont plus reçues.")
+                        if message is None:
+                            continue
+                        if (
+                            message.kind != "event"
+                            or (message.topic == ServiceIhm.TOPIC_CHANGED
+                                and message.source_component_id != ServiceIhm.COMPONENT_ID)
+                            or (message.topic == ServiceIhm.TOPIC_METRICS
+                                and message.source_component_id != ServiceIhm.METRICS_COMPONENT_ID)
+                            or message.topic not in (ServiceIhm.TOPIC_CHANGED, ServiceIhm.TOPIC_METRICS)
+                        ):
+                            self.client.ignore(message)
+                            continue
+                        with self.client.processing(message):
+                            if message.topic == ServiceIhm.TOPIC_CHANGED:
+                                outcome = sync.apply_change(message.payload)
+                            else:
+                                outcome = sync.apply_metrics(message.payload)
+                                if outcome == "applied":
+                                    last_metrics = time.monotonic()
+                        if outcome == "resync":
+                            raise RuntimeError("Le flux de supervision a changé ou présente un écart.")
+                        if outcome == "applied":
+                            live.update(self.generer_affichage(state), refresh=True)
                     except Exception as exc:
                         connected = False
                         self.close()
                         live.update(self._connection_display(state, exc), refresh=True)
                         time.sleep(retry_seconds)
                         retry_seconds = min(retry_seconds * 2.0, 5.0)
-                        continue
-
-                    if message is None or message.kind != "event":
-                        continue
-                    if message.topic not in (ServiceIhm.TOPIC_CHANGED, ServiceIhm.TOPIC_METRICS):
-                        self.client.ignore(message)
-                        continue
-                    with self.client.processing(message):
-                        if message.topic == ServiceIhm.TOPIC_CHANGED:
-                            revision = message.payload.get("revision", 0)
-                            if revision > state.get("revision", 0):
-                                state["revision"] = revision
-                                state["snapshot"] = message.payload.get("snapshot", {})
-                        else:
-                            state["metrics"] = message.payload
-                        live.update(self.generer_affichage(state), refresh=True)
         except KeyboardInterrupt:
             self.console.print("\n[dim]Supervision Rich fermée; le noyau continue.[/dim]")
             return 0
