@@ -52,12 +52,14 @@ class MasterService:
         client = MasterBusClient(
             self.bus_endpoint,
             f"{self.COMPONENT_ID}.bus",
+            credential=self.system.bus_authority.issue(f"{self.COMPONENT_ID}.bus", "service"),
             node_id=str(self.system.uuid_noeud),
             timeout=2.0,
         )
         forwarder = MasterBusClient(
             self.bus_endpoint,
             f"{self.COMPONENT_ID}.forwarder",
+            credential=self.system.bus_authority.issue(f"{self.COMPONENT_ID}.forwarder", "forwarder"),
             node_id=str(self.system.uuid_noeud),
             timeout=10.0,
         )
@@ -167,15 +169,15 @@ class MasterService:
             )
             raw_context = forwarded_payload.get("request_context")
             request_context = dict(raw_context) if isinstance(raw_context, dict) else {}
-            request_context.setdefault(
-                "origin",
-                "user.manual"
-                if requester_id.startswith("masterboot.cli.module.")
-                else "system.manual",
-            )
-            actor_id = request_context.get("actor_id")
-            if not isinstance(actor_id, str) or not actor_id.strip():
-                request_context["actor_id"] = requester_id
+            # Le transport authentifie le composant émetteur. L'origine métier
+            # proposée par l'app reste déclarative dans les limites ci-dessous.
+            if requester_id.startswith("masterboot.cli.module."):
+                request_context["origin"] = "user.manual"
+            else:
+                origin = request_context.get("origin")
+                if not isinstance(origin, str) or origin not in {"system.manual", "system.ai", "system.sequence"}:
+                    request_context["origin"] = "system.manual"
+            request_context["actor_id"] = requester_id
             forwarded_payload["request_context"] = request_context
 
         try:

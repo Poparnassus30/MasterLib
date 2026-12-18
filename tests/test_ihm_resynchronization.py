@@ -46,7 +46,8 @@ class IhmResynchronizationTests(unittest.TestCase):
         self.addCleanup(self.cleanup_runtime)
         self.start_kernel()
         self.client = MasterBusClient(
-            self.endpoint, f"test.sync.{os.getpid()}", timeout=3,
+            self.endpoint, f"masterboot.diagnostic.{os.getpid()}", timeout=3,
+            credential_profile="diagnostic",
         )
         self.client.connect((ServiceIhm.TOPIC_CHANGED, ServiceIhm.TOPIC_METRICS))
 

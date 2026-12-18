@@ -27,6 +27,8 @@ class MasterBusClient:
         *,
         node_id: str | None = None,
         timeout: float = 2.0,
+        credential: str | None = None,
+        credential_profile: str | None = None,
     ) -> None:
         """Configure le client avec l'endpoint et l'identité de son composant."""
         if not isinstance(component_id, str) or not component_id.strip():
@@ -35,6 +37,10 @@ class MasterBusClient:
         self.component_id = component_id.strip()
         self.node_id = node_id
         self.timeout = timeout
+        if credential is not None and credential_profile is not None:
+            raise ValueError("Choisir un jeton ou un profil local, pas les deux.")
+        self._credential_profile = credential_profile
+        self._credential = credential if credential is not None else os.environ.get("MASTERLIB_BUS_CREDENTIAL")
         self._connected = False
         self._connection_generation = 0
         self._trace_enabled = False
@@ -75,7 +81,7 @@ class MasterBusClient:
         try:
             response = TransportIpc.request(
                 self.endpoint_file,
-                {"topic": topic, "source": self.component_id, "data": data},
+                {"topic": topic, "source": self.component_id, "data": data, "credential": self._credential},
                 timeout=self.timeout if timeout is None and topic != "bus.receive" else timeout,
             )
         except MasterLibError as exc:
@@ -113,6 +119,9 @@ class MasterBusClient:
     def connect(self, subscriptions: Iterable[str] = ()) -> str:
         """Enregistre ce composant auprès du broker et retourne l'UUID du nœud local."""
         self._subscriptions = list(subscriptions)
+        if self._credential_profile is not None:
+            from masterbus.security import load_local_credential
+            self._credential = load_local_credential(self.endpoint_file, self._credential_profile)
         response = self._call(
             "bus.register",
             {
@@ -254,7 +263,7 @@ class MasterBusClient:
             )
         try:
             response = self._receive_session.request(
-                {"topic": "bus.receive", "source": self.component_id,
+                {"topic": "bus.receive", "source": self.component_id, "credential": self._credential,
                  "data": {"timeout": timeout}},
                 timeout=transport_timeout,
             )
@@ -305,7 +314,7 @@ class MasterBusClient:
         try:
             TransportIpc.request(
                 self.endpoint_file,
-                {"topic": "bus.trace.progress", "source": self.component_id,
+                {"topic": "bus.trace.progress", "source": self.component_id, "credential": self._credential,
                  "data": {"component_id": self.component_id, "pid": os.getpid(),
                           "message_id": message.message_id, "state": state}},
                 timeout=min(self.timeout, 0.25),

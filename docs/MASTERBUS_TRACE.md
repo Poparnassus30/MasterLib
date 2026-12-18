@@ -37,9 +37,13 @@ Le signalement du traitement est effectué au mieux par un court appel IPC. Une 
 ## Lecture locale
 
 ```python
+import os
 from masterbus import MasterBusClient
 
-client = MasterBusClient(endpoint_file, "diagnostic.trace")
+client = MasterBusClient(
+    endpoint_file, f"masterboot.diagnostic.{os.getpid()}",
+    credential_profile="diagnostic",
+)
 client.connect()
 try:
     page = client.read_trace(limit=200)
@@ -58,7 +62,7 @@ finally:
 
 Le curseur `next_cursor` et le `session_id` permettent de poursuivre la lecture. `gap=true` signale un historique incomplet ou une session différente. La lecture reprend alors au plus ancien événement disponible. La réponse est bornée en nombre et en taille. `has_more` indique qu’une page supplémentaire est disponible au moment de la lecture.
 
-La trace contient les identifiants, sujets, états, horodatages et codes, sans corps de message. Les identifiants et sujets peuvent eux-mêmes révéler des informations. L’accès reste local et utilise les contrôles existants de MasterBus. L’authentification et les droits dédiés restent à traiter dans D04 avant toute exposition web ou distante. La trace n’est pas un journal d’audit durable.
+La trace contient les identifiants, sujets, états, horodatages et codes, sans corps de message. Les identifiants et sujets peuvent eux-mêmes révéler des informations. L’accès reste local et utilise les contrôles existants de MasterBus. Les droits locaux sont décrits dans [la sécurité MasterBus](MASTERBUS_SECURITE.md). Le transport protégé, l’identité et le filtrage à distance restent à concevoir avant toute exposition distante. La trace n’est pas un journal d’audit durable.
 
 ## Coût et limites
 

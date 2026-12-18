@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import hmac
+from fnmatch import fnmatchcase
 import os
 import queue
 import threading
@@ -12,6 +14,7 @@ from typing import Any
 import psutil
 
 from masterbus.envelope import BusEnvelope
+from masterbus.security import BusAuthority, PROFILES
 from masterbus.trace import BusTraceJournal
 from masterservice.errors.codes import ErrorCodes
 from masterservice.errors.exceptions import MasterLibError
@@ -87,10 +90,14 @@ class _BrokerThreadManager:
 class MasterBusBroker:
     """Route les messages locaux; ne lance aucun traitement métier."""
 
-    def __init__(self, endpoint_file: str, node_id: str, *, mailbox_limit: int = 1000, trace_capacity: int = 4096) -> None:
+    def __init__(self, endpoint_file: str, node_id: str, *, authority: BusAuthority, mailbox_limit: int = 1000, trace_capacity: int = 4096) -> None:
         """Crée le broker, ses boîtes temporaires et son endpoint local."""
         self.endpoint_file = endpoint_file
-        self.node_id = node_id
+        self.node_id = str(node_id)
+        if authority.node_id != self.node_id:
+            raise ValueError("Le nœud de l’autorité MasterBus ne correspond pas au broker.")
+        self.authority = authority
+        self._pending_requests: dict[str, tuple[str, str, str, float]] = {}
         self.logger = logging.getLogger("MasterBus")
         self._clients: dict[str, dict[str, Any]] = {}
         self._lock = threading.RLock()
@@ -186,6 +193,10 @@ class MasterBusBroker:
                     component="masterbus.broker", operation=operation,
                     context={"component_id": component_id},
                 )
+            credential = message.get("credential")
+            if (not isinstance(credential, str) or not credential.isascii()
+                    or not hmac.compare_digest(credential, client["credential"])):
+                raise self._denied("authentication")
             if not self._alive(client["pid"]):
                 self._clients.pop(component_id, None)
                 self._discard_inbox(component_id, client)
@@ -229,6 +240,16 @@ class MasterBusBroker:
                 "Les paramètres d'enregistrement MasterBus sont invalides.",
                 component="masterbus.broker", operation="register",
             )
+        credential = message.get("credential")
+        profile = self.authority.verify(credential, component_id, pid)
+        if profile is None:
+            raise self._denied("authentication")
+        permissions = PROFILES[profile]
+        if any(topic not in permissions["subscribe"] and "*" not in permissions["subscribe"]
+               for topic in subscriptions):
+            raise self._denied("subscribe")
+        if not self._alive(pid):
+            raise self._denied("process")
         # Une identité Rich est liée à une incarnation du processus, pas au seul PID.
         rich_created_at = None
         if component_id == f"masterihm.rich.{pid}":
@@ -242,6 +263,8 @@ class MasterBusBroker:
                 ) from exc
         with self._lock:
             old = self._clients.get(component_id)
+            if old and old["pid"] == pid and not hmac.compare_digest(old["credential"], credential):
+                raise self._denied("register")
             if old and old["pid"] != pid and self._alive(old["pid"]):
                 raise MasterLibError(
                     ErrorCodes.KERNEL_BUS_CLIENT_ID_CONFLICT,
@@ -254,13 +277,43 @@ class MasterBusBroker:
             inbox = old["inbox"] if old and old["pid"] == pid else queue.Queue(self._mailbox_limit)
             self._clients[component_id] = {
                 "pid": pid, "subscriptions": set(subscriptions), "inbox": inbox,
-                "rich_created_at": rich_created_at,
+                "rich_created_at": rich_created_at, "credential": credential, "profile": profile,
+                "subject": component_id,
             }
         return {"registered": True, "node_id": self.node_id, "trace_enabled": bool(self.trace.capacity)}
 
+    @staticmethod
+    def _denied(operation: str) -> MasterLibError:
+        """Refuse une identité ou une opération sans divulguer le jeton."""
+        return MasterLibError(
+            ErrorCodes.KERNEL_BUS_PERMISSION_DENIED,
+            "Identité ou permission MasterBus refusée.",
+            component="masterbus.broker", operation=operation,
+        )
+
+    @staticmethod
+    def _permits(patterns, value: str) -> bool:
+        return any(fnmatchcase(value, pattern) for pattern in patterns)
+
+    def _require(self, client: dict, operation: str, *, topic: str = "", destination: str = "") -> None:
+        permissions = PROFILES[client["profile"]]
+        allowed = False
+        if operation == "send":
+            allowed = any(fnmatchcase(topic, t) and fnmatchcase(destination, d)
+                          for t, d in permissions["send"])
+            if client["profile"] == "job":
+                allowed = allowed and destination.endswith("." + client["subject"].rsplit(".", 1)[-1])
+        elif operation == "publish":
+            allowed = self._permits(permissions["publish"], topic)
+        elif operation in ("reply", "trace", "observers"):
+            allowed = permissions[operation]
+        if not allowed:
+            raise self._denied(operation)
+
     def _rich_monitors(self, message: dict[str, Any]) -> dict[str, Any]:
         """Liste les moniteurs inscrits dont le processus local existe encore."""
-        self._client(message, "rich_monitors")
+        _, client = self._client(message, "rich_monitors")
+        self._require(client, "observers")
         monitors = []
         with self._lock:
             clients = list(self._clients.items())
@@ -300,6 +353,10 @@ class MasterBusBroker:
             if self._clients.get(component_id) is client:
                 self._clients.pop(component_id, None)
                 self._discard_inbox(component_id, client)
+                self._pending_requests = {
+                    key: value for key, value in self._pending_requests.items()
+                    if component_id not in value[:2]
+                }
         return {"registered": False}
 
     def _discard_inbox(self, component_id: str, client: dict[str, Any]) -> None:
@@ -313,7 +370,8 @@ class MasterBusBroker:
                 self.trace.record(BusEnvelope.from_dict(item), component_id, "discarded")
 
     def _trace_read(self, message: dict[str, Any]) -> dict[str, Any]:
-        self._client(message, "trace.read")
+        _, client = self._client(message, "trace.read")
+        self._require(client, "trace")
         data = message.get("data") or {}
         if not isinstance(data, dict):
             raise ValueError("Paramètres de lecture de trace invalides.")
@@ -405,6 +463,8 @@ class MasterBusBroker:
             raise MasterLibError(ErrorCodes.KERNEL_BUS_ENVELOPE_INVALID,
                                  "bus.publish exige un événement sans destinataire.",
                                  component="masterbus.broker", operation="publish")
+        _, client = self._client(message, "publish")
+        self._require(client, "publish", topic=envelope.topic)
         with self._lock:
             recipients = [
                 (name, client) for name, client in self._clients.items()
@@ -436,7 +496,29 @@ class MasterBusBroker:
             raise MasterLibError(ErrorCodes.KERNEL_BUS_ENVELOPE_INVALID,
                                  "bus.send exige une requête ou réponse avec destinataire.",
                                  component="masterbus.broker", operation="send")
-        self._route(envelope.destination_component_id, envelope)
+        source, client = self._client(message, "send")
+        destination = envelope.destination_component_id
+        with self._lock:
+            now = time.monotonic()
+            # Le dictionnaire conserve l'ordre d'insertion des demandes.
+            while self._pending_requests:
+                oldest = next(iter(self._pending_requests))
+                if now - self._pending_requests[oldest][3] < 3600:
+                    break
+                self._pending_requests.pop(oldest)
+            if envelope.kind == "request":
+                self._require(client, "send", topic=envelope.topic, destination=destination)
+                if envelope.message_id in self._pending_requests or len(self._pending_requests) >= 16384:
+                    raise self._denied("pending_requests")
+                self._route(destination, envelope)
+                self._pending_requests[envelope.message_id] = (source, destination, envelope.topic, now)
+            else:
+                self._require(client, "reply")
+                pending = self._pending_requests.get(envelope.correlation_id)
+                if pending is None or pending[:3] != (destination, source, envelope.topic):
+                    raise self._denied("reply")
+                self._route(destination, envelope)
+                self._pending_requests.pop(envelope.correlation_id, None)
         return {"accepted": True, "message_id": envelope.message_id}
 
     def _receive(self, message: dict[str, Any]) -> dict[str, Any]:

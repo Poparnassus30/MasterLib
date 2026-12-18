@@ -44,6 +44,7 @@ class ErrorCodes:
     KERNEL_BUS_MESSAGE_INVALID = "MLIB.KERNEL.BUS.MESSAGE_INVALID"
     KERNEL_BUS_HANDLER_UNAVAILABLE = "MLIB.KERNEL.BUS.HANDLER_UNAVAILABLE"
     KERNEL_BUS_CLIENT_CONFIGURATION_INVALID = "MLIB.KERNEL.BUS.CLIENT_CONFIGURATION_INVALID"
+    KERNEL_BUS_PERMISSION_DENIED = "MLIB.KERNEL.BUS.PERMISSION_DENIED"
     KERNEL_BUS_CLIENT_ID_CONFLICT = "MLIB.KERNEL.BUS.CLIENT_ID_CONFLICT"
     KERNEL_BUS_CLIENT_NOT_REGISTERED = "MLIB.KERNEL.BUS.CLIENT_NOT_REGISTERED"
     KERNEL_BUS_DESTINATION_UNAVAILABLE = "MLIB.KERNEL.BUS.DESTINATION_UNAVAILABLE"
@@ -121,6 +122,7 @@ class ErrorCodes:
         KERNEL_BUS_MESSAGE_INVALID: "Le message reçu par le KernelBus est invalide.",
         KERNEL_BUS_HANDLER_UNAVAILABLE: "Aucun handler n'est enregistré pour ce sujet.",
         KERNEL_BUS_CLIENT_CONFIGURATION_INVALID: "La configuration du client MasterBus est absente ou invalide.",
+        KERNEL_BUS_PERMISSION_DENIED: "Identité ou permission MasterBus refusée.",
         KERNEL_BUS_CLIENT_ID_CONFLICT: "Un processus actif utilise déjà cet identifiant de composant MasterBus.",
         KERNEL_BUS_CLIENT_NOT_REGISTERED: "Le composant n'est pas enregistré auprès du MasterBus.",
         KERNEL_BUS_DESTINATION_UNAVAILABLE: "Le composant destinataire n'est pas connecté au MasterBus.",

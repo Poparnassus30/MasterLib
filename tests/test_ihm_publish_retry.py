@@ -8,6 +8,7 @@ import unittest
 
 from masterbus import MasterBusClient
 from masterbus.broker import MasterBusBroker
+from masterbus.security import BusAuthority
 from masterservice.errors.codes import ErrorCodes
 from masterservice.errors.exceptions import MasterLibError
 from masterihm.service_ihm import ServiceIhm
@@ -26,7 +27,9 @@ class IhmPublishRetryTests(unittest.TestCase):
             )
             system = System(base_path=str(root), app_name="sync-retry")
             endpoint = root / "bus.json"
-            broker = MasterBusBroker(str(endpoint), system.uuid_noeud, mailbox_limit=1)
+            system.bus_authority = BusAuthority(system.uuid_noeud)
+            broker = MasterBusBroker(str(endpoint), system.uuid_noeud,
+                                    authority=system.bus_authority, mailbox_limit=1)
             thread = threading.Thread(target=broker.serve_forever, daemon=True)
             thread.start()
             service = ServiceIhm(
@@ -38,8 +41,13 @@ class IhmPublishRetryTests(unittest.TestCase):
                 transport_provider=lambda: {"name": broker.transport.name},
                 bus_endpoint=endpoint,
             )
-            sender = MasterBusClient(endpoint, "test.retry.sender", timeout=3)
-            reader = MasterBusClient(endpoint, "test.retry.reader", timeout=3)
+            def client(name, profile):
+                return MasterBusClient(endpoint, name, timeout=3,
+                                       credential=system.bus_authority.issue(name, profile))
+            sender = client("test.retry.sender", "ihm")
+            reader = client("test.retry.reader", "rich")
+            requester = client("test.retry.requester", "rich")
+            inspector = client("test.retry.inspector", "diagnostic")
 
             def stop_service():
                 service.stop()
@@ -52,7 +60,7 @@ class IhmPublishRetryTests(unittest.TestCase):
                 deadline = time.monotonic() + 6
                 while True:
                     try:
-                        return sender.request(ServiceIhm.COMPONENT_ID, ServiceIhm.TOPIC, timeout=4)
+                        return requester.request(ServiceIhm.COMPONENT_ID, ServiceIhm.TOPIC, timeout=4)
                     except MasterLibError as exc:
                         if exc.code != ErrorCodes.KERNEL_BUS_MAILBOX_FULL or time.monotonic() >= deadline:
                             raise
@@ -65,11 +73,13 @@ class IhmPublishRetryTests(unittest.TestCase):
                 self.assertTrue(endpoint.exists())
                 service.start(system.thread_manager)
                 sender.connect()
+                requester.connect()
+                inspector.connect()
                 before = request_snapshot()
                 self.assertTrue(before["ok"])
                 reader.connect((ServiceIhm.TOPIC_CHANGED,))
                 # La requête occupe vraiment l'unique place de la boîte du lecteur.
-                sender.send("test.retry.reader", "test.hold")
+                sender.publish(ServiceIhm.TOPIC_CHANGED, {"test_hold": True})
                 marker = RegistreEntry("test.retry.marker")
                 marker.set_state(EntryState.RUNNING)
                 system.registre.ajouter(marker)
@@ -77,7 +87,7 @@ class IhmPublishRetryTests(unittest.TestCase):
                 deadline = time.monotonic() + 10
                 rejected = False
                 while time.monotonic() < deadline and not rejected:
-                    trace = sender.read_trace(limit=500)
+                    trace = inspector.read_trace(limit=500)
                     rejected = any(
                         e["recipient"] == "test.retry.reader"
                         and e["topic"] == ServiceIhm.TOPIC_CHANGED
@@ -87,7 +97,7 @@ class IhmPublishRetryTests(unittest.TestCase):
                         time.sleep(0.1)
                 self.assertTrue(rejected, "La saturation réelle n'a pas été observée.")
                 held = reader.receive(timeout=2)
-                self.assertEqual(held.topic, "test.hold")
+                self.assertTrue(held.payload.get("test_hold"))
                 reader.ignore(held)
 
                 deadline = time.monotonic() + 10
@@ -116,6 +126,8 @@ class IhmPublishRetryTests(unittest.TestCase):
                     try:
                         reader.close()
                         sender.close()
+                        requester.close()
+                        inspector.close()
                     finally:
                         broker.stop()
                         thread.join(timeout=8)

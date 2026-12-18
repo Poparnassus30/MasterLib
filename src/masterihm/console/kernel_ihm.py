@@ -79,6 +79,7 @@ class KernelIhm:
             self.client = MasterBusClient(
                 self.endpoint_file,
                 component_id=f"masterihm.rich.{os.getpid()}",
+                credential_profile="rich",
                 timeout=0.25,
             )
             self.client.connect((ServiceIhm.TOPIC_CHANGED, ServiceIhm.TOPIC_METRICS))

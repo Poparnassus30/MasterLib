@@ -7,6 +7,7 @@ import os
 import signal
 
 from masterbus.broker import MasterBusBroker
+from masterbus.security import BusAuthority
 
 
 def main() -> int:
@@ -22,7 +23,12 @@ def main() -> int:
         level=os.environ.get("MASTERLIB_LOG_LEVEL", "INFO"),
         format="%(asctime)s %(levelname)s [MasterBus] %(message)s",
     )
-    broker = MasterBusBroker(endpoint, node_id)
+    try:
+        authority = BusAuthority(node_id, os.environ["MASTERLIB_BUS_AUTHORITY_KEY"])
+    except (KeyError, ValueError):
+        logging.getLogger("MasterBus").error("Autorité locale MasterBus absente ou invalide.")
+        return 2
+    broker = MasterBusBroker(endpoint, node_id, authority=authority)
     signal.signal(signal.SIGTERM, lambda *_args: broker.stop())
     signal.signal(signal.SIGINT, lambda *_args: broker.stop())
     broker.serve_forever()

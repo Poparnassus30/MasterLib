@@ -20,8 +20,8 @@ def query_job_status(bus: MasterBusClient, job_id: str, *, timeout: float = 5.0)
 class MasterModuleClient:
     """Soumet les jobs au contrôleur du Kernel et attend leurs événements finaux."""
 
-    CONTROLLER_ID = "masterkernel.modules"
-    SUBMIT_TOPIC = "module.job.submit"
+    CONTROLLER_ID = "masterkernel.service.manager.bus"
+    SUBMIT_TOPIC = "masterservice.module.job.submit"
     COMPLETED_TOPIC = "module.job.completed"
     FAILED_TOPIC = "module.job.failed"
 
@@ -31,9 +31,10 @@ class MasterModuleClient:
         self._deferred: list[Any] = []
 
     @classmethod
-    def connect(cls, endpoint_file, component_id: str, *, node_id: str | None = None):
-        """Crée le client depuis l'endpoint de l'instance MasterLib."""
-        return cls(MasterBusClient(endpoint_file, component_id, node_id=node_id))
+    def connect(cls, endpoint_file, component_id: str, *, node_id: str | None = None,
+                credential: str | None = None):
+        """Crée le client depuis l'endpoint et le jeton du composant."""
+        return cls(MasterBusClient(endpoint_file, component_id, node_id=node_id, credential=credential))
 
     def submit_job(
         self,

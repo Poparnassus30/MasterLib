@@ -560,6 +560,7 @@ def _cmd_module(argv: list[str]) -> int:
     job_id = None
     try:
         from masterbus import MasterBusClient
+        from masterbus.security import load_local_credential
         from masterkernel.paths import build_paths
 
         paths = build_paths(project_name, app_root=str(project_root), mode="local")
@@ -569,6 +570,7 @@ def _cmd_module(argv: list[str]) -> int:
         client = MasterBusClient(
             bus_endpoint,
             f"masterboot.cli.module.{os.getpid()}.{uuid.uuid4().hex}",
+            credential=load_local_credential(bus_endpoint, "cli"),
             timeout=5.0,
         )
         client.connect(("module.job.completed", "module.job.failed"))

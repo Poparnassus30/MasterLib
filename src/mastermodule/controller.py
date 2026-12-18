@@ -97,6 +97,7 @@ class ModuleController:
             return
         client = MasterBusClient(
             self.bus_endpoint, self.COMPONENT_ID,
+            credential=self.system.bus_authority.issue(self.COMPONENT_ID, "controller"),
             node_id=str(self.system.uuid_noeud), timeout=2.0,
         )
         client.connect((self.READY_TOPIC,))
@@ -392,6 +393,7 @@ class ModuleController:
                     "MASTERLIB_MODULE_ROOT": str(module_root),
                     "MASTERLIB_MODULE_LOG_FILE": str(log_file),
                     "MASTERLIB_COMPONENT_ID": component_id,
+                    "MASTERLIB_BUS_CREDENTIAL": self.system.bus_authority.issue(component_id, "module"),
                 },
                 # Le runtime renvoie 0 après un job traité, même en échec
                 # applicatif (l'échec est livré dans la réponse MasterBus).
@@ -412,6 +414,7 @@ class ModuleController:
             requester_id = f"masterkernel.module.job.{job_id}"
             requester = MasterBusClient(
                 self.bus_endpoint, requester_id,
+                credential=self.system.bus_authority.issue(requester_id, "job"),
                 node_id=str(self.system.uuid_noeud), timeout=min(max(timeout + 30, 30), 1860),
             )
             requester.connect()

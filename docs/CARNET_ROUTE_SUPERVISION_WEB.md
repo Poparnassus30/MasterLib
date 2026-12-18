@@ -5,7 +5,7 @@
 | Départ | `v0.1.0-alpha-4` |
 | Cible de travail | `v0.1.0-alpha-5`, périmètre à confirmer avant publication |
 | Dernière revue | 18 décembre 2026 |
-| MasterLib revu | [580622a](https://github.com/Poparnassus30/MasterLib/commit/580622a47c385eb324af60845d9a7a7ad0837a52) |
+| MasterLib revu | [3fc5885](https://github.com/Poparnassus30/MasterLib/commit/3fc58857d45513c254d06f222d90634bdb07d485) |
 | ReineRouge revu | [7107b68](https://github.com/Poparnassus30/reinerouge/commit/7107b6870a1020ce51dfa6f98e385afa255b8e98) |
 | Diagnostic initial figé | [Archive alpha-4](TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) |
 
@@ -68,6 +68,7 @@ Dates des commits GitHub en UTC. Les validations de terrain ci-dessus proviennen
 | 2026-12-18 | MasterLib | [4f6c1c8](https://github.com/Poparnassus30/MasterLib/commit/4f6c1c87cf34c10c6c09087e249a3beefb52cd3e) | Reboot, sans ouverture automatique de Rich |
 | 2026-12-18 | MasterLib | [a0b5b9b](https://github.com/Poparnassus30/MasterLib/commit/a0b5b9b395389db507eed2d5adbb2d82496c751e) | Visibilité des PID Rich |
 | 2026-12-18 | MasterLib | [580622a](https://github.com/Poparnassus30/MasterLib/commit/580622a47c385eb324af60845d9a7a7ad0837a52) | D03, trace locale des messages et traitements, validation confirmée par Nicolas |
+| 2026-12-18 | MasterLib | [3fc5885](https://github.com/Poparnassus30/MasterLib/commit/3fc58857d45513c254d06f222d90634bdb07d485) | D07, resynchronisation IHM publiée et validée |
 
 ## Diagnostic restant
 
@@ -76,9 +77,9 @@ Les descriptions détaillées et les preuves de l’audit initial restent dans l
 | Point | État actuel | Travail et critère de validation |
 | --- | --- | --- |
 | D03 | Publié et validé par Nicolas | Journal mémoire borné, étapes de routage et signalements explicites des gestionnaires. Les clients non instrumentés restent sans état de traitement confirmé. |
-| D04 | Ouvert | Les identités et origines sont déclaratives. Avant toute exposition distante, définir authentification, droits, transport protégé et filtrage des données. Tester les refus et la lecture seule. |
+| D04 | Droits locaux préparés, validation locale attendue | Jetons signés par session, profils de routage, réponses corrélées et lecture seule de Rich. L’authentification distante, le transport chiffré et le filtrage des données restent ouverts. |
 | D05 | Ouvert | `masterihm/web` est un emplacement réservé. Ajouter un serveur supervisé, arrêté proprement, accessible en local et indépendant du fonctionnement du noyau en cas de panne web. |
-| D07 | Correctif préparé, validation locale attendue | Flux par génération, révisions stables, reprise sur écart, reconnexion ou absence de métriques. Les métriques restent séparées. Voir le protocole et les essais ci-dessous. |
+| D07 | Publié et validé par Nicolas | Flux par génération, révisions stables, reprise sur écart, reconnexion ou absence de métriques. Voir le protocole et les essais ci-dessous. |
 | D08 | Ouvert | AUTO, MANUAL et OFF sont déclarés et projetés. Le noyau démarre encore des services via ses méthodes de supervision. Définir et appliquer la politique des services éligibles, les refus et le sort des jobs actifs. Traiter la politique entre nœuds séparément. |
 | D09 | Ouvert | Le catalogue lit les manifestes, mais le contrôleur accepte explicitement Pyreverse. Définir un contrat générique de commandes et paramètres avant un deuxième module. Isoler les erreurs de manifeste et les doublons. |
 | D10 | Ouvert | La relecture de configuration conserve des clés supprimées et avance le mtime avant validation. Lire et valider dans un nouvel objet, conserver la dernière version valide et tester ajout, suppression, erreur et correction. |
@@ -183,22 +184,28 @@ Nicolas a confirmé la validation et la publication du correctif MasterLib 58062
 
 ### D07 — reprise des snapshots
 
-Le 18 décembre, le correctif préparé associe chaque révision à une copie stable et attribue un identifiant à chaque génération de ServiceIhm. La publication en échec conserve le dernier état à diffuser. Rich reprend un snapshot après une rupture de flux, un saut de révision, une réinscription ou la perte des métriques. Le contrat figure dans [MASTERIHM_SYNCHRONISATION.md](MASTERIHM_SYNCHRONISATION.md).
+Le 18 décembre, le correctif publié dans 3fc5885 associe chaque révision à une copie stable et attribue un identifiant à chaque génération de ServiceIhm. La publication en échec conserve le dernier état à diffuser. Rich reprend un snapshot après une rupture de flux, un saut de révision, une réinscription ou la perte des métriques. Le contrat figure dans [MASTERIHM_SYNCHRONISATION.md](MASTERIHM_SYNCHRONISATION.md).
 
 Les essais isolés ont réussi avec de vrais processus et des échanges IPC. Ils couvrent une notification volontairement omise, un saut de révision, un redémarrage du noyau, la réinscription de Rich après arrêt du broker et la reprise après saturation d’une boîte. Un redémarrage réel de ServiceIhm confirme le changement de flux. Les tests de trace et de visibilité des moniteurs ont aussi réussi. Aucun nouveau composant simulé n’est ajouté.
 
-La validation sur la machine de Nicolas reste à faire. Le rejeu durable et la restitution de toutes les transitions perdues restent hors périmètre. Reporter le SHA du commit et synchroniser le carnet dans ReineRouge après publication.
+Nicolas a confirmé la validation et la publication de D07. Le rejeu durable et la restitution de toutes les transitions perdues restent hors périmètre. Synchroniser le carnet dans ReineRouge après validation de D04.
+
+### D04 — droits locaux de MasterBus
+
+Le 18 décembre, le correctif préparé ajoute une autorité de session, des jetons signés par composant, des profils de routage et la vérification des réponses corrélées. Rich conserve la lecture seule. Les clients locaux chargent un jeton limité depuis un fichier protégé par les permissions du compte. Les refus sont testés par un broker IPC réel. Le parcours isolé de démarrage, Pyreverse full, consultation de trace et arrêt a réussi. Le contrat figure dans [MASTERBUS_SECURITE.md](MASTERBUS_SECURITE.md).
+
+La validation sur la machine de Nicolas reste à faire. Les jetons sont des secrets au porteur. Des processus sous le même compte ou root peuvent accéder aux secrets selon les protections de l’OS. L’identité des nœuds, le chiffrement et le filtrage pour une exposition distante restent ouverts. Aucun accès distant n’est activé.
 
 ### Travaux suivants
 
 | Ordre | Point | Résultat attendu |
 | --- | --- | --- |
 | 1 | Exploitation | Reboot et visibilité des PID validés sur la machine de développement et publiés dans MasterLib. |
-| 2 | D03, D07, D04 | D03 publié. Valider D07 sur la machine de développement, puis préparer D04 pour les droits. |
+| 2 | D03, D07, D04 | D03 et D07 publiés et validés. Tester les refus et le parcours réel D04, puis publier et synchroniser le carnet. |
 | 3 | D05 | Ajouter la première page web en lecture seule. Afficher le graphe statique repliable et les échanges observés, avec horodatage et état de fraîcheur. Garder Rich disponible et vérifier que l’arrêt du serveur web ne coupe pas le noyau. |
 
 Les essais de panne réelle, de charge et d’annulation pendant un job restent ouverts. D08 à D10, D13, D16 et D17 gardent leur statut dans le diagnostic. Confirmer le périmètre de la prochaine alpha après validation des lots.
 
 ### Consigne pour une nouvelle conversation
 
-Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne. Vérifier la validation et le commit de D07, puis préparer D04 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
+Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne. Vérifier la validation et le commit de D04 avant de passer à D05 en local. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.

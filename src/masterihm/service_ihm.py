@@ -112,10 +112,12 @@ class ServiceIhm:
         """Inscrit les producteurs et démarre les consommateurs supervisés."""
         client = MasterBusClient(
             self.bus_endpoint, self.COMPONENT_ID,
+            credential=self.system.bus_authority.issue(self.COMPONENT_ID, "ihm"),
             node_id=str(self.system.uuid_noeud), timeout=2.0,
         )
         metrics_client = MasterBusClient(
             self.bus_endpoint, self.METRICS_COMPONENT_ID,
+            credential=self.system.bus_authority.issue(self.METRICS_COMPONENT_ID, "metrics"),
             node_id=str(self.system.uuid_noeud), timeout=2.0,
         )
         client.connect()

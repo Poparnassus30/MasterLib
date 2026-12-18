@@ -64,7 +64,8 @@ class RichProcessVisibilityTests(unittest.TestCase):
                 started = True
                 run("start")
                 endpoint = runtime / "visibility/sockets/visibility.bus.endpoint.json"
-                client = MasterBusClient(endpoint, f"test.visibility.{os.getpid()}", timeout=3)
+                client = MasterBusClient(endpoint, f"masterboot.diagnostic.{os.getpid()}",
+                                         credential_profile="diagnostic", timeout=3)
                 client.connect()
                 wait_for([])
                 for _ in range(3):

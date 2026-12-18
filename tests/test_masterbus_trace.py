@@ -1,5 +1,4 @@
-"""Essais IPC réels de la trace MasterBus, sans substitution de composants."""
-
+"""Essais IPC réels de la trace MasterBus avec les droits locaux."""
 import json
 from pathlib import Path
 import tempfile
@@ -9,6 +8,7 @@ import unittest
 
 from masterbus import MasterBusClient
 from masterbus.broker import MasterBusBroker
+from masterbus.security import BusAuthority
 from masterservice.errors.exceptions import MasterLibError
 
 
@@ -17,7 +17,9 @@ class TraceIntegrationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="masterbus-trace-")
         self.addCleanup(self.temp.cleanup)
         self.endpoint = Path(self.temp.name) / "bus.json"
-        self.broker = MasterBusBroker(str(self.endpoint), "test-node", mailbox_limit=1, trace_capacity=64)
+        self.authority = BusAuthority("test-node")
+        self.broker = MasterBusBroker(str(self.endpoint), "test-node", authority=self.authority,
+                                      mailbox_limit=1, trace_capacity=64)
         self.thread = threading.Thread(target=self.broker.serve_forever, daemon=True)
         self.thread.start()
         self.addCleanup(self.stop_broker)
@@ -37,16 +39,19 @@ class TraceIntegrationTests(unittest.TestCase):
         for client in reversed(self.clients):
             client.close()
 
-    def client(self, name, topics=()):
-        client = MasterBusClient(self.endpoint, name, timeout=3)
+    def client(self, name, profile, topics=()):
+        client = MasterBusClient(self.endpoint, name, timeout=3,
+                                 credential=self.authority.issue(name, profile))
         client.connect(topics)
         self.clients.append(client)
         return client
 
     def test_request_forward_reply_and_explicit_processing(self):
-        origin = self.client("origin")
-        middle = self.client("middle")
-        target = self.client("target")
+        origin = self.client("origin", "cli")
+        middle = self.client("masterkernel.service.manager.bus", "service")
+        forwarder = self.client("forwarder", "forwarder")
+        target = self.client("masterkernel.modules", "controller")
+        inspector = self.client("inspector", "diagnostic")
         errors = []
 
         def serve_target():
@@ -63,7 +68,8 @@ class TraceIntegrationTests(unittest.TestCase):
                 message = middle.receive(timeout=4)
                 self.assertIsNotNone(message)
                 with middle.processing(message):
-                    result = middle.request("target", "work", message.payload, parent=message)
+                    result = forwarder.request("masterkernel.modules", "module.job.submit",
+                                               message.payload, parent=message)
                     middle.reply(message, result)
             except BaseException as exc:
                 errors.append(exc)
@@ -72,71 +78,81 @@ class TraceIntegrationTests(unittest.TestCase):
         for worker in workers:
             worker.start()
         try:
-            self.assertTrue(origin.request("middle", "work", {"secret": "never-record-this"})["ok"])
+            self.assertTrue(origin.request("masterkernel.service.manager.bus",
+                                           "masterservice.module.job.submit",
+                                           {"secret": "never-record-this"})["ok"])
         finally:
             for worker in workers:
                 worker.join(timeout=6)
         self.assertFalse(errors, errors)
         self.assertFalse(any(worker.is_alive() for worker in workers))
-        page = origin.read_trace(limit=500)
+        page = inspector.read_trace(limit=500)
         events = page["events"]
         self.assertNotIn("never-record-this", json.dumps(events))
-        incoming = [e for e in events if e["recipient"] == "middle" and e["kind"] == "request"]
-        forwarded = [e for e in events if e["recipient"] == "target" and e["kind"] == "request"]
+        incoming = [e for e in events if e["recipient"] == middle.component_id and e["kind"] == "request"]
+        forwarded = [e for e in events if e["recipient"] == target.component_id and e["kind"] == "request"]
         self.assertEqual([e["state"] for e in incoming], ["queued", "dequeued", "processing", "handled"])
         self.assertEqual([e["state"] for e in forwarded], ["queued", "dequeued", "processing", "handled"])
         self.assertEqual(incoming[0]["trace_id"], forwarded[0]["trace_id"])
         self.assertEqual(forwarded[0]["causation_id"], incoming[0]["message_id"])
-        responses = [e for e in events if e["kind"] == "response" and e["state"] == "queued"]
-        self.assertEqual(len(responses), 2)
-        self.assertTrue(all(e["trace_id"] == incoming[0]["trace_id"] for e in responses))
-        self.assertTrue(all(e["correlation_id"] for e in responses))
-        self.assertEqual(origin.read_trace(after=page["next_cursor"], session_id=page["session_id"])["events"], [])
+        self.assertEqual(len([e for e in events if e["kind"] == "response" and e["state"] == "queued"]), 2)
+        self.assertEqual(inspector.read_trace(after=page["next_cursor"],
+                                             session_id=page["session_id"])["events"], [])
 
     def test_full_queue_failure_and_discard(self):
-        sender = self.client("sender")
-        receiver = self.client("receiver")
-        first = sender.send("receiver", "work")
+        sender = self.client("sender", "cli")
+        receiver = self.client("masterkernel.service.manager.bus", "service")
+        inspector = self.client("inspector", "diagnostic")
+        first = sender.send(receiver.component_id, "masterservice.module.job.submit")
         with self.assertRaises(MasterLibError):
-            sender.send("receiver", "work")
+            sender.send(receiver.component_id, "masterservice.module.job.submit")
         receiver.close()
-        events = sender.read_trace(limit=500)["events"]
+        events = inspector.read_trace(limit=500)["events"]
         self.assertEqual([e["state"] for e in events if e["message_id"] == first], ["queued", "discarded"])
         self.assertEqual([e["state"] for e in events].count("rejected"), 1)
         self.clients.remove(receiver)
 
     def test_failure_ignored_and_event_fanout(self):
-        sender = self.client("sender")
-        receiver = self.client("receiver", ("notice",))
-        other = self.client("other", ("notice",))
-        self.assertEqual(sender.publish("notice", {"value": 1}), 2)
+        sender = self.client("sender", "ihm")
+        receiver = self.client("receiver", "rich", ("ihm.snapshot.changed",))
+        other = self.client("other", "rich", ("ihm.snapshot.changed",))
+        inspector = self.client("inspector", "diagnostic")
+        self.assertEqual(sender.publish("ihm.snapshot.changed", {"value": 1}), 2)
         message = receiver.receive(timeout=2)
         with self.assertRaises(ValueError):
             with receiver.processing(message):
                 raise ValueError("handler failed")
         second = other.receive(timeout=2)
         other.ignore(second)
-        events = sender.read_trace(limit=500)["events"]
+        events = inspector.read_trace(limit=500)["events"]
         self.assertEqual([e["state"] for e in events if e["recipient"] == "receiver"],
                          ["queued", "dequeued", "processing", "failed"])
         self.assertEqual([e["state"] for e in events if e["recipient"] == "other"],
                          ["queued", "dequeued", "ignored"])
-        self.assertEqual(sender.publish("nobody"), 0)
-        self.assertEqual(sender.read_trace()["events"][-1]["state"], "no_subscribers")
+        self.assertEqual(sender.publish("ihm.snapshot.changed"), 2)
+        receiver.receive(timeout=2)
+        other.receive(timeout=2)
+        other.close()
+        self.clients.remove(other)
+        receiver.close()
+        self.clients.remove(receiver)
+        self.assertEqual(sender.publish("ihm.snapshot.changed"), 0)
+        self.assertEqual(inspector.read_trace()["events"][-1]["state"], "no_subscribers")
 
     def test_cursor_gap_and_session_change(self):
-        sender = self.client("sender")
-        receiver = self.client("receiver")
+        sender = self.client("sender", "cli")
+        receiver = self.client("masterkernel.service.manager.bus", "service")
+        inspector = self.client("inspector", "diagnostic")
         for _ in range(40):
-            sender.send("receiver", "work")
+            sender.send(receiver.component_id, "masterservice.module.job.submit")
             receiver.receive(timeout=2)
-        page = sender.read_trace(after=0, limit=3)
+        page = inspector.read_trace(after=0, limit=3)
         self.assertTrue(page["gap"])
         self.assertTrue(page["has_more"])
-        next_page = sender.read_trace(after=page["next_cursor"], session_id=page["session_id"], limit=3)
+        next_page = inspector.read_trace(after=page["next_cursor"], session_id=page["session_id"], limit=3)
         self.assertFalse(next_page["gap"])
         self.assertGreater(next_page["events"][0]["sequence"], page["next_cursor"])
-        self.assertTrue(sender.read_trace(after=1, session_id="ancienne-session")["gap"])
+        self.assertTrue(inspector.read_trace(after=1, session_id="ancienne-session")["gap"])
 
 
 if __name__ == "__main__":

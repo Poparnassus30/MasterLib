@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from masterkernel.kernel.kernel_bus import KernelBus
 from masterkernel.system.system_registre import DesiredState, EntryState, RegistreEntry
 from masterbus import MasterBusClient
+from masterbus.security import BusAuthority
 from masterservice.transport.ipc.transport_ipc import TransportIpc
 from masterservice.masterservice import MasterService
 from masterihm import ServiceIhm
@@ -80,6 +81,7 @@ class Kernel:
         )
         # Le gestionnaire de processus transmettra l'endpoint aux subprocess métier.
         self.system.masterbus_endpoint = self.masterbus_endpoint
+        self.system.bus_authority = BusAuthority(str(self.system.uuid_noeud))
         self.running = False
         self.stopping = False
         self.started_at: str | None = None
@@ -309,6 +311,7 @@ class Kernel:
     def _launch_masterbus(self) -> None:
         """Lance le broker sans bloquer la boucle principale sur son initialisation."""
         try:
+            self.system.bus_authority.write_local_access(self.masterbus_endpoint)
             process, entry = self.system.process_manager.run_script(
                 self._masterbus_process_key,
                 self.masterbus_entrypoint,
@@ -319,6 +322,7 @@ class Kernel:
                 env={
                     "MASTERLIB_BUS_ENDPOINT_FILE": str(self.masterbus_endpoint),
                     "MASTERLIB_NODE_ID": str(self.system.uuid_noeud),
+                    "MASTERLIB_BUS_AUTHORITY_KEY": self.system.bus_authority.key,
                 },
             )
             self._masterbus_process = process
@@ -534,6 +538,9 @@ class Kernel:
                     "MASTERLIB_BUS_ENDPOINT_FILE": str(self.masterbus_endpoint),
                     "MASTERLIB_NODE_ID": str(self.system.uuid_noeud),
                     "MASTERLIB_COMPONENT_ID": f"{self.system.app_name}.app_core",
+                    "MASTERLIB_BUS_CREDENTIAL": self.system.bus_authority.issue(
+                        f"{self.system.app_name}.app_core", "app"
+                    ),
                     "MASTERLIB_KERNEL_PID": str(os.getpid()),
                 },
                 kill_descendants=True,
@@ -629,7 +636,8 @@ class Kernel:
     def _observe_rich_monitors(self, stop_event: threading.Event) -> None:
         """Projette les clients Rich du broker dans le registre sans les piloter."""
         client = MasterBusClient(
-            self.masterbus_endpoint, "masterkernel.observers", timeout=0.5
+            self.masterbus_endpoint, "masterkernel.observers", timeout=0.5,
+            credential=self.system.bus_authority.issue("masterkernel.observers", "observer"),
         )
         entries = {}
         connected = False
@@ -827,6 +835,7 @@ class Kernel:
         # Ce filet de sécurité couvre une référence perdue par le gestionnaire.
         self._stop_masterbus_fallback()
         self.bus.stop()
+        self.system.bus_authority.remove_local_access(self.masterbus_endpoint)
         self.transport_entry.set_desired(DesiredState.STOPPED)
         self.transport_entry.set_state(EntryState.STOPPED)
         self.ihm_entry.set_desired(DesiredState.STOPPED)
