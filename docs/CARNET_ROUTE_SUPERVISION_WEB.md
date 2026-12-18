@@ -5,8 +5,8 @@
 | Départ | `v0.1.0-alpha-4` |
 | Cible de travail | `v0.1.0-alpha-5`, périmètre à confirmer avant publication |
 | Dernière revue | 18 décembre 2026 |
-| MasterLib revu | [096ab72](https://github.com/Poparnassus30/MasterLib/commit/096ab72ee3d3c62924904773d331d75ba36f56c2) |
-| ReineRouge revu | [025f168](https://github.com/Poparnassus30/reinerouge/commit/025f168f570996906707c1c0a8a039c1637c6b06) |
+| MasterLib revu | [310e8bb](https://github.com/Poparnassus30/MasterLib/commit/310e8bb73d40bccdd3657576cd66f5758dab3a08) |
+| ReineRouge revu | [8a44e6f](https://github.com/Poparnassus30/reinerouge/commit/8a44e6f2a82e73b606a948384e2e4f6fde76d446) |
 | Diagnostic initial figé | [Archive alpha-4](TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) |
 
 ## Règles de suivi
@@ -59,7 +59,9 @@ Dates des commits GitHub en UTC. Les validations de terrain ci-dessus proviennen
 | 2026-12-17 | ReineRouge | [025f168](https://github.com/Poparnassus30/reinerouge/commit/025f168f570996906707c1c0a8a039c1637c6b06) | Même archivage et carnet de travail |
 | 2026-12-18 | MasterLib | [4db0f11](https://github.com/Poparnassus30/MasterLib/commit/4db0f11133168d98160883255a18f06b5d0fea49) | Préparation de la reprise D14 |
 | 2026-12-18 | ReineRouge | [5fe8006](https://github.com/Poparnassus30/reinerouge/commit/5fe8006c96b5f4ff27e952a7b888ef47161fbe85) | Même carnet de reprise |
-| 2026-12-18 | MasterLib | D14, commit à renseigner après push | Provenance Pyreverse v2 et tests réels isolés |
+| 2026-12-18 | MasterLib | [310e8bb](https://github.com/Poparnassus30/MasterLib/commit/310e8bb73d40bccdd3657576cd66f5758dab3a08) | D14, provenance Pyreverse v2 et tests réels |
+| 2026-12-18 | ReineRouge | [8a44e6f](https://github.com/Poparnassus30/reinerouge/commit/8a44e6f2a82e73b606a948384e2e4f6fde76d446) | Job full D14 et fichiers générés de développement |
+| 2026-12-18 | ReineRouge | D15, commit à renseigner après push | Exclusions des données locales et synchronisation du carnet |
 
 ## Diagnostic restant
 
@@ -77,8 +79,8 @@ Les descriptions détaillées et les preuves de l’audit initial restent dans l
 | D11 | Ouvert | Une roue locale construite depuis le code revu omet le manifeste Pyreverse et les scripts de préparation et d’installation. Déclarer les ressources et tester une installation isolée hors dépôt, sans modifier pipx de développement. |
 | D12 | Partiel | La suite est passée de 8 à 26 tests avec le lot 1. Ajouter des essais d’intégration reproductibles pour les pannes, la reconnexion, les droits et la charge. Les tests de workers actuels utilisent notamment des simulations. |
 | D13 | Ouvert | Le DOT décrit les sources. Ajouter plus tard une instrumentation ciblée des instances et liens vivants, avec identifiants et durée de vie. Afficher les liens inconnus comme tels. |
-| D14 | Implémenté, validation locale attendue | Le manifeste v2 conserve les champs existants et ajoute les sources, révisions Git disponibles, empreintes, exclusions et versions des outils. Vérifier le job full sur la machine de développement. |
-| D15 | Ouvert | Les pushes ReineRouge contiennent journaux, registre et copies de rapports dans `tmp` et `data/reports`. Définir les références à conserver, la rétention et les exclusions. Examiner les chemins et données sensibles avant publication. Aucune suppression d’historique décidée. |
+| D14 | Job full publié vérifié | Le manifeste du job 4b90dc43 expose les deux sources, leurs empreintes et les versions des outils. Les sources étaient modifiées au moment du job, avant le commit D14. |
+| D15 | Exclusions proposées, validation locale attendue | ReineRouge suit 59 fichiers générés dans les journaux, le registre, les rapports, les scans et `tmp`. Les exclure du suivi courant en les conservant sur disque. Examiner les données sensibles et sauvegarder l’identité de chaque nœud avant la mise à jour des autres clones. |
 | D16 | Ouvert | `src/app.py` est le point d’entrée actuel de ReineRouge et son traitement métier comporte `not_implemented`. Distinguer code actif et historique dans la navigation, puis ajouter les contrats métier séparément. |
 | D17 | À mesurer | Les snapshots, graphes et futures traces ont un coût. Mesurer fréquence, volume, latence et mémoire sous charge. Borner les files et la rétention, rendre les pertes visibles. |
 
@@ -123,13 +125,23 @@ Les états Git décrivent le dépôt entier. Les révisions sont absentes si le 
 
 Le 18 décembre, cinq tests réels ont réussi avec Pylint 4.2.0 et 3.0.4. Ils couvrent les empreintes, un dépôt Git temporaire propre puis modifié, une source hors Git et les jobs quick/full via le chargeur de module. Un essai isolé avec la CLI, MasterKernel et MasterBus a produit les DOT et SVG en full. Les anciens tests utilisant des simulations n’ont pas été exécutés pour cette passe. Aucun nouveau simulateur n’a été ajouté.
 
-Valider le patch avec le job réel sur ReineRouge, puis signer et pousser les commits. Reporter leurs SHA dans une révision ultérieure du carnet. D14 reste à confirmer sur la machine de développement.
+Le commit MasterLib 310e8bb contient D14. Le manifeste v2 du job ReineRouge 4b90dc43 a été vérifié en ligne. Le manifeste indique des sources modifiées au moment de la génération. Ses références Git précèdent les commits D14 et les empreintes décrivent les fichiers du job.
+
+### D15 — fichiers générés
+
+Le suivi Git de ReineRouge contient 3 journaux, 2 fichiers de registre, 22 fichiers de rapports, 2 fichiers de scan et 30 copies sous `tmp/module/pyreverse`. Les exclusions proposées ciblent les répertoires générés. Les sources, la configuration suivie et la documentation restent versionnées.
+
+La commande `git rm --cached` retire les chemins de l’index en conservant les fichiers du clone courant. Une mise à jour des autres clones peut retirer leurs anciennes copies suivies. Sauvegarder `data/registry`, en particulier `instance.json`, avant leur mise à jour et restaurer l’identité propre à chaque nœud si nécessaire. Vérifier les droits et l’identité avant de relancer le noyau.
+
+Les anciens commits et tags conservent les fichiers déjà publiés. Examiner les chemins et secrets éventuellement présents dans cet historique. Toute rotation de secret ou réécriture de l’historique demande une intervention distincte. Aucune purge automatique des rapports ou journaux locaux n’est ajoutée. Les exemples à versionner pourront être sélectionnés et nettoyés dans `docs/examples/`.
+
+Valider avec `git check-ignore`, `git ls-files` et un nouveau job Pyreverse. Reporter les SHA des commits D15 dans une révision ultérieure du carnet.
 
 ### Travaux suivants
 
 | Ordre | Point | Résultat attendu |
 | --- | --- | --- |
-| 1 | D15 | Examiner les fichiers réellement suivis avec `git ls-files`. Définir les exclusions des journaux, registres et rapports temporaires et garder uniquement des exemples choisis. Tester avec un nouveau job. Conserver l’historique Git existant et examiner les données sensibles avant publication. |
+| 1 | D15 | Valider les exclusions et la conservation des fichiers locaux avec un nouveau job. Examiner les données sensibles déjà publiées. |
 | 2 | D11 | Déclarer les ressources nécessaires au paquet, notamment le manifeste Pyreverse et les scripts de préparation. Construire une roue propre et la tester dans un environnement temporaire hors dépôt, avec découverte et exécution quick/full. Garder l’installation pipx de développement intacte. |
 | 3 | D03, D07, D04 | Préparer la trace de routage, la resynchronisation après perte et les droits. Les événements seuls ne montrent pas toutes les requêtes. Mesurer les pertes et tester les refus. |
 | 4 | D05 | Ajouter la première page web en lecture seule. Afficher le graphe statique repliable et les échanges observés, avec horodatage et état de fraîcheur. Garder Rich disponible et vérifier que l’arrêt du serveur web ne coupe pas le noyau. |
@@ -138,4 +150,4 @@ Les essais de panne réelle, de charge et d’annulation pendant un job restent 
 
 ### Consigne pour une nouvelle conversation
 
-Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis vérifier la validation D14. Après validation, commencer D15 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
+Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis vérifier la validation D15. Après validation, commencer D11 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
