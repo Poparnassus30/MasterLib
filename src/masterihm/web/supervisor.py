@@ -80,6 +80,9 @@ class WebIhmSupervisor:
                     "MASTERLIB_BUS_CREDENTIAL": self.system.bus_authority.issue(
                         f"{self.system.app_name}.{self.PROCESS_NAME}", "web"
                     ),
+                    "MASTERLIB_WEB_TRACE_CREDENTIAL": self.system.bus_authority.issue(
+                        f"{self.system.app_name}.{self.PROCESS_NAME}.trace", "web_trace"
+                    ),
                     "MASTERLIB_WEB_PARENT_PID": str(os.getpid()),
                     "MASTERLIB_WEB_DATA_DIR": str(self.data_dir),
                 },

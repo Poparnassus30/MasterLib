@@ -6,6 +6,7 @@
   <title>MasterLib — Supervision</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/uml.js" defer></script>
+  <script src="/trace.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -62,6 +63,29 @@
         Les liens entre pages restent consultables dans le détail d’une classe.
         Les relations sont estimées par Pyreverse.</p>
       <div id="uml-detail"></div>
+    </section>
+    <section aria-labelledby="trace-title">
+      <h2 id="trace-title">Échanges MasterBus</h2>
+      <div class="controls">
+        <label><input id="trace-enabled" type="checkbox"> Animer les échanges</label>
+        <label><input id="trace-supervision" type="checkbox"> Afficher la supervision</label>
+        <label><input id="trace-latest" type="checkbox" checked> Dernier état par destinataire</label>
+        <button id="trace-clear-filter" type="button" disabled>Effacer le filtre</button>
+      </div>
+      <p id="trace-status" role="status">Observation désactivée.</p>
+      <p id="trace-filter"></p>
+      <div id="trace-canvas" class="trace-canvas" hidden>
+        <svg id="trace-graph" xmlns="http://www.w3.org/2000/svg" aria-label="Échanges observés"></svg>
+      </div>
+      <p id="trace-legend" class="uml-legend" hidden>Une impulsion représente une mise en boîte observée.
+        Cliquer sur un composant ou une trace pour filtrer les événements.</p>
+      <div id="trace-results" class="table-wrap" hidden>
+        <table id="trace-table">
+          <thead><tr><th>Heure</th><th>Séquence</th><th>Source</th><th>Destinataire</th>
+            <th>Sujet</th><th>État</th><th>Trace</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
     <section aria-labelledby="incidents-title">
       <h2 id="incidents-title">Incidents récents</h2>

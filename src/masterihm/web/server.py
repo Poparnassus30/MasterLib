@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import signal
 import threading
@@ -14,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from masterihm.web.endpoint import endpoint_path, remove_endpoint, write_endpoint
 from masterihm.web.snapshot_feed import WebSnapshotFeed
+from masterihm.web.trace_feed import WebTraceReader
 from masterihm.web.uml import UmlUnavailable, load_uml
 
 _ASSETS = {
@@ -21,6 +23,7 @@ _ASSETS = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/uml.js": ("uml.js", "text/javascript; charset=utf-8"),
+    "/trace.js": ("trace.js", "text/javascript; charset=utf-8"),
 }
 _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; "
         "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
@@ -29,10 +32,11 @@ _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; "
 class WebServer(HTTPServer):
     """Le serveur écoute uniquement sur IPv4 loopback."""
 
-    def __init__(self, feed: WebSnapshotFeed, token: str, data_dir: Path):
+    def __init__(self, feed: WebSnapshotFeed, token: str, data_dir: Path, trace: WebTraceReader):
         self.feed = feed
         self.token = token
         self.data_dir = data_dir
+        self.trace = trace
         super().__init__(("127.0.0.1", 0), WebHandler)
         self.timeout = 0.25
 
@@ -84,12 +88,34 @@ class WebHandler(BaseHTTPRequestHandler):
             name, content_type = _ASSETS[self.path]
             self._respond(200, (Path(__file__).parent / name).read_bytes(), content_type)
             return
-        if self.path != "/api/snapshot" and target.path != "/api/uml":
+        if self.path != "/api/snapshot" and target.path not in ("/api/uml", "/api/trace"):
             self._json(404, {"error": "Ressource inconnue."})
             return
         supplied = self.headers.get("Authorization", "")
         if not hmac.compare_digest(supplied.encode(), ("Bearer " + self.server.token).encode()):
             self._json(401, {"error": "Authentification locale requise."})
+            return
+        if target.path == "/api/trace":
+            after = session_id = None
+            if target.query:
+                try:
+                    query = parse_qs(target.query, strict_parsing=True, max_num_fields=2)
+                    if (set(query) != {"after", "session"} or len(query["after"]) != 1
+                            or len(query["session"]) != 1
+                            or not re.fullmatch(r"[0-9]{1,16}", query["after"][0])):
+                        raise ValueError()
+                    after, session_id = int(query["after"][0]), query["session"][0]
+                    if not self.server.trace._valid_cursor(after, session_id):
+                        raise ValueError()
+                except ValueError:
+                    self._json(400, {"error": "Curseur de trace invalide."})
+                    return
+            try:
+                page = self.server.trace.read(after, session_id)
+            except Exception:
+                self._json(503, {"error": "Trace MasterBus indisponible."})
+                return
+            self._json(200, page)
             return
         snapshot, etag = self.server.feed.current()
         if snapshot is None:
@@ -120,6 +146,11 @@ class WebHandler(BaseHTTPRequestHandler):
 def main() -> int:
     path = endpoint_path(os.environ["MASTERLIB_BUS_ENDPOINT_FILE"])
     feed = WebSnapshotFeed()
+    trace = WebTraceReader(
+        os.environ["MASTERLIB_BUS_ENDPOINT_FILE"],
+        os.environ["MASTERLIB_COMPONENT_ID"] + ".trace",
+        os.environ.pop("MASTERLIB_WEB_TRACE_CREDENTIAL"),
+    )
     parent_pid = int(os.environ["MASTERLIB_WEB_PARENT_PID"])
     stop = threading.Event()
     def request_stop(_signum, _frame):
@@ -133,7 +164,7 @@ def main() -> int:
             return 1
         feed.start()
         token = secrets.token_hex(32)
-        server = WebServer(feed, token, Path(os.environ["MASTERLIB_WEB_DATA_DIR"]))
+        server = WebServer(feed, token, Path(os.environ["MASTERLIB_WEB_DATA_DIR"]), trace)
         write_endpoint(path, port=server.server_port, token=token, pid=os.getpid())
         while not stop.is_set():
             if os.name == "posix" and os.getppid() != parent_pid:
@@ -142,9 +173,12 @@ def main() -> int:
                 server.handle_request()
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
                 continue
+            finally:
+                trace.expire()
     finally:
         remove_endpoint(path, os.getpid())
         if server is not None:
             server.server_close()
+        trace.close()
         feed.stop()
     return 0

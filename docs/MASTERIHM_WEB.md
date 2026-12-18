@@ -66,8 +66,8 @@ Le navigateur ne reçoit aucun droit de commande.
 | --- | --- | --- |
 | D05a | Serveur local supervisé et résumé du snapshot | Validé et publié dans 94c0e6f |
 | D05b | Registre, services, processus, incidents et mises à jour de l’état | Validé et publié dans 7a3aca0 |
-| D05c | Graphes de classes et paquets Pyreverse full, navigation repliable | Patch préparé, validation locale attendue |
-| D05d | Échanges observés sur MasterBus, horodatage et animation activable | À faire |
+| D05c | Graphes de classes et paquets Pyreverse full, navigation repliable | Validé et publié dans cd5a235 |
+| D05d | Échanges observés sur MasterBus, horodatage et animation activable | Patch préparé, validation locale attendue |
 
 Le graphe Pyreverse décrit les relations du code analysé. Le registre décrit
 les éléments observés à l’exécution. Les traces MasterBus décrivent les échanges
@@ -97,7 +97,7 @@ Les flèches suivent le sens du DOT. Pour une composition ou une agrégation,
 le losange se trouve à l’extrémité indiquée par Pyreverse. Les relations sont
 des estimations statiques issues du code. Les objets en mémoire et les
 messages échangés ne sont pas déduits de ces graphes. Le registre D05b fournit
-les observations d’exécution. D05d ajoutera la visualisation des traces.
+les observations d’exécution. D05d fournit la visualisation des traces.
 
 La liste est limitée aux jobs présents dans le registre du noyau courant.
 Après un redémarrage, un ancien rapport peut rester sur disque sans apparaître
@@ -109,3 +109,30 @@ La lecture des DOT est bornée à 8 MiB par fichier, 12 000 nœuds et 60 000
 relations par graphe. Les formes DOT non reconnues sont refusées. La lecture
 sans liens symboliques requiert les primitives POSIX utilisées sous Linux.
 Les coûts de charge et la persistance des anciens jobs restent à étudier en D17.
+
+## D05d — échanges MasterBus
+
+Cocher « Animer les échanges » démarre la lecture locale du journal D03.
+Chaque onglet part de la séquence courante puis lit les événements suivants.
+Une impulsion représente une mise en boîte observée. Le retrait de la boîte
+ne confirme pas l’exécution du gestionnaire. Les états de traitement viennent
+des composants instrumentés. Les messages et leurs destinataires sont
+consultables dans le tableau. Décocher l’option arrête les demandes de trace.
+Un onglet masqué met également ses demandes en pause.
+
+Le filtre de supervision masque par défaut les sujets de snapshot et de
+métriques. « Dernier état par destinataire » regroupe les étapes d’un message.
+Décocher cette option ou cliquer sur un identifiant de trace permet de voir
+les étapes conservées. Cliquer sur un composant filtre le graphe et le tableau.
+L’affichage limite le graphe aux 16 composants récents, la mémoire de l’onglet
+à 600 événements et le tableau aux 120 dernières lignes correspondantes.
+Les événements antérieurs à l’activation ne sont pas chargés.
+
+Le serveur utilise un jeton `web_trace` distinct du jeton `web`. Ce profil
+autorise la lecture du journal uniquement. Le client de trace est fermé après
+cinq secondes sans demande. Un redémarrage du broker ou une perte signalée par le journal
+indique un écart. Le navigateur reprend avec le curseur disponible. Le journal
+peut perdre des événements par éviction et reste indépendant de l’interrupteur.
+La lecture est effectuée à la demande de chaque onglet visible. La charge
+avec plusieurs onglets et un bus très actif reste à mesurer en D17.
+Aucune exposition distante n’est activée.

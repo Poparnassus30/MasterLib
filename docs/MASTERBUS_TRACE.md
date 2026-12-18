@@ -67,3 +67,15 @@ La trace contient les identifiants, sujets, états, horodatages et codes, sans c
 ## Coût et limites
 
 Chaque destinataire produit des étapes, y compris pour les événements de supervision. Des appels IPC supplémentaires signalent le traitement instrumenté. Mesurer la charge et la rétention dans D17. Les traces ne recensent pas les objets Python en mémoire ni les liens que l’application n’a pas déclarés.
+
+## Lecture par l’IHM web
+
+Le profil `web_trace` autorise uniquement la lecture du journal. Le serveur
+web ouvre son client de trace à la première demande authentifiée et le ferme
+après cinq secondes sans lecture. Les opérations de lecture du journal ne
+produisent pas de messages métier tracés.
+
+Chaque onglet commence au dernier numéro de séquence connu. Il poursuit avec
+son curseur et l’identifiant de session du broker. Un écart signale une perte
+possible ou un redémarrage. Le journal reste borné en mémoire. Les identifiants
+et sujets affichés peuvent être sensibles.

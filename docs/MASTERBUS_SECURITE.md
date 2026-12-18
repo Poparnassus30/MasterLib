@@ -16,6 +16,7 @@ La clé de signature est transmise au processus broker. Les processus applicatif
 | `observer` | Le noyau consulte les moniteurs inscrits. |
 | `app` / `cli` | L’application et la CLI soumettent des jobs et consultent leur état via MasterService. L’application peut aussi répondre à une requête qui lui est adressée. |
 | `rich` / `web` | Lecture du snapshot et abonnement aux changements et métriques. Aucune soumission, publication ou lecture de trace. Le jeton web est transmis au processus supervisé. |
+| `web_trace` | Lecture du journal de trace uniquement. Jeton dédié transmis au serveur web supervisé. |
 | `diagnostic` | Lecture du snapshot, des métriques, de la trace et des moniteurs. La soumission de jobs est également disponible pour le diagnostic local. |
 
 Les permissions exactes figurent dans `src/masterbus/security.py`. Ajouter un nouveau contrat exige d’étendre explicitement le profil concerné et ses tests. Les commandes applicatives doivent utiliser le service de soumission existant ou définir un contrat dédié. Pour un client externe, fournir un jeton délivré par le noyau. `MasterBusClient.from_environment()` lit le jeton transmis au processus géré.

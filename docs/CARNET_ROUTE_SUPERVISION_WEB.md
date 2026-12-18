@@ -79,7 +79,7 @@ Les descriptions détaillées et les preuves de l’audit initial restent dans l
 | --- | --- | --- |
 | D03 | Publié et validé par Nicolas | Journal mémoire borné, étapes de routage et signalements explicites des gestionnaires. Les clients non instrumentés restent sans état de traitement confirmé. |
 | D04 | Droits locaux publiés et validés, distant ouvert | Jetons signés par session, profils de routage, réponses corrélées et lecture seule de Rich. L’authentification distante, le transport chiffré et le filtrage des données restent ouverts. |
-| D05 | En cours, D05a et D05b publiés, D05c préparé | Serveur local et registre dynamique en lecture seule. D05c UML et D05d animation restent à faire. |
+| D05 | En cours, D05a à D05c publiés, D05d préparé | Serveur local, registre dynamique et navigation UML validés. Animation des échanges à valider. |
 | D07 | Publié et validé par Nicolas | Flux par génération, révisions stables, reprise sur écart, reconnexion ou absence de métriques. Voir le protocole et les essais ci-dessous. |
 | D08 | Ouvert | AUTO, MANUAL et OFF sont déclarés et projetés. Le noyau démarre encore des services via ses méthodes de supervision. Définir et appliquer la politique des services éligibles, les refus et le sort des jobs actifs. Traiter la politique entre nœuds séparément. |
 | D09 | Ouvert | Le catalogue lit les manifestes, mais le contrôleur accepte explicitement Pyreverse. Définir un contrat générique de commandes et paramètres avant un deuxième module. Isoler les erreurs de manifeste et les doublons. |
@@ -210,15 +210,13 @@ l’ouverture de la page. Base ReineRouge publiée
   Nicolas a validé les trois tests web, les cinq tests de sécurité MasterBus,
   le registre dynamique et le serveur web supervisé. Le carnet est synchronisé
   dans ReineRouge [b5da00b](https://github.com/Poparnassus30/reinerouge/commit/b5da00bb9399c52aad3d3ce11849d13ce8205f9b).
-- D05c prépare la lecture des DOT de classes et paquets d’un job full terminé,
-  avec contrôle du manifeste et navigation par bulles. Les liens suivent
-  le DOT et les détails donnent les membres et les relations d’une classe.
-  Le registre courant détermine les jobs disponibles. Les rapports d’un
-  précédent démarrage ne sont pas proposés après redémarrage du noyau.
-  La validation sur la machine de Nicolas reste attendue.
-- D05d affichera les échanges observés avec horodatage et animation désactivée
-  par défaut. Interrupteur coupé, la page ne demandera plus les traces destinées
-  à l’animation. La trace D03 restera indépendante.
+- D05c publié dans [cd5a235](https://github.com/Poparnassus30/MasterLib/commit/cd5a23590738a945154bde5efa3e0f97a9ecd6ec).
+  Nicolas a confirmé le fonctionnement et la publication. Le carnet de
+  ReineRouge reste sur D05b au commit b5da00b et sera synchronisé avec D05d.
+- D05d prépare la lecture à la demande de la trace D03 avec un profil web
+  dédié en lecture seule. La page affiche les échanges et leurs étapes.
+  L’animation est désactivée par défaut. Les pertes de journal et les
+  redémarrages de broker sont signalés. La validation visuelle reste attendue.
 - L’IHM métier de chaque `app_core` reste sous sa responsabilité. Son serveur
   éventuel sera indépendant et hors D05. L’accès distant reste lié à D04.
 
@@ -241,9 +239,28 @@ La syntaxe JavaScript a été vérifiée. Le rendu dans un navigateur reste à
 valider sur la machine de Nicolas. Aucun simulateur de production ajouté.
 Aucune dépendance Python ou JavaScript supplémentaire.
 
-D05c reste à publier. D05d et les mesures de charge D17 restent ouverts.
+D05c est publié dans cd5a235. D05d et les mesures de charge D17 restent ouverts.
 Les graphes décrivent le code statique, les instances et les échanges nécessitent
 leurs sources d’observation respectives. Voir [MASTERIHM_WEB.md](MASTERIHM_WEB.md).
+
+### D05d — préparation du 18 décembre 2026
+
+Le serveur web lit le journal MasterBus sur demande HTTP authentifiée avec
+un jeton dédié `web_trace`. L’onglet démarre au dernier événement disponible,
+puis avance par curseur. L’interrupteur coupe les demandes de trace et les
+onglets masqués les suspendent. Le graphe anime uniquement les mises en boîte
+réellement observées. Le tableau permet de consulter les états et les chaînes
+de trace. Les limites d’affichage et les pertes éventuelles sont indiquées
+dans [MASTERIHM_WEB.md](MASTERIHM_WEB.md).
+
+Un test d’intégration sur un vrai noyau et un vrai broker a vérifié la trace
+d’une requête, la protection HTTP et la reprise après redémarrage du broker.
+Les tests de droits MasterBus couvrent le profil en lecture seule. La syntaxe
+JavaScript a été vérifiée. Le rendu visuel et les coûts sous charge restent
+à valider. Aucun simulateur de production ni dépendance supplémentaire ajouté.
+
+D05d attend la validation sur la machine de Nicolas. Mesurer ensuite D17,
+notamment le coût de plusieurs onglets et la rétention sous forte activité.
 
 ### Travaux suivants
 
@@ -257,4 +274,4 @@ Les essais de panne réelle, de charge et d’annulation pendant un job restent 
 
 ### Consigne pour une nouvelle conversation
 
-Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne. D04 local est validé dans 29c965f. D05a est publié dans 94c0e6f. D05b est publié dans 7a3aca0 et b5da00b. D05c est préparé sur cette base, sous réserve de validation locale et de publication. Vérifier la synchronisation du carnet et poursuivre D05 par étapes. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
+Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne. D04 local est validé dans 29c965f. D05a est publié dans 94c0e6f. D05b est publié dans 7a3aca0 et b5da00b. D05c est publié dans cd5a235. D05d est préparé sur cette base, sous réserve de validation locale et de publication. Vérifier la synchronisation du carnet et poursuivre D05 par étapes. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.

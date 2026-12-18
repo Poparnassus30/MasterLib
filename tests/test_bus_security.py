@@ -90,6 +90,16 @@ class BusSecurityTests(unittest.TestCase):
                                 credential=self.authority.issue("web-subscriber", "web"))
         self.denied(lambda: other.connect(("module.job.completed",)))
 
+    def test_web_trace_profile_is_read_only(self):
+        trace = self.connect("web-trace", "web_trace")
+        self.assertIsInstance(trace.read_trace()["events"], list)
+        self.denied(trace.rich_monitors)
+        self.denied(lambda: trace.publish("ihm.snapshot.changed"))
+        self.denied(lambda: trace.send("masterihm.service", "ihm.snapshot"))
+        subscriber = MasterBusClient(self.endpoint, "web-trace-sub",
+                                     credential=self.authority.issue("web-trace-sub", "web_trace"))
+        self.denied(lambda: subscriber.connect(("ihm.metrics",)))
+
     def test_reply_must_match_request_and_recipient(self):
         cli = self.connect("cli", "cli")
         service = self.connect("masterkernel.service.manager.bus", "service")

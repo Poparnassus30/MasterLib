@@ -55,3 +55,19 @@ button:disabled { cursor: default; opacity: .6; }
 .uml-legend { color: #526170; font-size: .9rem; }
 #uml-detail { overflow-wrap: anywhere; }
 #uml-detail li { margin: .25rem 0; }
+.trace-canvas { border: 1px solid #dce5ed; border-radius: .5rem; overflow: auto; }
+#trace-graph { display: block; width: 100%; min-width: 360px; }
+.trace-empty { fill: #526170; font: 16px system-ui, sans-serif; }
+.trace-node { cursor: pointer; }
+.trace-node rect { fill: #e4f1fa; stroke: #52758d; stroke-width: 1.5; }
+.trace-node:hover rect, .trace-node:focus rect, .trace-node.selected rect { stroke: #125c8c; stroke-width: 3; }
+.trace-node text { fill: #172635; font: 12px system-ui, sans-serif; pointer-events: none; }
+.trace-edge { fill: none; stroke: #607d92; stroke-width: 1.8; }
+.trace-state-queued { stroke: #9a6300; stroke-dasharray: 6 3; }
+.trace-state-processing { stroke: #315eb3; }
+.trace-state-handled { stroke: #168153; }
+.trace-state-failed, .trace-state-rejected, .trace-state-discarded { stroke: #ad3434; }
+.trace-arrow { fill: #607d92; }
+.trace-pulse { fill: #e49816; stroke: white; stroke-width: 1.5; pointer-events: none; }
+#trace-filter, #trace-table td { overflow-wrap: anywhere; }
+#trace-table button { padding: .2rem .4rem; }
