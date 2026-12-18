@@ -92,7 +92,7 @@ class JobTerminalTests(unittest.TestCase):
         service._forward_request(client, message)
         service.forwarder.request.assert_called_once_with(
             service.MODULE_CONTROLLER_ID, service.MODULE_STATUS_TOPIC,
-            {"job_id": "job-abc"}, timeout=10.0,
+            {"job_id": "job-abc"}, timeout=10.0, parent=message,
         )
         client.reply.assert_called_once_with(message, {"found": True, "state": "CANCELLED"})
 

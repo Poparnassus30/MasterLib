@@ -12,6 +12,7 @@ from typing import Any
 import psutil
 
 from masterbus.envelope import BusEnvelope
+from masterbus.trace import BusTraceJournal
 from masterservice.errors.codes import ErrorCodes
 from masterservice.errors.exceptions import MasterLibError
 from masterservice.transport.ipc.transport_ipc import TransportIpc
@@ -86,7 +87,7 @@ class _BrokerThreadManager:
 class MasterBusBroker:
     """Route les messages locaux; ne lance aucun traitement métier."""
 
-    def __init__(self, endpoint_file: str, node_id: str, *, mailbox_limit: int = 1000) -> None:
+    def __init__(self, endpoint_file: str, node_id: str, *, mailbox_limit: int = 1000, trace_capacity: int = 4096) -> None:
         """Crée le broker, ses boîtes temporaires et son endpoint local."""
         self.endpoint_file = endpoint_file
         self.node_id = node_id
@@ -94,6 +95,7 @@ class MasterBusBroker:
         self._clients: dict[str, dict[str, Any]] = {}
         self._lock = threading.RLock()
         self._mailbox_limit = mailbox_limit
+        self.trace = BusTraceJournal(trace_capacity)
         self._stop = threading.Event()
         self._thread_manager = _BrokerThreadManager(self.logger)
         self.transport = TransportIpc(
@@ -128,6 +130,8 @@ class MasterBusBroker:
             "bus.receive": self._receive,
             "bus.wake": self._wake,
             "bus.rich_monitors": self._rich_monitors,
+            "bus.trace.read": self._trace_read,
+            "bus.trace.progress": self._trace_progress,
         }
         handler = handlers.get(topic)
         if handler is None:
@@ -184,6 +188,7 @@ class MasterBusBroker:
                 )
             if not self._alive(client["pid"]):
                 self._clients.pop(component_id, None)
+                self._discard_inbox(component_id, client)
                 raise MasterLibError(
                     ErrorCodes.KERNEL_BUS_CLIENT_NOT_REGISTERED,
                     "Le processus du composant n'est plus actif.",
@@ -244,12 +249,14 @@ class MasterBusBroker:
                     component="masterbus.broker", operation="register",
                     context={"component_id": component_id, "existing_pid": old["pid"], "requested_pid": pid},
                 )
+            if old and old["pid"] != pid:
+                self._discard_inbox(component_id, old)
             inbox = old["inbox"] if old and old["pid"] == pid else queue.Queue(self._mailbox_limit)
             self._clients[component_id] = {
                 "pid": pid, "subscriptions": set(subscriptions), "inbox": inbox,
                 "rich_created_at": rich_created_at,
             }
-        return {"registered": True, "node_id": self.node_id}
+        return {"registered": True, "node_id": self.node_id, "trace_enabled": bool(self.trace.capacity)}
 
     def _rich_monitors(self, message: dict[str, Any]) -> dict[str, Any]:
         """Liste les moniteurs inscrits dont le processus local existe encore."""
@@ -283,6 +290,7 @@ class MasterBusBroker:
             with self._lock:
                 if self._clients.get(component_id) is client:
                     self._clients.pop(component_id, None)
+                    self._discard_inbox(component_id, client)
         return {"monitors": sorted(monitors, key=lambda item: item["pid"])}
 
     def _unregister(self, message: dict[str, Any]) -> dict[str, Any]:
@@ -291,7 +299,48 @@ class MasterBusBroker:
         with self._lock:
             if self._clients.get(component_id) is client:
                 self._clients.pop(component_id, None)
+                self._discard_inbox(component_id, client)
         return {"registered": False}
+
+    def _discard_inbox(self, component_id: str, client: dict[str, Any]) -> None:
+        """Note les messages encore en boîte lorsqu'un client disparaît."""
+        while True:
+            try:
+                item = client["inbox"].get_nowait()
+            except queue.Empty:
+                return
+            if isinstance(item, dict) and "_masterbus_control" not in item:
+                self.trace.record(BusEnvelope.from_dict(item), component_id, "discarded")
+
+    def _trace_read(self, message: dict[str, Any]) -> dict[str, Any]:
+        self._client(message, "trace.read")
+        data = message.get("data") or {}
+        if not isinstance(data, dict):
+            raise ValueError("Paramètres de lecture de trace invalides.")
+        try:
+            return self.trace.read(
+                after=data.get("after", 0), session_id=data.get("session_id"),
+                limit=data.get("limit", 200),
+            )
+        except ValueError as exc:
+            raise MasterLibError(
+                ErrorCodes.KERNEL_BUS_ENVELOPE_INVALID, str(exc),
+                component="masterbus.broker", operation="trace.read",
+            ) from exc
+
+    def _trace_progress(self, message: dict[str, Any]) -> dict[str, Any]:
+        component_id, _ = self._client(message, "trace.progress")
+        data = message.get("data") or {}
+        if not isinstance(data, dict):
+            raise ValueError("Paramètres de progression invalides.")
+        message_id, state = data.get("message_id"), data.get("state")
+        if (not isinstance(message_id, str) or not 0 < len(message_id) <= 128
+                or not isinstance(state, str) or state not in {"processing", "handled", "failed", "ignored"}):
+            raise MasterLibError(
+                ErrorCodes.KERNEL_BUS_ENVELOPE_INVALID, "Progression de trace invalide.",
+                component="masterbus.broker", operation="trace.progress",
+            )
+        return {"recorded": self.trace.progress(message_id, component_id, state)}
 
     def _envelope(self, message: dict[str, Any], operation: str) -> tuple[str, BusEnvelope]:
         """Valide le message et vérifie que sa source correspond au client inscrit."""
@@ -324,6 +373,7 @@ class MasterBusBroker:
             if client is None or not self._alive(client["pid"]):
                 if client is not None:
                     self._clients.pop(destination, None)
+                    self._discard_inbox(destination, client)
                 raise MasterLibError(
                     ErrorCodes.KERNEL_BUS_DESTINATION_UNAVAILABLE,
                     "Le destinataire MasterBus n'est pas enregistré ou actif.",
@@ -332,6 +382,7 @@ class MasterBusBroker:
                 )
             try:
                 client["inbox"].put_nowait(envelope.to_dict())
+                self.trace.record(envelope, destination, "queued")
             except queue.Full as exc:
                 raise MasterLibError(
                     ErrorCodes.KERNEL_BUS_MAILBOX_FULL,
@@ -339,6 +390,13 @@ class MasterBusBroker:
                     component="masterbus.broker", operation="route",
                     context={"destination_component_id": destination, "limit": self._mailbox_limit},
                 ) from exc
+
+    def _route(self, destination: str, envelope: BusEnvelope) -> None:
+        try:
+            self._enqueue(destination, envelope)
+        except MasterLibError as exc:
+            self.trace.record(envelope, destination, "rejected", code=exc.code)
+            raise
 
     def _publish(self, message: dict[str, Any]) -> dict[str, Any]:
         """Diffuse un événement aux abonnés du topic et aux abonnés globaux."""
@@ -353,11 +411,13 @@ class MasterBusBroker:
                 if name != source and (envelope.topic in client["subscriptions"] or "*" in client["subscriptions"])
                 and self._alive(client["pid"])
             ]
+        if not recipients:
+            self.trace.record(envelope, None, "no_subscribers")
         failures = []
         delivered = 0
         for name, _client in recipients:
             try:
-                self._enqueue(name, envelope)
+                self._route(name, envelope)
                 delivered += 1
             except MasterLibError as exc:
                 # Une boîte pleine ou un destinataire parti ne doit pas
@@ -376,7 +436,7 @@ class MasterBusBroker:
             raise MasterLibError(ErrorCodes.KERNEL_BUS_ENVELOPE_INVALID,
                                  "bus.send exige une requête ou réponse avec destinataire.",
                                  component="masterbus.broker", operation="send")
-        self._enqueue(envelope.destination_component_id, envelope)
+        self._route(envelope.destination_component_id, envelope)
         return {"accepted": True, "message_id": envelope.message_id}
 
     def _receive(self, message: dict[str, Any]) -> dict[str, Any]:
@@ -423,6 +483,11 @@ class MasterBusBroker:
                     break
         if isinstance(result, dict) and result.get("_masterbus_control") == "wake":
             return {"message": None, "woken": True}
+        if isinstance(result, dict):
+            # La boîte est dépilée. Le traitement applicatif reste inconnu
+            # tant que le destinataire ne le signale pas explicitement.
+            with self._lock:
+                self.trace.record(BusEnvelope.from_dict(result), component_id, "dequeued")
         return {"message": result, "woken": False}
 
     def _wake(self, message: dict[str, Any]) -> dict[str, Any]:

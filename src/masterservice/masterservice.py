@@ -128,11 +128,13 @@ class MasterService:
                     continue
 
                 last_bus_error = None
-                if message is None or message.kind != "request":
+                if message is None:
                     continue
-                if message.topic not in (self.REQUEST_TOPIC, self.STATUS_TOPIC):
+                if message.kind != "request" or message.topic not in (self.REQUEST_TOPIC, self.STATUS_TOPIC):
+                    client.ignore(message)
                     continue
-                self._forward_request(client, message)
+                with client.processing(message):
+                    self._forward_request(client, message)
         finally:
             for active_client in (self.client, self.forwarder):
                 if active_client is not None:
@@ -184,7 +186,7 @@ class MasterService:
                 self.MODULE_CONTROLLER_ID,
                 self.MODULE_STATUS_TOPIC if is_status else self.MODULE_SUBMIT_TOPIC,
                 forwarded_payload,
-                timeout=10.0,
+                timeout=10.0, parent=message,
             )
             client.reply(message, response)
         except Exception as exc:

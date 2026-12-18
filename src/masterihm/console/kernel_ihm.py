@@ -461,16 +461,18 @@ class KernelIhm:
 
                     if message is None or message.kind != "event":
                         continue
-                    if message.topic == ServiceIhm.TOPIC_CHANGED:
-                        revision = message.payload.get("revision", 0)
-                        if revision > state.get("revision", 0):
-                            state["revision"] = revision
-                            state["snapshot"] = message.payload.get("snapshot", {})
-                    elif message.topic == ServiceIhm.TOPIC_METRICS:
-                        state["metrics"] = message.payload
-                    else:
+                    if message.topic not in (ServiceIhm.TOPIC_CHANGED, ServiceIhm.TOPIC_METRICS):
+                        self.client.ignore(message)
                         continue
-                    live.update(self.generer_affichage(state), refresh=True)
+                    with self.client.processing(message):
+                        if message.topic == ServiceIhm.TOPIC_CHANGED:
+                            revision = message.payload.get("revision", 0)
+                            if revision > state.get("revision", 0):
+                                state["revision"] = revision
+                                state["snapshot"] = message.payload.get("snapshot", {})
+                        else:
+                            state["metrics"] = message.payload
+                        live.update(self.generer_affichage(state), refresh=True)
         except KeyboardInterrupt:
             self.console.print("\n[dim]Supervision Rich fermée; le noyau continue.[/dim]")
             return 0

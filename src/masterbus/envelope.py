@@ -22,6 +22,8 @@ class BusEnvelope:
     payload: dict[str, Any]
     destination_component_id: str | None = None
     correlation_id: str | None = None
+    trace_id: str | None = None
+    causation_id: str | None = None
 
     CURRENT_SCHEMA_VERSION: ClassVar[int] = 1
     VALID_KINDS: ClassVar[frozenset[str]] = frozenset({"event", "request", "response"})
@@ -37,6 +39,8 @@ class BusEnvelope:
         payload: dict[str, Any] | None = None,
         destination_component_id: str | None = None,
         correlation_id: str | None = None,
+        trace_id: str | None = None,
+        causation_id: str | None = None,
     ) -> "BusEnvelope":
         """Construit un message neuf et lui attribue son identifiant et son horodatage."""
         if kind not in cls.VALID_KINDS:
@@ -54,9 +58,13 @@ class BusEnvelope:
             raise ValueError("Le payload MasterBus doit être un dictionnaire.")
         if destination_component_id is not None and not destination_component_id.strip():
             raise ValueError("Le composant destinataire ne peut pas être vide.")
+        for label in (trace_id, causation_id):
+            if label is not None and (not isinstance(label, str) or not 0 < len(label) <= 128):
+                raise ValueError("Identifiant de trace ou de causalité invalide.")
+        message_id = str(uuid.uuid4())
         return cls(
             schema_version=cls.CURRENT_SCHEMA_VERSION,
-            message_id=str(uuid.uuid4()),
+            message_id=message_id,
             kind=kind,
             topic=topic.strip(),
             source_node_id=source_node_id,
@@ -65,6 +73,8 @@ class BusEnvelope:
             payload=payload or {},
             destination_component_id=destination_component_id,
             correlation_id=correlation_id,
+            trace_id=trace_id or message_id,
+            causation_id=causation_id,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -73,6 +83,8 @@ class BusEnvelope:
             "schema_version": self.schema_version,
             "message_id": self.message_id,
             "correlation_id": self.correlation_id,
+            "trace_id": self.trace_id,
+            "causation_id": self.causation_id,
             "kind": self.kind,
             "topic": self.topic,
             "source_node_id": self.source_node_id,
@@ -104,10 +116,18 @@ class BusEnvelope:
             raise ValueError("Le destinataire MasterBus est invalide.")
         if correlation is not None and (not isinstance(correlation, str) or not correlation.strip()):
             raise ValueError("L'identifiant de corrélation MasterBus est invalide.")
+        trace_id = value.get("trace_id") or value["message_id"]
+        causation_id = value.get("causation_id")
+        if (not isinstance(trace_id, str) or not 0 < len(trace_id) <= 128
+                or (causation_id is not None and
+                    (not isinstance(causation_id, str) or not 0 < len(causation_id) <= 128))):
+            raise ValueError("Identifiant de trace ou de causalité invalide.")
         return cls(
             schema_version=cls.CURRENT_SCHEMA_VERSION,
             message_id=value["message_id"],
             correlation_id=correlation,
+            trace_id=trace_id,
+            causation_id=causation_id,
             kind=kind,
             topic=value["topic"],
             source_node_id=value["source_node_id"],

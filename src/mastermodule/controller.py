@@ -160,20 +160,25 @@ class ModuleController:
                 if message is None:
                     continue
                 if message.kind == "event" and message.topic == self.READY_TOPIC:
-                    job_id = message.payload.get("job_id")
-                    if isinstance(job_id, str):
-                        with self._ready_lock:
-                            ready = self._ready_events.get(job_id)
-                        if ready is not None:
-                            ready.set()
+                    with client.processing(message):
+                        job_id = message.payload.get("job_id")
+                        if isinstance(job_id, str):
+                            with self._ready_lock:
+                                ready = self._ready_events.get(job_id)
+                            if ready is not None:
+                                ready.set()
                     continue
                 if message.kind == "request" and message.topic == self.SUBMIT_TOPIC:
-                    self._accept_job(client, message)
+                    with client.processing(message):
+                        self._accept_job(client, message)
                 elif message.kind == "request" and message.topic == self.STATUS_TOPIC:
                     try:
-                        client.reply(message, self._job_status(message.payload))
+                        with client.processing(message):
+                            client.reply(message, self._job_status(message.payload))
                     except Exception as exc:
                         self._report_bus_error(exc)
+                else:
+                    client.ignore(message)
         finally:
             try:
                 client.close()
@@ -317,7 +322,7 @@ class ModuleController:
             self._thread_manager.run(
                 f"module.job.{job_id[:8]}", self._run_job,
                 job_id, module_id, command, source_path, arguments,
-                request_context, job_entry,
+                request_context, job_entry, message,
                 owner_name="kernel", parent_entry_id=self.entry.id,
             )
         except Exception as exc:
@@ -331,11 +336,11 @@ class ModuleController:
             self._publish_final(self.FAILED_TOPIC, {
                 "job_id": job_id, "module_id": module_id,
                 "state": "FAILED", "request_context": request_context, "error": error,
-            })
+            }, parent=message)
 
     def _run_job(
         self, job_id, module_id, command, source_path, arguments,
-        request_context, job_entry,
+        request_context, job_entry, parent_message=None,
     ) -> None:
         """Démarre le processus module, lui livre le job par MasterBus et publie le résultat."""
         module_lock = self._module_locks[module_id]
@@ -354,7 +359,7 @@ class ModuleController:
                 self._publish_final(self.FAILED_TOPIC, {
                     "job_id": job_id, "module_id": module_id, "state": "CANCELLED",
                     "request_context": request_context, "error": error,
-                })
+                }, parent=parent_message)
                 return
             _manifest, module_root = self.modules[module_id]
             component_id = f"{self.system.app_name}.{process_key}"
@@ -427,7 +432,7 @@ class ModuleController:
                         "timeout_seconds": timeout,
                         "request_context": request_context,
                     },
-                    timeout=min(max(timeout + 30, 30), 1860),
+                    timeout=min(max(timeout + 30, 30), 1860), parent=parent_message,
                 )
             finally:
                 with self._job_clients_lock:
@@ -467,7 +472,7 @@ class ModuleController:
                 }
                 topic = self.FAILED_TOPIC
             job_entry.touch()
-            self._publish_final(topic, event)
+            self._publish_final(topic, event, parent=parent_message)
             try:
                 if process.poll() is None:
                     try:
@@ -501,7 +506,7 @@ class ModuleController:
                 "state": "CANCELLED" if cancelled else "FAILED",
                 "request_context": request_context,
                 "error": error,
-            })
+            }, parent=parent_message)
             try:
                 self.system.process_manager.stop(process_key)
             except Exception:
@@ -515,14 +520,17 @@ class ModuleController:
             self._slots.release()
             module_lock.release()
 
-    def _publish_final(self, topic: str, payload: dict) -> None:
+    def _publish_final(self, topic: str, payload: dict, *, parent=None) -> None:
         """Diffuse l'événement final sans interrompre le suivi du processus."""
         client = self.client
         if client is None:
             self.system.logger.warning("Événement final indisponible pour le job %s.", payload.get("job_id"))
             return
         try:
-            client.publish(topic, payload)
+            if parent is None:
+                client.publish(topic, payload)
+            else:
+                client.publish(topic, payload, parent=parent)
         except Exception as exc:
             self._report_bus_error(exc)
 

@@ -60,12 +60,16 @@ def main() -> int:
             "execution_mode": manifest.execution_mode,
         })
         message = bus.receive()
-        if message is None or message.kind != "request" or message.topic != COMMAND_TOPIC:
-            raise RuntimeError("Le processus Pyreverse n'a pas reçu de commande de job valide.")
-        if message.payload.get("job_id") != job_id or message.payload.get("module_id") != module_id:
+        if message is None:
+            raise RuntimeError("Le processus module n'a pas reçu de commande.")
+        if (message.kind != "request" or message.topic != COMMAND_TOPIC
+                or message.payload.get("job_id") != job_id
+                or message.payload.get("module_id") != module_id):
+            bus.ignore(message)
             raise RuntimeError("La commande reçue ne correspond pas à cette instance de module.")
         try:
-            result = executor(message.payload, logger=logger)
+            with bus.processing(message):
+                result = executor(message.payload, logger=logger)
             response = {"ok": True, "job_id": job_id, "module_id": module_id, "result": result}
         except Exception as exc:
             logger.exception("Échec du job module.")

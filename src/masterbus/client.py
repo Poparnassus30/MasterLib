@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+import logging
 import os
 import threading
 import time
@@ -34,6 +36,7 @@ class MasterBusClient:
         self.node_id = node_id
         self.timeout = timeout
         self._connected = False
+        self._trace_enabled = False
         self._subscriptions: list[str] | None = None
         self._pending_messages: deque[BusEnvelope] = deque()
         self._receive_lock = threading.Lock()
@@ -121,6 +124,7 @@ class MasterBusClient:
                 operation="connect",
             )
         self._connected = True
+        self._trace_enabled = response.get("trace_enabled") is True
         return self.node_id
 
     def rich_monitors(self) -> list[dict[str, Any]]:
@@ -131,10 +135,13 @@ class MasterBusClient:
         )
         return response["monitors"]
 
-    def publish(self, topic: str, payload: dict[str, Any] | None = None) -> int:
+    def publish(
+        self, topic: str, payload: dict[str, Any] | None = None, *,
+        parent: BusEnvelope | None = None,
+    ) -> int:
         """Publie un événement aux composants locaux abonnés au topic."""
         self._require_connection()
-        message = self._new_envelope("event", topic, payload)
+        message = self._new_envelope("event", topic, payload, parent=parent)
         response = self._call("bus.publish", {"envelope": message.to_dict()})
         failures = response.get("failed")
         if failures:
@@ -156,12 +163,13 @@ class MasterBusClient:
         self,
         destination_component_id: str,
         topic: str,
-        payload: dict[str, Any] | None = None,
+        payload: dict[str, Any] | None = None, *,
+        parent: BusEnvelope | None = None,
     ) -> str:
         """Envoie une requête asynchrone ciblée; retourne son message_id."""
         self._require_connection()
         message = self._new_envelope(
-            "request", topic, payload, destination_component_id=destination_component_id
+            "request", topic, payload, destination_component_id=destination_component_id, parent=parent
         )
         self._call("bus.send", {"envelope": message.to_dict()})
         return message.message_id
@@ -183,6 +191,7 @@ class MasterBusClient:
         payload: dict[str, Any] | None = None,
         *,
         timeout: float | None = None,
+        parent: BusEnvelope | None = None,
     ) -> dict[str, Any]:
         """Envoie une requête et attend sa réponse corrélée jusqu'au délai prévu."""
         self._require_connection()
@@ -193,7 +202,7 @@ class MasterBusClient:
         with self._receive_lock:
             request = self._new_envelope(
                 "request", topic, payload,
-                destination_component_id=destination_component_id,
+                destination_component_id=destination_component_id, parent=parent,
             )
             self._call("bus.send", {"envelope": request.to_dict()})
             deadline = time.monotonic() + wait_seconds
@@ -273,6 +282,46 @@ class MasterBusClient:
         raw_message = response.get("message")
         return BusEnvelope.from_dict(raw_message) if raw_message is not None else None
 
+    def read_trace(
+        self, *, after: int = 0, session_id: str | None = None, limit: int = 200,
+    ) -> dict[str, Any]:
+        """Lit le journal local sans produire de message métier ni de trace récursive."""
+        self._require_connection()
+        return self._call("bus.trace.read", {
+            "after": after, "session_id": session_id, "limit": limit,
+        })
+
+    def _trace_progress(self, message: BusEnvelope, state: str) -> None:
+        """L'observation ne doit pas bloquer un traitement en cas de panne du journal."""
+        if not self._connected or not self._trace_enabled:
+            return
+        try:
+            TransportIpc.request(
+                self.endpoint_file,
+                {"topic": "bus.trace.progress", "source": self.component_id,
+                 "data": {"component_id": self.component_id, "pid": os.getpid(),
+                          "message_id": message.message_id, "state": state}},
+                timeout=min(self.timeout, 0.25),
+            )
+        except Exception:
+            logging.getLogger(__name__).debug("Progression de trace indisponible.", exc_info=True)
+
+    @contextmanager
+    def processing(self, message: BusEnvelope):
+        """Signale le début et la fin réels d'un gestionnaire instrumenté."""
+        self._trace_progress(message, "processing")
+        try:
+            yield
+        except BaseException:
+            self._trace_progress(message, "failed")
+            raise
+        else:
+            self._trace_progress(message, "handled")
+
+    def ignore(self, message: BusEnvelope) -> None:
+        """Signale qu'un message reçu n'est pas pris en charge."""
+        self._trace_progress(message, "ignored")
+
     def wake(self) -> None:
         """Interrompt une réception bloquante, par exemple lors de l'arrêt du client."""
         if not self._connected:
@@ -293,7 +342,7 @@ class MasterBusClient:
             request.topic,
             payload,
             destination_component_id=request.source_component_id,
-            correlation_id=request.message_id,
+            correlation_id=request.message_id, parent=request,
         )
         self._call("bus.send", {"envelope": message.to_dict()})
         return message.message_id
@@ -323,6 +372,7 @@ class MasterBusClient:
         *,
         destination_component_id: str | None = None,
         correlation_id: str | None = None,
+        parent: BusEnvelope | None = None,
     ) -> BusEnvelope:
         """Crée une enveloppe en liant les données à l'identité de ce composant."""
         if not self.node_id:
@@ -340,6 +390,8 @@ class MasterBusClient:
             payload=payload,
             destination_component_id=destination_component_id,
             correlation_id=correlation_id,
+            trace_id=parent.trace_id if parent else None,
+            causation_id=parent.message_id if parent else None,
         )
 
     def _require_connection(self) -> None:

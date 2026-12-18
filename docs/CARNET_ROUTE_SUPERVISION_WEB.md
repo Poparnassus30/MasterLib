@@ -5,7 +5,7 @@
 | Départ | `v0.1.0-alpha-4` |
 | Cible de travail | `v0.1.0-alpha-5`, périmètre à confirmer avant publication |
 | Dernière revue | 18 décembre 2026 |
-| MasterLib revu | [28f6efd](https://github.com/Poparnassus30/MasterLib/commit/28f6efd91f3d25cf52e7e9ad67cad0f440092b56) |
+| MasterLib revu | [a0b5b9b](https://github.com/Poparnassus30/MasterLib/commit/a0b5b9b395389db507eed2d5adbb2d82496c751e) |
 | ReineRouge revu | [7107b68](https://github.com/Poparnassus30/reinerouge/commit/7107b6870a1020ce51dfa6f98e385afa255b8e98) |
 | Diagnostic initial figé | [Archive alpha-4](TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) |
 
@@ -65,6 +65,8 @@ Dates des commits GitHub en UTC. Les validations de terrain ci-dessus proviennen
 | 2026-12-18 | ReineRouge | [ceb321d](https://github.com/Poparnassus30/reinerouge/commit/ceb321dfa6c4b7d4a47b49c73599115850645c04) | D15, exclusions des données locales et synchronisation du carnet |
 | 2026-12-18 | MasterLib | [28f6efd](https://github.com/Poparnassus30/MasterLib/commit/28f6efd91f3d25cf52e7e9ad67cad0f440092b56) | D11, ressources du paquet Python |
 | 2026-12-18 | ReineRouge | [7107b68](https://github.com/Poparnassus30/reinerouge/commit/7107b6870a1020ce51dfa6f98e385afa255b8e98) | D11, synchronisation du carnet |
+| 2026-12-18 | MasterLib | [4f6c1c8](https://github.com/Poparnassus30/MasterLib/commit/4f6c1c87cf34c10c6c09087e249a3beefb52cd3e) | Reboot, sans ouverture automatique de Rich |
+| 2026-12-18 | MasterLib | [a0b5b9b](https://github.com/Poparnassus30/MasterLib/commit/a0b5b9b395389db507eed2d5adbb2d82496c751e) | Visibilité des PID Rich |
 
 ## Diagnostic restant
 
@@ -72,7 +74,7 @@ Les descriptions détaillées et les preuves de l’audit initial restent dans l
 
 | Point | État actuel | Travail et critère de validation |
 | --- | --- | --- |
-| D03 | Ouvert | Le broker route les requêtes et réponses vers une boîte ciblée. Un abonné global aux événements ne les voit pas. Ajouter une trace optionnelle de routage avec identifiants, corrélation, source, destination, résultat et pertes. Une mise en boîte ne prouve pas le traitement. Tester boîte pleine et observateur lent. |
+| D03 | Correctif préparé, validation locale attendue | Journal mémoire borné, étapes de routage et signalements explicites des gestionnaires. Essais IPC réels et job complet réussis sur une copie de travail. Valider sur la machine de développement puis renseigner le SHA. Les clients non instrumentés restent sans état de traitement confirmé. |
 | D04 | Ouvert | Les identités et origines sont déclaratives. Avant toute exposition distante, définir authentification, droits, transport protégé et filtrage des données. Tester les refus et la lecture seule. |
 | D05 | Ouvert | `masterihm/web` est un emplacement réservé. Ajouter un serveur supervisé, arrêté proprement, accessible en local et indépendant du fonctionnement du noyau en cas de panne web. |
 | D07 | Ouvert | Les snapshots ont une révision, mais la notification peut être perdue et aucun rejeu durable n’est garanti. Définir session, fraîcheur et resynchronisation après reconnexion ou trou de révision. Séparer les métriques. |
@@ -166,18 +168,28 @@ ServiceIhm expose le snapshot v6 et le nombre de PID actifs connus, dédupliqué
 
 Les PID sont déclarés à l’inscription MasterBus et contrôlés localement par heure de création. Cette vérification protège contre la réutilisation d’un PID. Elle ne constitue pas une authentification des clients.
 
-Le 18 décembre, un essai isolé avec cinq vrais moniteurs a vérifié leur présence, le retrait après fermeture normale et brutale, puis le redémarrage. Un test d’intégration reproductible avec un vrai Kernel, un broker et trois moniteurs a été ajouté. Le correctif reste à valider sur la machine de développement. Reporter ensuite les commits de reboot et de visibilité dans ce carnet commun.
+Le 18 décembre, un essai isolé avec cinq vrais moniteurs a vérifié leur présence, le retrait après fermeture normale et brutale, puis le redémarrage. Un test d’intégration reproductible avec un vrai Kernel, un broker et trois moniteurs a été ajouté. Nicolas a confirmé le fonctionnement et la publication de reboot et de la visibilité des PID. Les SHA figurent au journal MasterLib. Synchroniser ce carnet avec ReineRouge.
+
+### D03 — trace locale de MasterBus
+
+Le correctif introduit un journal mémoire borné à 4 096 événements par défaut. Il distingue la mise en boîte, le retrait, le traitement signalé, le retour du gestionnaire, les échecs et les refus de routage. Les messages liés portent un identifiant de trace et un identifiant de cause. Le détail du contrat et la lecture locale figurent dans [MASTERBUS_TRACE.md](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/MASTERBUS_TRACE.md).
+
+MasterService, ModuleController, le runtime des modules, ServiceIhm et Rich signalent leur traitement. ReineRouge devra instrumenter ses propres gestionnaires. Les réponses et les clients non instrumentés restent sans confirmation de traitement. Le journal ne contient pas le corps des messages. Les identifiants et sujets restent potentiellement sensibles.
+
+Le 18 décembre, quatre nouveaux essais IPC réels ont réussi, dont boîte pleine, diffusion, exception, curseur perdu et chaîne de requêtes. La suite a réussi avec 40 tests, dont l’essai optionnel Pyreverse full activé. Certains tests historiques utilisent des simulations, adaptées aux signatures sans ajout de simulation. Un job Pyreverse full réel a ensuite réussi sur un projet temporaire, avec une trace commune de la demande à l’événement final. Aucun nouveau composant simulé n’a été ajouté.
+
+La validation sur la machine de développement reste à faire. Mesurer ultérieurement le coût des appels de progression et la rétention dans D17. Les pertes de journal ou de signalement sont possibles. D04 et D07 restent ouverts. Renseigner le SHA du commit validé lors de la synchronisation du carnet.
 
 ### Travaux suivants
 
 | Ordre | Point | Résultat attendu |
 | --- | --- | --- |
-| 1 | Exploitation | Valider reboot et visibilité des PID sur la machine de développement, puis reporter les commits. |
-| 2 | D03, D07, D04 | Préparer la trace de routage, la resynchronisation après perte et les droits. Les événements seuls ne montrent pas toutes les requêtes. Mesurer les pertes et tester les refus. |
+| 1 | Exploitation | Reboot et visibilité des PID validés sur la machine de développement et publiés dans MasterLib. |
+| 2 | D03, D07, D04 | Valider la trace D03 sur la machine de développement. Préparer ensuite D07 pour la resynchronisation et D04 pour les droits. |
 | 3 | D05 | Ajouter la première page web en lecture seule. Afficher le graphe statique repliable et les échanges observés, avec horodatage et état de fraîcheur. Garder Rich disponible et vérifier que l’arrêt du serveur web ne coupe pas le noyau. |
 
 Les essais de panne réelle, de charge et d’annulation pendant un job restent ouverts. D08 à D10, D13, D16 et D17 gardent leur statut dans le diagnostic. Confirmer le périmètre de la prochaine alpha après validation des lots.
 
 ### Consigne pour une nouvelle conversation
 
-Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis vérifier la validation de reboot. Après validation de reboot et de la visibilité des PID, renseigner les commits et préparer D03 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.
+Lire ce carnet et l’archive alpha-4 dans les deux dépôts. Vérifier les têtes `dev` et les différences en ligne, puis vérifier la validation de reboot. Vérifier la validation de D03 et renseigner son commit, puis préparer D07 seul. Le mode de travail reste un patch, un test, un commit signé et un push réalisés par Nicolas, puis une vérification en ligne. Mettre à jour le journal dans les deux dépôts pour chaque étape significative. Aucun nouveau tag avant validation du périmètre.

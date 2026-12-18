@@ -230,24 +230,26 @@ class ServiceIhm:
                     continue
                 self._last_bus_error = None
                 if message.kind != "request":
+                    client.ignore(message)
                     continue
 
-                if message.topic == self.TOPIC:
-                    response = self.handle_snapshot(message)
-                else:
-                    error = MasterLibError(
-                        ErrorCodes.KERNEL_BUS_HANDLER_UNAVAILABLE,
-                        "Le service IHM ne traite pas ce sujet.",
-                        component="masterihm.service_ihm",
-                        operation="dispatch",
-                        context={"topic": message.topic},
-                    )
-                    response = self.system.errors.to_response(
-                        error, correlation_id=message.message_id,
-                        component="masterihm.service_ihm",
-                    )
                 try:
-                    client.reply(message, response)
+                    with client.processing(message):
+                        if message.topic == self.TOPIC:
+                            response = self.handle_snapshot(message)
+                        else:
+                            error = MasterLibError(
+                                ErrorCodes.KERNEL_BUS_HANDLER_UNAVAILABLE,
+                                "Le service IHM ne traite pas ce sujet.",
+                                component="masterihm.service_ihm",
+                                operation="dispatch",
+                                context={"topic": message.topic},
+                            )
+                            response = self.system.errors.to_response(
+                                error, correlation_id=message.message_id,
+                                component="masterihm.service_ihm",
+                            )
+                        client.reply(message, response)
                 except Exception as exc:
                     self._report_bus_error(exc)
         finally:

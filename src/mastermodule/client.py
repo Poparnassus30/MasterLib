@@ -64,7 +64,9 @@ class MasterModuleClient:
         for index, deferred in enumerate(self._deferred):
             if (deferred.topic in {self.COMPLETED_TOPIC, self.FAILED_TOPIC}
                     and deferred.payload.get("job_id") == job_id):
-                return self._deferred.pop(index).payload
+                message = self._deferred.pop(index)
+                with self.bus.processing(message):
+                    return message.payload
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             remaining = deadline - time.monotonic()
@@ -73,7 +75,8 @@ class MasterModuleClient:
                 break
             if (message.topic in {self.COMPLETED_TOPIC, self.FAILED_TOPIC}
                     and message.payload.get("job_id") == job_id):
-                return message.payload
+                with self.bus.processing(message):
+                    return message.payload
             self._deferred.append(message)
         try:
             status = query_job_status(self.bus, job_id)
