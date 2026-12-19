@@ -97,3 +97,35 @@ Signatures vérifiées et arbres identiques aux patchs testés. Nicolas a confir
 | Validation locale | Six tests unitaires avec dépôts Git temporaires réussis ; génération combinée générale, D17 et D19, exports JSON/Markdown, sortie non suivie et budget contrôlés sur copies isolées. Aucun test runtime supplémentaire. |
 | Publication | À confirmer par Nicolas ; vérifier les commits signés et la reprise vierge après push. |
 | Suite | Vérifier le contexte généré, améliorer la documentation ciblée si nécessaire, D17. D19 différé. |
+
+
+## 2026-12-19 — P0005 publié et vérifié
+
+| Dépôt | Commit publié | Parent exact | Arbre Git | Date UTC |
+| --- | --- | --- | --- | --- |
+| MasterLib | [`47eeff7`](https://github.com/Poparnassus30/MasterLib/commit/47eeff7f0e1f0fa9bdcaf1ca5b95bdcf50705b0c) | `0a359d644d1e0efc7e269681f224a0a2b52f592d` | `c8e65ffb77bd2a0e7b1f7478ffa3947f81352e26` | 2026-12-19 10:39:57 |
+| ReineRouge | [`26eae8d`](https://github.com/Poparnassus30/reinerouge/commit/26eae8d1c633359f687b63f8a0e37aac659a9f7f) | `6ee7af314593111345a6681217cafdf305a9a40a` | `842cfe034c5f4b18e94b9a9032d0f772688d27f2` | 2026-12-19 10:40:14 |
+
+Signatures GitHub valides ; arbres identiques aux copies testées. MasterLib : 14 fichiers (+753/-11) ; ReineRouge : 7 (+186/-11). Publication confirmée ; la reprise vierge reste à valider.
+
+## 2026-12-19 — P0006 / DOC, protocole documentaire
+
+| Étape | État / preuve |
+| --- | --- |
+| Objet | Référence unique par type d'information, opérations documentaires, guide lisible et bilan documentaire obligatoire ; conserver les contenus historiques datés. |
+| Bases | MasterLib `47eeff7f0e1f0fa9bdcaf1ca5b95bdcf50705b0c` ; ReineRouge `26eae8d1c633359f687b63f8a0e37aac659a9f7f`. |
+| Validation locale | Application/réversion sur copies exactes, liens, inventaire et conservation des descriptions, répliques communes, D01–D19 inchangés ; six tests MasterContext et génération des profils dans le budget standard. Aucun test runtime supplémentaire. |
+| Publication | À confirmer par Nicolas ; vérifier les commits signés et la reprise vierge. |
+| Suite | D17 après validation de la reprise ; D19 différé, ordre Dxx inchangé. |
+
+### Bilan documentaire P0006
+
+| Document(s) | Action | Raison |
+| --- | --- | --- |
+| `AGENTS.md`, `docs/README.md` | Modification, deux dépôts | Points d'entrée, orientation ; historiques du README conservés dans le même fichier. |
+| `METHODE_DOCUMENTATION.md`, `METHODE_PATCHING.md` | Modification, deux dépôts | Protocole et matrice, bilan obligatoire et lecture sélective. |
+| `CARNET_ROUTE.md`, `SUIVI_PATCHS.md` | Modification, deux dépôts | P0005 vérifié, P0006 proposé ; états Dxx préservés. |
+| `ARCHITECTURE.md` | Modification, deux dépôts | Situer MasterContext hors runtime et distinguer le futur MasterDoc, sans changement fonctionnel. |
+| `technique/mastercontext/MASTERCONTEXT.md`, `technique/mastermodule/MASTERDOC.md` | Modification, MasterLib | Moteur publié, séparation mémoire/contexte, horizon MasterDoc. |
+| Règles de développement, validation, analyse du code et erreurs, index Dxx, autres fiches techniques, versions, archives | Inchangé | Aucun nouveau constat, changement de contrat, règle de développement ou tag. |
+| `context.json` | Modification, deux dépôts | Conserver règles obligatoires et cartographie globale ; rendre le tableau des composants facultatif pour préserver le budget des diagnostics. |

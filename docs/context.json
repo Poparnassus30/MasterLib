@@ -65,7 +65,23 @@
       "path": "docs/analyse_code/ARCHITECTURE.md",
       "priority": 2,
       "required": true,
-      "shared": true
+      "shared": true,
+      "mode": "headings",
+      "preamble": true,
+      "headings": [
+        "Niveau global",
+        "Niveau chantier"
+      ]
+    },
+    {
+      "path": "docs/analyse_code/ARCHITECTURE.md",
+      "priority": 2,
+      "required": false,
+      "shared": true,
+      "mode": "headings",
+      "headings": [
+        "Niveau composants"
+      ]
     },
     {
       "path": "docs/analyse_code/INDEX_CHANTIERS.md",

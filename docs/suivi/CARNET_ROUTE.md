@@ -2,15 +2,15 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0004 publiés, P0005 proposé |
+| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0005 publiés, P0006 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Cible en discussion | `v0.1.0-alpha-5` ; périmètre à confirmer après les essais |
-| Base MasterLib vérifiée | [0a359d644d1e0efc7e269681f224a0a2b52f592d](https://github.com/Poparnassus30/MasterLib/commit/0a359d644d1e0efc7e269681f224a0a2b52f592d) |
-| Base ReineRouge vérifiée | [6ee7af314593111345a6681217cafdf305a9a40a](https://github.com/Poparnassus30/reinerouge/commit/6ee7af314593111345a6681217cafdf305a9a40a) |
+| Base MasterLib vérifiée | [47eeff7f0e1f0fa9bdcaf1ca5b95bdcf50705b0c](https://github.com/Poparnassus30/MasterLib/commit/47eeff7f0e1f0fa9bdcaf1ca5b95bdcf50705b0c) |
+| Base ReineRouge vérifiée | [26eae8d1c633359f687b63f8a0e37aac659a9f7f](https://github.com/Poparnassus30/reinerouge/commit/26eae8d1c633359f687b63f8a0e37aac659a9f7f) |
 | Chantier fonctionnel suivant | **D17 — mesures de charge et de performance, après consolidation documentaire** |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
-2026-12-19 — Le carnet général reprend les D01 à D18 après le reclassement P0001 publié. Il devient la référence des états et priorités à compter de la publication de P0002. Aucun diagnostic fonctionnel n’est clos par cette consolidation. Les méthodes, règles détaillées et contexte IA restent à consolider avant de reprendre D17. Le [carnet de supervision web](CARNET_ROUTE_SUPERVISION_WEB.md) est conservé avec ses preuves et son journal historique jusqu'à D05d. Le [diagnostic alpha-4](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) reste figé. Les identifiants D01 à D18 sont hérités de ces deux documents ; aucun diagnostic ni idée n'a été supprimé.
+2026-12-19 — Ce carnet reste la référence des états D01–D19. Le [carnet de supervision](CARNET_ROUTE_SUPERVISION_WEB.md) conserve les preuves jusqu'à D05d ; le [diagnostic alpha-4](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) reste figé. Aucun diagnostic ou idée supprimé.
 
 ## 1. Cap du projet
 
@@ -52,7 +52,8 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 | 0b | P0002 — consolidation | Publié et vérifié : état des Dxx, erreurs, analyse, journal et tags. |
 | 0c | P0003 — méthodes | Publié et vérifié : consolidation des règles et méthodes. |
 | 0d | P0004 — architecture | Publié et vérifié : cartographie et index technique D01–D18. |
-| 0e | P0005 — contexte IA | Moteur autonome et point d’entrée IA proposés ; publier et valider la reprise avant D17. |
+| 0e | P0005 — contexte IA | Publié et vérifié ; validation de reprise vierge encore à réaliser. |
+| 0f | P0006 — protocole documentaire | Clarifier la navigation et la mise à jour des documents ; publication et essai de reprise avant D17. |
 | 1 | **D17** | Référence de charge reproductible, rapport des limites, décision sur les optimisations réellement nécessaires. |
 | 2 | D01 | Arrêt dégradé et registre terminal vérifiés avec un job actif, sans processus orphelin et avec délais constatés. |
 | 3 | D02 | Panne réelle d'un worker ServiceIhm et reprise vérifiées ; absence de duplication ou état trompeur. |
@@ -94,7 +95,8 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 - [x] Vérifier la publication de P0002.
 - [x] Vérifier la publication de P0003.
 - [x] Vérifier la publication de P0004.
-- [ ] Valider P0005 et la reprise depuis un contexte IA généré.
+- [x] Vérifier la publication de P0005.
+- [ ] Vérifier P0006 et valider la reprise depuis un contexte IA généré.
 - [ ] Mesurer D17 et décider du périmètre de ses éventuels correctifs.
 - [ ] Compléter ou accepter explicitement les limites des scénarios dégradés D01/D02/D18 avec D12.
 - [ ] Confirmer le périmètre exact de l'alpha suivante, notamment D08 à D10 et les reports.
@@ -103,7 +105,7 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 
 ## 7. Point de reprise
 
-19 décembre 2026 — D05d validé et les carnets précédents synchronisés. Dernières têtes vérifiées : `0a359d6` / `6ee7af3`. P0001 à P0004 sont publiés et vérifiés ; P0005 propose le moteur autonome et l’ajout de D19 au [listing](../analyse_code/INDEX_CHANTIERS.md). Après publication de P0005, générer et valider le contexte IA en reprise vierge ; seulement ensuite reprendre D17. Suivre [METHODE_PATCHING.md](../methodes/METHODE_PATCHING.md) pour chaque patch. Les résultats d'exécution de D17, les nouveaux SHA ou tout changement d'ordre doivent être consignés par modification ciblée et ajout au [journal](SUIVI_PATCHS.md).
+19 décembre 2026 — D05d validé. Dernières têtes vérifiées : `47eeff7` / `26eae8d`. P0001 à P0005 publiés et vérifiés ; P0006 formalise les règles de lecture/écriture et le bilan documentaire. Après publication de P0006, valider la reprise vierge avec le contexte généré ; ensuite D17. Aucun état Dxx ni ordre fonctionnel modifié. Consigner les résultats des mesures et les nouveaux SHA dans le [journal](SUIVI_PATCHS.md) selon la [méthode](../methodes/METHODE_PATCHING.md).
 
 ## Historique de l’ouverture du document
 
@@ -113,4 +115,23 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 >
 > Ordre de reprise convenu : terminer l’organisation et la reprise documentaire, puis D17 → D01 → D02 → D18 → D08 → D09 → D10. D12 reste transversal, sans clôture implicite. L’état détaillé des Dxx sera consolidé au prochain patch documentaire, avant les changements fonctionnels.
 >
+> "]
+
+
+## Historique P0005 — état de reprise remplacé par P0006
+
+> ["
+> 2026-12-19 — Le carnet général reprend les D01 à D18 après le reclassement P0001 publié. Il devient la référence des états et priorités à compter de la publication de P0002. Aucun diagnostic fonctionnel n’est clos par cette consolidation. Les méthodes, règles détaillées et contexte IA restent à consolider avant de reprendre D17. Le [carnet de supervision web](CARNET_ROUTE_SUPERVISION_WEB.md) est conservé avec ses preuves et son journal historique jusqu'à D05d. Le [diagnostic alpha-4](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) reste figé. Les identifiants D01 à D18 sont hérités de ces deux documents ; aucun diagnostic ni idée n'a été supprimé.
+>
+> | Ouverture du carnet général | 19 décembre 2026 — P0001 à P0004 publiés, P0005 proposé |
+>
+> | Base MasterLib vérifiée | [0a359d644d1e0efc7e269681f224a0a2b52f592d](https://github.com/Poparnassus30/MasterLib/commit/0a359d644d1e0efc7e269681f224a0a2b52f592d) |
+>
+> | Base ReineRouge vérifiée | [6ee7af314593111345a6681217cafdf305a9a40a](https://github.com/Poparnassus30/reinerouge/commit/6ee7af314593111345a6681217cafdf305a9a40a) |
+>
+> | 0e | P0005 — contexte IA | Moteur autonome et point d’entrée IA proposés ; publier et valider la reprise avant D17. |
+>
+> - [ ] Valider P0005 et la reprise depuis un contexte IA généré.
+>
+> 19 décembre 2026 — D05d validé et les carnets précédents synchronisés. Dernières têtes vérifiées : `0a359d6` / `6ee7af3`. P0001 à P0004 sont publiés et vérifiés ; P0005 propose le moteur autonome et l’ajout de D19 au [listing](../analyse_code/INDEX_CHANTIERS.md). Après publication de P0005, générer et valider le contexte IA en reprise vierge ; seulement ensuite reprendre D17. Suivre [METHODE_PATCHING.md](../methodes/METHODE_PATCHING.md) pour chaque patch. Les résultats d'exécution de D17, les nouveaux SHA ou tout changement d'ordre doivent être consignés par modification ciblée et ajout au [journal](SUIVI_PATCHS.md).
 > "]

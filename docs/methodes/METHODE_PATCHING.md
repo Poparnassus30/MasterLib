@@ -1,6 +1,6 @@
 # Méthode de patching
 
-2026-12-19 — Révision proposée P0003 : méthode commune MasterLib / ReineRouge, réutilisable pour les futurs projets. Réfléchir, analyser et cadrer avant de produire ; ne pas élargir le chantier sans accord. Nicolas reste responsable de la validation de terrain, des commits signés, des pushs et des tags.
+2026-12-19 — Méthode P0003 publiée, révision P0006 proposée : méthode commune MasterLib / ReineRouge, réutilisable pour les futurs projets. Réfléchir, analyser et cadrer avant de produire ; ne pas élargir le chantier sans accord. Nicolas reste responsable de la validation de terrain, des commits signés, des pushs et des tags.
 
 ## 1. Identifiants et état de référence
 
@@ -10,7 +10,7 @@
 
 ## 2. Avant de coder ou reprendre une conversation
 
-1. Lire l'[index](../README.md), les méthodes, les règles générales et règles du projet, le [carnet](../suivi/CARNET_ROUTE.md), la [revue du code](../analyse_code/ANALYSE_CODE.md) et le [journal des patchs](../suivi/SUIVI_PATCHS.md). Consulter les erreurs et documents spécialisés liés au chantier. Plus tard, le contexte IA généré servira de porte d'entrée compacte, sans remplacer ces références.
+1. Appliquer le protocole de [lecture et reprise](METHODE_DOCUMENTATION.md#1-lire-et-reprendre) : lire l'index, règles et contexte MasterContext si disponible ; vérifier les omissions, puis consulter le carnet, le journal et l'index des chantiers. Lire directement les analyses, contrats et sources nécessaires avant de modifier.
 2. Vérifier les têtes GitHub complètes des deux branches `dev` et les dernières publications signées ; figer les SHA exacts (40 caractères) et l'état local. Si un patch attendu n'est pas publié, ou si les têtes diffèrent des bases annoncées, arrêter et identifier le nouvel état avant de continuer. Ne pas reconstruire tout le dépôt pour une simple évolution documentaire si les arbres Git et les sources utiles sont déjà vérifiés.
 3. Analyser uniquement le périmètre nécessaire au chantier et ses dépendances : points d'entrée réellement exécutés, appels et consommateurs, processus/threads, contrats de messages et d'états, configuration, ressources et tests. Distinguer code actif, code historique, squelette et architecture future.
 4. Définir avec Nicolas le symptôme, l'objectif, les non-objectifs, la méthode de validation, les invariants et les risques. Établir la référence avant modification (environnement, résultats et exclusions). Un changement d'architecture, de sécurité, de contrat public ou de périmètre non convenu demande un cadrage explicite.
@@ -45,6 +45,7 @@ Relire les fichiers effectivement modifiés et effectuer les essais convenus ava
 
 ## 5. Consigner et reprendre
 
+- Avant livraison, consigner dans le journal de Pxxxx le **bilan documentaire** : documents ajoutés, modifiés et inchangés (groupables), avec raisons, selon la [matrice de référence](METHODE_DOCUMENTATION.md#2-affecter-chaque-information-à-sa-référence). Le diff, les dates, les contrôles et les preuves doivent correspondre à ce bilan ; tester le contexte si une source active est modifiée.
 - Pendant le cycle, chaque événement utile est daté et relié aux Dxx/Exxxx/Pxxxx pertinents. Actualiser seulement l'état courant et les références réellement modifiées ; conserver la preuve ancienne et un historique distinct. Le [journal](../suivi/SUIVI_PATCHS.md) consigne les bases, fichiers, tests, validation et publication. L'[analyse](../analyse_code/ANALYSE_CODE.md) porte les constats ; le [carnet](../suivi/CARNET_ROUTE.md) porte les priorités ; les [versions](../suivi/SUIVI_VERSIONS.md) portent les tags, pas un duplicata de chaque commit.
 - Après push, vérifier les parents, SHA, signatures GitHub, périmètre du diff, arbres et synchronisation des documents. Si les arbres réels correspondent aux arbres testés, ne pas refaire les mêmes vérifications coûteuses. Ajouter le SHA du commit documentaire au prochain patch utile : un commit ne peut pas contenir son propre SHA.
 - Le prochain contexte part du dernier état vérifié, jamais du dernier patch simplement proposé. Ne pas refaire une correction déjà validée sans un nouveau constat. À chaque tag, alléger uniquement les points résolus dont l'archive a été vérifiée selon la [méthode documentaire](METHODE_DOCUMENTATION.md).
@@ -67,4 +68,14 @@ Relire les fichiers effectivement modifiés et effectuer les essais convenus ava
 >
 > Voir [méthode de documentation](METHODE_DOCUMENTATION.md) et [méthode de validation](METHODE_VALIDATION.md).
 >
+> "]
+
+## Historique P0003 — consigne de lecture remplacée par P0006
+
+> ["
+> 1. Lire l'[index](../README.md), les méthodes, les règles générales et règles du projet, le [carnet](../suivi/CARNET_ROUTE.md), la [revue du code](../analyse_code/ANALYSE_CODE.md) et le [journal des patchs](../suivi/SUIVI_PATCHS.md). Consulter les erreurs et documents spécialisés liés au chantier. Plus tard, le contexte IA généré servira de porte d'entrée compacte, sans remplacer ces références.
+> "]
+
+> ["
+> 2026-12-19 — Révision proposée P0003 : méthode commune MasterLib / ReineRouge, réutilisable pour les futurs projets. Réfléchir, analyser et cadrer avant de produire ; ne pas élargir le chantier sans accord. Nicolas reste responsable de la validation de terrain, des commits signés, des pushs et des tags.
 > "]

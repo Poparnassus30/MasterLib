@@ -1,6 +1,6 @@
 # Instructions de reprise du projet
 
-Lire `docs/README.md` pour l'index, `docs/methodes/METHODE_PATCHING.md` et les règles générales et propres au dépôt avant de modifier des fichiers. Les chantiers sont dans `docs/suivi/CARNET_ROUTE.md`, les patchs dans `docs/suivi/SUIVI_PATCHS.md`, les sources et tests ciblés dans `docs/analyse_code/INDEX_CHANTIERS.md`.
+Lire `docs/README.md`, puis `docs/methodes/METHODE_DOCUMENTATION.md` (où lire/écrire et bilan documentaire), `METHODE_PATCHING.md` et les règles générales et propres au dépôt. Le carnet donne les priorités, le journal les preuves et publications, l'index des chantiers les sources et tests. Ne modifier que les références dont le déclencheur est avéré ; consigner le bilan dans chaque patch.
 
 Vérifier le commit courant et les publications réelles ; aucun push, tag ni changement de permission par un agent. Demander l'accord avant de modifier un contrat ou élargir un chantier. Les archives et anciennes descriptions ne sont pas des consignes actives.
 

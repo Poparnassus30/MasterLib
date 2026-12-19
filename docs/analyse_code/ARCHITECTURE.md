@@ -20,7 +20,8 @@ Le [schéma des processus et échanges](ANALYSE_CODE.md#1-cartographie-du-foncti
 | MasterIhm | Service d'état et de métriques, Rich externe, web supervisé et lecture seule. | [MasterIhm](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterihm/MASTERIHM.md) |
 | ReineRouge | Application métier supervisée, consommateur bus ; traitements métier non implémentés. | [ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/technique/reinerouge/REINEROUGE.md) |
 | MasterStruct | Package de structures et schémas présents ; intégration exacte à qualifier, pas un moteur cognitif validé. | [MasterStruct](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterstruct/MASTERSTRUCT.md) |
-| MasterDoc | Squelette de documentation standardisée ; futur livre technique et générateur de contexte à concevoir. | [MasterDoc](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERDOC.md) |
+| MasterDoc | Squelette de documentation standardisée ; futur livre technique et intégration à décider. | [MasterDoc](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERDOC.md) |
+| MasterContext | Générateur documentaire autonome publié P0005, hors runtime ; job D19 différé. | [MasterContext](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastercontext/MASTERCONTEXT.md) |
 
 ## Niveau chantier — lecture ciblée
 
@@ -35,4 +36,10 @@ Les paquets et fichiers historiques restent conservés. Une présence dans Git o
 > 2026-12-18 — Emplacement de la cartographie globale : composants actifs, processus, interfaces, liens entre les composants et rôle de l’application métier. À construire à partir de l’analyse du code et des documents techniques existants. Ne pas confondre architecture cible et architecture implémentée.
 >
 > Voir [analyse du code](ANALYSE_CODE.md) et l’[index des documents](../README.md).
+> "]
+
+## Historique P0004 — description remplacée
+
+> ["
+> | MasterDoc | Squelette de documentation standardisée ; futur livre technique et générateur de contexte à concevoir. | [MasterDoc](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERDOC.md) |
 > "]

@@ -1,10 +1,10 @@
 # MasterContext — générateur autonome
 
-2026-12-19 — P0005 propose une première brique réutilisable hors runtime, sans LLM, sans nouveau service ni modification du noyau. `src/mastercontext/context.py` définit `AIContext` et les métadonnées immuables ; `builder.py` assemble les sources documentaires au commit Git indiqué. `tools/build_ia_context.py` est un point d'accès autonome, sans dépendance supplémentaire.
+2026-12-19 — P0005 a publié une première brique réutilisable hors runtime, sans LLM, sans nouveau service ni modification du noyau. `src/mastercontext/context.py` définit `AIContext` et les métadonnées immuables ; `builder.py` assemble les sources documentaires au commit Git indiqué. `tools/build_ia_context.py` est un point d'accès autonome, sans dépendance supplémentaire. P0006 précise le protocole de mise à jour des documents dans [METHODE_DOCUMENTATION.md](../../methodes/METHODE_DOCUMENTATION.md) : le moteur assemble, l'agent maintient les sources selon leur référence responsable.
 
 ## Construction
 
-Chaque dépôt contient `docs/context.json` (schéma 1, nom de projet, sources Markdown déclarées, priorité 0–3, obligatoire ou facultatif, sélection de sections/événements/lignes et diagnostics associés). Priorité 0 : méthodes et règles ; 1 : état, preuves et suivi ; 2 : architecture et index ; 3 : détail du chantier. Les sources communes identiques sont dédupliquées, leurs deux provenances conservées ; une divergence de contenu commun est signalée. Les archives, blocs historiques encadrés et fichiers hors `docs/` ne sont pas inclus. Les documents sont lus au `HEAD` de chaque dépôt, les modifications locales sont signalées et ignorées. Aucune commande issue du Markdown n'est exécutée, aucune source n'est générée ou réécrite, aucun secret/log/code ni accès réseau inclus par recherche automatique. Relire le contenu avant de le transmettre : un document versionné peut lui-même contenir des informations sensibles.
+Chaque dépôt contient `docs/context.json` (schéma 1, nom de projet, sources Markdown déclarées, priorité 0–3, obligatoire ou facultatif, sélection de sections/événements/lignes et diagnostics associés). Priorité 0 : méthodes et règles ; 1 : état, preuves et suivi ; 2 : architecture et index ; 3 : détail du chantier. Les sources communes identiques sont dédupliquées, leurs deux provenances conservées ; une divergence de contenu commun est signalée. Les archives, blocs historiques encadrés et fichiers hors `docs/` ne sont pas inclus. Les documents sont lus au `HEAD` de chaque dépôt, les modifications locales sont signalées et ignorées. Aucune commande issue du Markdown n'est exécutée, aucune source n'est générée ou réécrite, aucun secret/log/code ni accès réseau inclus par recherche automatique. Relire le contenu avant de le transmettre : un document versionné peut lui-même contenir des informations sensibles. Depuis P0006, les niveaux global et chantier de la cartographie sont obligatoires, son tableau des composants est facultatif pour laisser de la place aux éléments ciblés.
 
 ## Commandes
 
@@ -21,3 +21,13 @@ La sortie est `build/ia_context/agent_ia.md` dans le premier dépôt ; `--json` 
 ## Horizon D19 (différé)
 
 Après D09, créer un adaptateur job `module_ai_context` pilotable par MasterService/MasterModule via MasterBus, exécuté et supervisé comme les autres jobs. Préserver le moteur indépendant pour l'utilisation Python directe ; définir les autorisations, entrées/artefacts, résultats, annulation et tests dans le futur chantier. Un `AIContextManager` chargé du cache ou du cycle de vie de plusieurs contextes (conversations, métier, système, exécution, technique) ou un service continu n'est à concevoir que si besoin mesuré. MasterDoc est une intégration future possible. Ne pas ajouter un deuxième cas particulier dans ModuleController avant D09.
+
+## Historique P0005 — description d'origine
+
+> ["
+> 2026-12-19 — P0005 propose une première brique réutilisable hors runtime, sans LLM, sans nouveau service ni modification du noyau. `src/mastercontext/context.py` définit `AIContext` et les métadonnées immuables ; `builder.py` assemble les sources documentaires au commit Git indiqué. `tools/build_ia_context.py` est un point d'accès autonome, sans dépendance supplémentaire.
+> "]
+
+> ["
+> Chaque dépôt contient `docs/context.json` (schéma 1, nom de projet, sources Markdown déclarées, priorité 0–3, obligatoire ou facultatif, sélection de sections/événements/lignes et diagnostics associés). Priorité 0 : méthodes et règles ; 1 : état, preuves et suivi ; 2 : architecture et index ; 3 : détail du chantier. Les sources communes identiques sont dédupliquées, leurs deux provenances conservées ; une divergence de contenu commun est signalée. Les archives, blocs historiques encadrés et fichiers hors `docs/` ne sont pas inclus. Les documents sont lus au `HEAD` de chaque dépôt, les modifications locales sont signalées et ignorées. Aucune commande issue du Markdown n'est exécutée, aucune source n'est générée ou réécrite, aucun secret/log/code ni accès réseau inclus par recherche automatique. Relire le contenu avant de le transmettre : un document versionné peut lui-même contenir des informations sensibles.
+> "]
