@@ -42,21 +42,21 @@
 
 ### Analyse du code et erreurs
 
-**2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue datée ; constat D17/D09a sur l’admission Benchmark.
+**2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue datée ; campagne nominale D17, ressources résiduelles et E0009.
 
 **2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et contrat D09a publié, Benchmark P0010 publié.
 
 **2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation Dxx, sources/tests D09a et Benchmark.
 
-**2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Erreurs du socle, E0008 UML web préexistant.
+**2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Erreurs du socle ; E0008 UML web, E0009 compteur registre Benchmark ouvert.
 
 ### Suivi
 
-**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0010 publié ; ajustement CLI P0011 puis campagne D17.
+**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0011 publié ; référence D17 mesurée, compléments et décisions avant D01.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0010 et preuves P0011.
+**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0011 et proposition documentaire P0012, preuves D17.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
@@ -72,7 +72,7 @@
 
 **2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Contrat v1, Pyreverse et Benchmark publiés ; présentation P0011.
 
-**2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Modes autonome/intégré validés sur ThinkPad ; campagne D17 et limites.
+**2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Contrats autonome/intégré ; campagne D17.1–D17.7b, résultats, empreintes et limites.
 
 **2026-12-19 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire, futur livre technique ; MasterContext autonome publié, intégration différée.
 
@@ -473,4 +473,15 @@
 > **2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Schéma manifeste v1, second module réel sans retouche centrale.
 >
 > **2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Contrats autonome/intégré, campagne D17, limites.
+> "]
+
+
+## Historique avant P0012 (non actif)
+
+> ["
+> **2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue datée ; constat D17/D09a sur l’admission Benchmark.
+> **2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Erreurs du socle, E0008 UML web préexistant.
+> **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0010 publié ; ajustement CLI P0011 puis campagne D17.
+> **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0010 et preuves P0011.
+> **2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Modes autonome/intégré validés sur ThinkPad ; campagne D17 et limites.
 > "]

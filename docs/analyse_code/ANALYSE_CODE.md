@@ -104,7 +104,7 @@ Contrats publics spécialisés : [sécurité](https://github.com/Poparnassus30/M
 | Les mécanismes de modes sont déclarés dans le registre, les services essentiels sont encore démarrés explicitement par les méthodes de supervision. | Les règles d'éligibilité, transitions et priorité des politiques ne sont pas complètement définies. | D08 |
 | `src/app.py` contient un consommateur bus et `not_implemented`, sans instrumentation de traitement `client.processing` dans son gestionnaire. | Ne pas confondre message déposé/récupéré avec traitement métier effectif. Concevoir les contrats métiers et leur traçage plus tard. | D16 / D03 |
 
-Les points de performance sont des hypothèses fondées sur le code et constituent le plan d'observation proposé pour D17. Les mesures réelles sont à produire et ne sont pas inventées ici. D01, D02, D18 et D12 restent ouverts sur leurs scénarios dégradés selon le carnet.
+2026-12-19 — P0012 : [preuves D17](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026), 1000 relevés, 5 jobs COMPLETED, 240 HTTP 200. E0009 : compte registre au mauvais niveau JSON. Broker : 7→8 threads après jobs, 9 avec Rich puis 8 sans Rich ; RSS +6,24 Mio sur ≈30 min, pas de fuite démontrée. Pas de correctif runtime justifié ; rétention, durée longue, trace et saturation à tester. Les risques ci-dessus et D01/D02/D18/D12 restent ouverts.
 
 ### 4. Preuves de référence de la revue
 
@@ -145,3 +145,10 @@ Base `f0d537b085f205d1342f8c1b6a1fe12b1efe2146`. Les observations de la revue da
 ## 2026-12-19 — D17 / D09a : application du contrat à Benchmark (P0010)
 
 Base MasterLib `bcbe6e8c22e18ef5551b70e2bf5178ecb1139f9f`, arbre vérifié `1bdef02a09b975cc0375bf3328a0f83b09aaaeb0`. L'admission P0009 sait déjà typer et répéter PID/dépôts, valider la phase et borner les durées ; `runtime._load_executor` charge le point d'entrée déclaré. P0010 ajoute le manifeste et adapte `module_benchmark/main.py` (moteur commun, rapport local, synthèse bornée, provenance intégrée). Aucun changement de collecteurs, statistiques, timings, profil web, infrastructure ou politique d'accès. Le mode intégré introduit une charge différente du mode externe : mesurer celle-ci séparément en D17. Les contraintes entre durée, intervalle et délai sont vérifiées dans le module ; le délai du contrôleur reste inchangé. La collecte réelle et la copie JSON privée sont testées sur noyau isolé ; voir journal. Aucune conclusion de performance ou de résolution D17 avant campagne.
+
+
+## Historique avant P0012 (non actif)
+
+> ["
+> Les points de performance sont des hypothèses fondées sur le code et constituent le plan d'observation proposé pour D17. Les mesures réelles sont à produire et ne sont pas inventées ici. D01, D02, D18 et D12 restent ouverts sur leurs scénarios dégradés selon le carnet.
+> "]

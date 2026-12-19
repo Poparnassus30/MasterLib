@@ -14,11 +14,12 @@
 | E0006 | Packaging / D11 | Roue non editable dépourvue du manifeste Pyreverse et de `prepare_workspace.sh` ; catalogue et démarrage hors dépôt incomplets. | Reproduit sur roue locale alpha-4. Correction `28f6efd`, roue installée hors dépôt, démarrage/job full/arrêt vérifiés historiquement. Corrigé pour le périmètre validé ; retester si packaging modifié. |
 | E0007 | Code Python / à qualifier | Avertissements préexistants sur `datetime.utcnow()` relevés pendant les tests D04. Aucun échec fonctionnel associé n’est démontré par cette indication. | [Suivi D04](../suivi/CARNET_ROUTE_SUPERVISION_WEB.md#d04--droits-locaux-de-masterbus). Avertissement à localiser et qualifier séparément ; aucun Dxx ou correctif supplémentaire attribué ici. |
 | E0008 | IHM web UML / D05c, compatibilité Pyreverse | 2026-12-19 : le test réel `test_full_job_and_report_protection` reçoit HTTP 404 « Nœud DOT Pyreverse invalide » après un job full COMPLETED. Reproduit avant et après P0009 dans le même environnement Python 3.12.16 / Pylint 4.2.0 / Graphviz. | Défaut préexistant dans cet environnement, non attribué au changement de routage. Lire `src/masterihm/web/uml.py`, vérifier les nœuds/shape du DOT de la version utilisée. Cause observée sur un rapport full reproduit depuis la base : deux nœuds de classe du même identifiant `__astroid_synthetic.mmap` générés par Pyreverse ; le lecteur rejette les noms dupliqués (`uml.py`, condition `name in nodes`). Le test complet ne poursuit pas ses vérifications après le refus. Ouvrir un correctif dédié après décision ; ne pas relâcher les protections de lecture. |
+| E0009 | Benchmark, profil HTTP / D17 | 2026-12-19 : D17.6 rapporte `registry_entries=0` sur 240 snapshots HTTP 200 frais, alors que le registre est présent. Cause confirmée au SHA P0011 : `masterlib_profile.py:summarize_snapshot` lit `data.get('registry', {}).get('entries', {})` ; le serveur livre `data['snapshot']['registry']['entries']` (cf. `web/app.js`, `tests/test_web_ihm_local.py`). Le test unitaire `tests/test_benchmark.py` utilise une projection non enveloppée, ne couvre pas ce contrat réel. | Ouvert ; compteur invalide, non assimilable à un registre vide. Les autres métriques, statuts et latences restent exploitables. Corriger la projection dans Benchmark, tester le véritable format et donnée absente/invalide sans faux zéro, rejouer sonde réelle. Aucun changement de contrat serveur. Voir [preuves D17](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026). |
 
 ## Signaux à ne pas confondre avec une régression
 
 - `MAILBOX_FULL` : alerte volontairement provoquée par l’essai de saturation D04. Elle atteste le signalement de la limite ; ce n’est pas la preuve d’une panne inattendue. D17 mesurera les conditions réelles de saturation.
-- D17 : les files, la sérialisation, le registre et les coûts web sont des risques fondés sur le code et à mesurer. Aucun résultat de performance n’est déduit des tests de référence.
+- D17 : campagne nominale mesurée ; un thread broker résiduel après les jobs, hausse RSS sur ≈30 min sans preuve de fuite ; Rich ajoute un thread. Rétention, saturation et durée longue restent à mesurer. Ne pas attribuer une erreur non démontrée. Voir [preuves D17](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026).
 - Les erreurs d’anciennes sessions de développement non retrouvées dans les sources de preuve ci-dessus seront ajoutées après récupération de leurs logs ou commits. Ne pas inventer leur cause ou leur résolution.
 
 ## Règles de suivi
@@ -41,4 +42,11 @@ Chaque nouvelle fiche comporte date, symptôme, conditions, preuve nettoyée, hy
 
 > ["
 > # Analyse des erreurs
+> "]
+
+
+## Historique avant P0012 (non actif)
+
+> ["
+> - D17 : les files, la sérialisation, le registre et les coûts web sont des risques fondés sur le code et à mesurer. Aucun résultat de performance n’est déduit des tests de référence.
 > "]

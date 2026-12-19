@@ -231,3 +231,19 @@ Base MasterLib `3952eb09910732663601140d26f041a835c184fa`. Demande Nicolas : rem
 - Méthodes/règles, analyses de code et erreurs, index des chantiers, context.json, autres fiches, versions et archives inchangés : aucun nouveau contrat, incident, changement de portée Dxx ou tag. Aucun fichier ReineRouge modifié.
 - Validation terrain : Nicolas compare `master help`, `master --help` et aide détaillée dans différentes largeurs de terminal puis publie le patch signé. Après P0011, campagne D17, sans changement de priorité.
 - Contrôles isolés : 20 tests ciblés réussis (10 contrat/catalogue dont module réel et Pyreverse autonome, 6 Benchmark dont Kernel manuel/client programmatique, 2 CLI reboot/maintenance, 2 ressources). Aide réelle contrôlée à 94 et 65 colonnes. La suite intégrale n'a pas été rejouée pour cette modification de présentation ; dernier résultat P0010 : 74/75, E0008 préexistant toujours ouvert. Contexte général/D09/D17, seul et conjoint, généré dans le budget 65 000 caractères ; les omissions facultatives sont indiquées. Application indexée, arbre et réversion contrôlés sur copie isolée de P0010 ; aucun tag.
+
+
+## 2026-12-19 — P0011 publié et vérifié
+
+| Dépôt | Commit publié | Parent exact | Arbre Git | Date UTC |
+| --- | --- | --- | --- | --- |
+| MasterLib | [`7b5f2b0`](https://github.com/Poparnassus30/MasterLib/commit/7b5f2b0c1f2fae6ea10d9050006042c2791fcdec) | `3952eb09910732663601140d26f041a835c184fa` | `940839389df409ab1f9eb9094ea99ecab8eb67f0` | 2026-12-19 15:43:11 |
+
+Signature GitHub et arbre de P0011 vérifiés après push ; Nicolas confirme l'affichage tabulaire de `master help` aux deux largeurs. Aucun nouveau code dans ReineRouge (`43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df`). Au contrôle avant P0012 les deux branches dev restent à ces SHA.
+
+## 2026-12-19 — P0012 / D17, consolidation documentaire
+
+- Base MasterLib `7b5f2b0c1f2fae6ea10d9050006042c2791fcdec` ; ReineRouge `43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df` inchangé. Aucun code ni contrat modifié.
+- Terrain : 8 rapports, 1000 relevés complets, 5 jobs COMPLETED, 240/240 HTTP, retour 7b même instance sans Rich. [BENCHMARK](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026) conserve mesures, empreintes et limites ; ANALYSE_CODE constats, ANALYSE_ERREUR E0009, CARNET_ROUTE statut partiel/suite, SUIVI_PATCHS journal, README index daté et ancien texte conservé. Autres références inchangées (index D17 existant, context.json, méthodes, règles, architecture, versions/archives).
+- Contrôles isolés : application/réversion, diff, liens, contexte général et D17 seul/conjoint dans le budget 65 000 caractères avec omissions facultatives explicites. Pas de tests runtime rejoués (documentation seule). E0008 inchangé.
+- Suite à arbitrer : E0009, progression et compléments D17 ; ordre D01/D02/D18 puis D08/D09b/D10 maintenu. Validation, commit signé et push Nicolas à confirmer ; aucun tag.
