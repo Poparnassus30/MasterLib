@@ -2,11 +2,11 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0003 publiés, P0004 proposé |
+| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0004 publiés, P0005 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Cible en discussion | `v0.1.0-alpha-5` ; périmètre à confirmer après les essais |
-| Base MasterLib vérifiée | [cb3426290cbc546e040a052584b844bce22c5581](https://github.com/Poparnassus30/MasterLib/commit/cb3426290cbc546e040a052584b844bce22c5581) |
-| Base ReineRouge vérifiée | [212abc005c96f26c5093aebe11ab636e2b9e5af4](https://github.com/Poparnassus30/reinerouge/commit/212abc005c96f26c5093aebe11ab636e2b9e5af4) |
+| Base MasterLib vérifiée | [0a359d644d1e0efc7e269681f224a0a2b52f592d](https://github.com/Poparnassus30/MasterLib/commit/0a359d644d1e0efc7e269681f224a0a2b52f592d) |
+| Base ReineRouge vérifiée | [6ee7af314593111345a6681217cafdf305a9a40a](https://github.com/Poparnassus30/reinerouge/commit/6ee7af314593111345a6681217cafdf305a9a40a) |
 | Chantier fonctionnel suivant | **D17 — mesures de charge et de performance, après consolidation documentaire** |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
@@ -16,7 +16,7 @@
 
 Stabiliser d'abord MasterLib comme socle générique : cycle de vie, communication, configuration, modules, observation, tests et installation. ReineRouge reste son application métier de référence. La suite doit permettre de développer les traitements métier, puis les instances distribuées, sans casser les contrats déjà validés. La première alpha de supervision web n'est pas une distribution v1.0.0 ni une architecture multi-nœuds achevée.
 
-## 2. État de référence — D01 à D18
+## 2. État de référence — D01 à D19
 
 Les statuts et preuves historiques sont repris du carnet de supervision et de la revue du 18 décembre 2026. « Validé » ne signifie que le périmètre indiqué ; les scénarios encore ouverts restent visibles.
 
@@ -40,6 +40,7 @@ Les statuts et preuves historiques sont repris du carnet de supervision et de la
 | D16 | Ouvert, différé | Distinguer `src/app.py` actif du prototype historique ; définir ensuite les contrats métier et l'instrumentation des traitements. L'app actuelle répond encore `not_implemented` aux requêtes métier. |
 | D17 | À mesurer — prochain travail | Mesurer ressources, latence, volumes, rétention, saturation et pertes sur des parcours réels ; établir la référence avant toute optimisation. |
 | D18 | Partiel — consultation et fin normale validées | Tester arrêt/annulation en cours et course avec fin de job, état terminal et libération des ressources ; consultation sur registre de l'instance active (`adaf433`). |
+| D19 | Ouvert, différé après D09 | Intégrer le moteur autonome AIContext en job MasterModule sur le contrat générique validé ; déterminer ensuite si un gestionnaire ou service continu est nécessaire. |
 
 Pour le détail des commits, preuves déjà transmises, exceptions, parcours, limites et idées historiques, consulter le [carnet de supervision](CARNET_ROUTE_SUPERVISION_WEB.md#journal-des-commits) et son [diagnostic initial](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md#4-diagnostic-et-points-à-valider). Le [suivi des patchs](SUIVI_PATCHS.md) enregistre les changements depuis P0001 ; le [registre des erreurs](../analyse_erreur/ANALYSE_ERREUR.md) distingue les anomalies observées des risques, et le [suivi des versions](SUIVI_VERSIONS.md) recense les tags vérifiés.
 
@@ -50,8 +51,8 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 | 0a | P0001 — organisation | Publié et vérifié dans les deux dépôts ; documents historiques préservés. |
 | 0b | P0002 — consolidation | Publié et vérifié : état des Dxx, erreurs, analyse, journal et tags. |
 | 0c | P0003 — méthodes | Publié et vérifié : consolidation des règles et méthodes. |
-| 0d | P0004 — architecture | Cartographie et index technique D01–D18 ; publication à confirmer. |
-| 0e | Contexte IA | Construire et valider le générateur et le point d’entrée IA avant D17. |
+| 0d | P0004 — architecture | Publié et vérifié : cartographie et index technique D01–D18. |
+| 0e | P0005 — contexte IA | Moteur autonome et point d’entrée IA proposés ; publier et valider la reprise avant D17. |
 | 1 | **D17** | Référence de charge reproductible, rapport des limites, décision sur les optimisations réellement nécessaires. |
 | 2 | D01 | Arrêt dégradé et registre terminal vérifiés avec un job actif, sans processus orphelin et avec délais constatés. |
 | 3 | D02 | Panne réelle d'un worker ServiceIhm et reprise vérifiées ; absence de duplication ou état trompeur. |
@@ -60,6 +61,7 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 | 5 | D08 | Politique de services AUTO/MANUAL/OFF explicitement définie et validée localement. |
 | 6 | D09 | Contrat générique documenté et tests de compatibilité, erreurs et Pyreverse ; ne pas activer les anciens modules implicitement. |
 | 7 | D10 | Rechargement de configuration transactionnel et fiable, état précédent conservé en cas d'erreur, changement et retrait de clés vérifiés. |
+| Différé | D19 | Intégration du générateur AIContext en job MasterModule après validation de D09 ; à planifier sans modifier l’ordre actuel. |
 
 L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu pour la reprise. D12 est une exigence transversale, pas une raison de refaire inutilement les tests déjà présents. Si le diagnostic révèle une dépendance bloquante (par exemple une validation de configuration nécessaire avant D08), documenter l'écart et décider avec Nicolas avant de modifier cet ordre.
 
@@ -79,6 +81,8 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 
 ## 5. Horizon après stabilisation locale — non engagé
 
+- **D19 — Module AIContext (nouveau chantier, différé après D09)** : adapter le moteur autonome `AIContext` / `AIContextBuilder` à un job déclaré, pilotable via `master`, MasterService et MasterBus, supervisé par MasterKernel. Définir entrées, artefacts Markdown/JSON, accès, état terminal et tests, sans cas particulier supplémentaire dans ModuleController. Le futur `AIContextManager` ou service continu sera étudié seulement si plusieurs contextes, un cache ou une actualisation permanente le justifient. Ne pas confondre ce chantier avec P0005 (générateur autonome hors runtime).
+
 - Améliorer la supervision web, notamment « Actualiser UML » depuis la page : conserver la consultation des rapports antérieurs, afficher le périmètre de l'analyse, soumettre un job explicitement autorisé via MasterService, empêcher les doublons, afficher état et erreurs, et charger les nouveaux DOT. Aucun droit de commande web n'est encore défini ; voir l'[idée détaillée du carnet précédent](CARNET_ROUTE_SUPERVISION_WEB.md#actualiser-le-graphe-uml-depuis-la-page). Évaluer le coût avec D17.
 - D04 distant, D13 (instrumentation ciblée), D16 (contrats métier/instrumentation de l'app) : planification séparée avec leurs limites initiales.
 - Fondations à architecturer après le socle local : exploitation hors environnement de développement, packaging/versionnement et mise à jour contrôlée (`master update`/`upgrade` restent des points d'entrée non implémentés), identité et communication inter-nœuds, politique maître/esclave avec clef d'identité, puis MasterChaine et orchestration LLM/cortex. Ce sont des orientations du projet, pas des fonctions actuelles ni des Dxx déjà attribués. MasterLib doit rester générique ; décider et diagnostiquer chaque lot avant de lui affecter de nouveaux identifiants.
@@ -89,7 +93,8 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 - [x] Vérifier la réorganisation documentaire P0001 et ses commits signés.
 - [x] Vérifier la publication de P0002.
 - [x] Vérifier la publication de P0003.
-- [ ] Valider P0004 et générer un contexte IA vérifié.
+- [x] Vérifier la publication de P0004.
+- [ ] Valider P0005 et la reprise depuis un contexte IA généré.
 - [ ] Mesurer D17 et décider du périmètre de ses éventuels correctifs.
 - [ ] Compléter ou accepter explicitement les limites des scénarios dégradés D01/D02/D18 avec D12.
 - [ ] Confirmer le périmètre exact de l'alpha suivante, notamment D08 à D10 et les reports.
@@ -98,7 +103,7 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 
 ## 7. Point de reprise
 
-19 décembre 2026 — D05d validé et les carnets précédents synchronisés. Dernières têtes vérifiées : `cb34262` / `212abc0`. P0001 à P0003 sont publiés et vérifiés ; P0004 consolide la cartographie et l’[index des chantiers](../analyse_code/INDEX_CHANTIERS.md). Après publication de P0004, construire et valider le contexte IA ; seulement ensuite reprendre D17. Suivre [METHODE_PATCHING.md](../methodes/METHODE_PATCHING.md) pour chaque patch. Les résultats d'exécution de D17, les nouveaux SHA ou tout changement d'ordre doivent être consignés par modification ciblée et ajout au [journal](SUIVI_PATCHS.md).
+19 décembre 2026 — D05d validé et les carnets précédents synchronisés. Dernières têtes vérifiées : `0a359d6` / `6ee7af3`. P0001 à P0004 sont publiés et vérifiés ; P0005 propose le moteur autonome et l’ajout de D19 au [listing](../analyse_code/INDEX_CHANTIERS.md). Après publication de P0005, générer et valider le contexte IA en reprise vierge ; seulement ensuite reprendre D17. Suivre [METHODE_PATCHING.md](../methodes/METHODE_PATCHING.md) pour chaque patch. Les résultats d'exécution de D17, les nouveaux SHA ou tout changement d'ordre doivent être consignés par modification ciblée et ajout au [journal](SUIVI_PATCHS.md).
 
 ## Historique de l’ouverture du document
 

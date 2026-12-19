@@ -12,6 +12,10 @@
 
 2026-12-19 — P0003 publié et vérifié, P0004 propose une carte des composants et un index de lecture par Dxx. Le contexte IA sera la prochaine étape.
 
+2026-12-19 — P0004 vérifié ; P0005 propose le générateur autonome et inscrit D19 en horizon après D09. L’entrée statique est `AGENTS.md` à la racine ; les sorties locales ne sont pas versionnées.
+
+**2026-12-19 — [context.json](context.json)** — Configuration des sources, priorités et sélections du contexte.
+
 ## Méthodes
 
 > ["
@@ -60,7 +64,11 @@
 **2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Carte globale des composants actifs, frontières et références vers les fiches et le code ; distingue l’architecture future.
 
 
-**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Table de navigation D01–D18 : fiche technique, chemins sources, tests et limites, sans dupliquer l’état du chantier.
+> ["
+> **2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Table de navigation D01–D18 : fiche technique, chemins sources, tests et limites, sans dupliquer l’état du chantier.
+> "]
+
+**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Table de navigation D01–D19, dont intégration du futur module AIContext différée.
 
 ## Analyse des erreurs
 
@@ -85,7 +93,11 @@
 > **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État D01–D18 inchangé ; P0002 vérifié et méthode P0003 proposée, périmètre documentaire avant D17.
 > "]
 
-**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État D01–D18 inchangé ; P0003 vérifié, P0004 proposé, puis générateur avant D17.
+> ["
+> **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État D01–D18 inchangé ; P0003 vérifié, P0004 proposé, puis générateur avant D17.
+> "]
+
+**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État D01–D18 inchangé, ajout de D19 différé et P0005 avant D17.
 
 > ["
 > **2026-12-18 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique détaillé de la supervision jusqu’à D05d : chantiers, preuves, journal des commits et idées. Référence pendant le reclassement.
@@ -105,7 +117,11 @@
 > **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001/P0002 publiés et vérifiés, P0003 proposé, bases exactes et contrôles.
 > "]
 
-**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001 à P0003 publiés et vérifiés, P0004 proposé, preuves et bases exactes.
+> ["
+> **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001 à P0003 publiés et vérifiés, P0004 proposé, preuves et bases exactes.
+> "]
+
+**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — P0001–P0004 vérifiés ; P0005 proposé, preuves et bases.
 
 > ["
 > **2026-12-18 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Registre des versions, commits, périmètres et archives ; à consolider.
@@ -115,6 +131,8 @@
 
 
 ## Documentation technique
+
+**2026-12-19 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Moteur autonome et export des contextes, usage et limite D19.
 
 **2026-12-19 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, workspace, cycle de démarrage et arrêt, ressources et installation.
 

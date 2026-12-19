@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "project": "MasterLib",
+  "documents": [
+    {
+      "path": "docs/methodes/REGLES_DEVELOPPEMENT.md",
+      "priority": 0,
+      "required": true,
+      "shared": true
+    },
+    {
+      "path": "docs/methodes/METHODE_PATCHING.md",
+      "priority": 0,
+      "required": true,
+      "shared": true
+    },
+    {
+      "path": "docs/methodes/METHODE_DOCUMENTATION.md",
+      "priority": 0,
+      "required": true,
+      "shared": true
+    },
+    {
+      "path": "docs/methodes/METHODE_VALIDATION.md",
+      "priority": 0,
+      "required": true,
+      "shared": true
+    },
+    {
+      "path": "docs/suivi/CARNET_ROUTE.md",
+      "priority": 1,
+      "required": true,
+      "shared": true,
+      "mode": "headings",
+      "preamble": true,
+      "headings": [
+        "1. Cap",
+        "2. État",
+        "3. Ordre",
+        "5. Horizon",
+        "7. Point"
+      ]
+    },
+    {
+      "path": "docs/suivi/SUIVI_PATCHS.md",
+      "priority": 1,
+      "required": true,
+      "shared": true,
+      "mode": "latest",
+      "count": 2
+    },
+    {
+      "path": "docs/suivi/SUIVI_VERSIONS.md",
+      "priority": 1,
+      "required": false,
+      "shared": true
+    },
+    {
+      "path": "docs/analyse_erreur/ANALYSE_ERREUR.md",
+      "priority": 1,
+      "required": false,
+      "shared": true
+    },
+    {
+      "path": "docs/analyse_code/ARCHITECTURE.md",
+      "priority": 2,
+      "required": true,
+      "shared": true
+    },
+    {
+      "path": "docs/analyse_code/INDEX_CHANTIERS.md",
+      "priority": 2,
+      "required": true,
+      "shared": true,
+      "mode": "diagnostic"
+    },
+    {
+      "path": "docs/analyse_code/ANALYSE_CODE.md",
+      "priority": 3,
+      "required": true,
+      "shared": true,
+      "mode": "headings",
+      "headings": [
+        "3. Paramètres",
+        "4. Preuves"
+      ],
+      "diagnostics": [
+        "D17"
+      ],
+      "heading_level": 3
+    },
+    {
+      "path": "docs/suivi/CARNET_ROUTE.md",
+      "priority": 3,
+      "required": true,
+      "shared": true,
+      "mode": "headings",
+      "headings": [
+        "4. D17"
+      ],
+      "diagnostics": [
+        "D17"
+      ]
+    },
+    {
+      "path": "docs/methodes/REGLES_MASTERLIB.md",
+      "priority": 0,
+      "required": true,
+      "shared": false
+    },
+    {
+      "path": "docs/technique/masterboot/MASTERBOOT.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D01",
+        "D11",
+        "D15"
+      ]
+    },
+    {
+      "path": "docs/technique/masterkernel/MASTERKERNEL.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D01",
+        "D02",
+        "D08",
+        "D10",
+        "D17",
+        "D18"
+      ]
+    },
+    {
+      "path": "docs/technique/masterbus/MASTERBUS.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D03",
+        "D04",
+        "D07",
+        "D17"
+      ]
+    },
+    {
+      "path": "docs/technique/masterbus/MASTERBUS_TRACE.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D03",
+        "D17"
+      ]
+    },
+    {
+      "path": "docs/technique/masterbus/MASTERBUS_SECURITE.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D04"
+      ]
+    },
+    {
+      "path": "docs/technique/masterihm/MASTERIHM.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D02",
+        "D05",
+        "D06",
+        "D07",
+        "D13",
+        "D17"
+      ]
+    },
+    {
+      "path": "docs/technique/masterihm/MASTERIHM_WEB.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D05",
+        "D13",
+        "D17"
+      ]
+    },
+    {
+      "path": "docs/technique/masterihm/MASTERIHM_SYNCHRONISATION.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D07"
+      ]
+    },
+    {
+      "path": "docs/technique/mastermodule/MASTERMODULE.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D08",
+        "D09",
+        "D14",
+        "D17",
+        "D18",
+        "D19"
+      ]
+    },
+    {
+      "path": "docs/technique/masterservice/MASTERSERVICE.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D09",
+        "D18",
+        "D19"
+      ]
+    },
+    {
+      "path": "docs/technique/mastermodule/MASTERDOC.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D19"
+      ]
+    },
+    {
+      "path": "docs/technique/mastercontext/MASTERCONTEXT.md",
+      "priority": 2,
+      "required": true,
+      "shared": false,
+      "diagnostics": [
+        "D19"
+      ]
+    }
+  ]
+}

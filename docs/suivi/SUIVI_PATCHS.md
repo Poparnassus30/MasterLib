@@ -77,3 +77,23 @@ Nicolas a confirmé le push ; signatures vérifiées, arbres identiques aux patc
 | Contrôles | Chemins sources/tests vérifiés dans les arbres, liens documentaires, application et réversion sur copies exactes, synchronisation des documents communs, absence de changement de code et d'état Dxx. Aucun nouveau test runtime. |
 | Validation / publication | À confirmer par Nicolas ; vérifier commits et arbres après push. |
 | Suite | Définir les profils de contexte et les priorités, implémenter puis valider le générateur et point d'entrée IA ; ensuite D17. |
+
+## 2026-12-19 — P0004 publié et vérifié
+
+| Dépôt | Commit publié | Parent exact | Arbre Git | Date UTC |
+| --- | --- | --- | --- | --- |
+| MasterLib | [`0a359d6`](https://github.com/Poparnassus30/MasterLib/commit/0a359d644d1e0efc7e269681f224a0a2b52f592d) | `cb3426290cbc546e040a052584b844bce22c5581` | `910f1e0fb5d8e80ac068c8c93d438557c0b592fd` | 2026-12-19 00:00:48 |
+| ReineRouge | [`6ee7af3`](https://github.com/Poparnassus30/reinerouge/commit/6ee7af314593111345a6681217cafdf305a9a40a) | `212abc005c96f26c5093aebe11ab636e2b9e5af4` | `82a83befc7275d44439567a92171e1433db986f0` | 2026-12-19 00:00:44 |
+
+Signatures vérifiées et arbres identiques aux patchs testés. Nicolas a confirmé le push : P0004 publié.
+
+## 2026-12-19 — P0005 / CTX, générateur autonome
+
+| Étape | État / preuve |
+| --- | --- |
+| Objet | Moteur MasterContext indépendant, configuration explicite, export Markdown/JSON et entrée AGENTS.md ; inscription du module futur D19 après D09, sans réordonner les travaux. |
+| Bases | MasterLib `0a359d644d1e0efc7e269681f224a0a2b52f592d` ; ReineRouge `6ee7af314593111345a6681217cafdf305a9a40a`. |
+| Périmètre | MasterLib : nouveau package `src/mastercontext/`, script et tests ciblés, manifestes, documentation ; ReineRouge : manifeste, entrée AGENTS.md, exclusion de la sortie et suivi. Aucun changement de code runtime existant ni de configuration métier. |
+| Validation locale | Six tests unitaires avec dépôts Git temporaires réussis ; génération combinée générale, D17 et D19, exports JSON/Markdown, sortie non suivie et budget contrôlés sur copies isolées. Aucun test runtime supplémentaire. |
+| Publication | À confirmer par Nicolas ; vérifier les commits signés et la reprise vierge après push. |
+| Suite | Vérifier le contexte généré, améliorer la documentation ciblée si nécessaire, D17. D19 différé. |
