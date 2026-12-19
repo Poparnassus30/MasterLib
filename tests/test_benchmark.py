@@ -86,10 +86,118 @@ class BenchmarkTests(unittest.TestCase):
                 write_report(path, {"a": 2})
             self.assertEqual(json.loads(path.read_text()), {"a": 1})
 
-    def test_not_registered(self):
-        self.assertFalse((MODULE / "manifest.json").exists())
-        catalog = ModuleCatalog(MODULE.parent).discover()
-        self.assertNotIn("benchmark", catalog)
+    def test_declared_job_and_parameter_validation(self):
+        manifest, directory = ModuleCatalog(MODULE.parent).discover()["benchmark"]
+        self.assertEqual(directory.resolve(), MODULE.resolve())
+        self.assertTrue(manifest.job_available)
+        self.assertEqual(manifest.default_command, "benchmark.measure")
+        command = manifest.command(manifest.default_command)
+        self.assertTrue(command.copy_artifacts)
+        args = {"pid": [1, 2], "phase": "test"}
+        self.assertEqual(command.validate_arguments(args),
+                         {**args, "duration": 30, "interval": 1, "repo": [],
+                          "timeout_seconds": 300})
+        for invalid in ({"pid": []}, {"pid": [0]}, {"pid": [True]}, {"pid": 1},
+                        {"phase": "bad phase"}, {"duration": 601}, {"interval": .1},
+                        {"duration": float("nan")}, {"output_directory": "/tmp"},
+                        {"output": "/tmp/x.json"}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                command.validate_arguments({**args, **invalid})
+
+    @unittest.skipUnless(os.name == "posix", "Runtime Linux requis")
+    def test_real_kernel_manual_and_programmatic(self):
+        with tempfile.TemporaryDirectory(prefix="master-d17-") as directory:
+            base = Path(directory)
+            project = base / "d17test"
+            (project / "config").mkdir(parents=True)
+            (project / "config/config.ini").write_text(
+                f"[system]\napp_path = {project}\nvenv_path =\n[node]\n[metier]\n")
+            runtime = base / "runtime"
+            runtime.mkdir(mode=0o700)
+            env = dict(os.environ, XDG_RUNTIME_DIR=str(runtime),
+                       MASTERSTRUCT_WORKSPACE="local", PYTHONPATH=str(ROOT / "src"))
+
+            def cli(*args, expected=0):
+                result = subprocess.run([sys.executable, "-m", "masterboot.cli", *args],
+                                        cwd=project, env=env, text=True, capture_output=True,
+                                        timeout=90)
+                self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+                return result.stdout
+
+            self.assertIn("benchmark", cli("help"))
+            self.assertIn("--pid", cli("help", "benchmark"))
+            self.assertIn("--pid", cli("benchmark", "--help"))
+            try:
+                cli("start")
+                target = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+                try:
+                    output = cli("benchmark", "--pid", str(target.pid), "--phase", "manual",
+                                 "--duration", "1", "--interval", ".25")
+                    event = json.loads(output[output.index("{"):])
+                    self.assertEqual(event["state"], "COMPLETED")
+                    self.assertEqual(event["request_context"]["origin"], "user.manual")
+                    self.assertNotIn("samples", event["result"])
+                    report = project / "data/reports/benchmark" / event["job_id"] / "benchmark.json"
+                    copy = project / "tmp/module/benchmark" / event["job_id"] / report.name
+                    self.assertEqual(copy.read_bytes(), report.read_bytes())
+                    self.assertEqual(report.stat().st_mode & 0o777, 0o600)
+                    self.assertEqual(copy.stat().st_mode & 0o777, 0o600)
+                    data = json.loads(report.read_text())
+                    self.assertEqual(data["target_pids"], [target.pid])
+                    self.assertEqual(data["job_context"]["job_id"], event["job_id"])
+                    self.assertEqual(data["job_context"]["request_context"], event["request_context"])
+                    self.assertGreaterEqual(data["summary"]["samples"], 2)
+                    self.assertEqual(data["summary"]["incomplete_samples"], 0)
+
+                    cli("benchmark", "--pid", "0", "--phase", "invalid", expected=2)
+                    output = cli("benchmark", "--pid", str(target.pid), "--phase", "invalid",
+                                 "--duration", "2", "--timeout-seconds", "1", expected=1)
+                    self.assertEqual(json.loads(output[output.index("{"):])["state"], "FAILED")
+
+                    # Use the same public client as other authorised components, not the CLI.
+                    code = """import json, os, sys
+from pathlib import Path
+from masterkernel.paths import build_paths
+from masterbus.security import load_local_credential
+from mastermodule.client import MasterModuleClient
+root = Path.cwd()
+paths = build_paths(root.name, app_root=str(root), mode="local")
+endpoint = paths.master_endpoint.with_name(f"{root.name}.bus.endpoint.json")
+client = MasterModuleClient.connect(endpoint, f"masterboot.diagnostic.{os.getpid()}",
+    credential=load_local_credential(endpoint, "diagnostic"))
+try:
+    args = {"pid": [int(sys.argv[1])], "phase": "programmatic", "duration": 1, "interval": .25}
+    try:
+        client.submit_job("benchmark", "benchmark.measure", {**args, "output_directory": "/tmp"})
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("Reserved parameter admitted")
+    accepted = client.submit_job("benchmark", "benchmark.measure", args)
+    event = client.wait_job(accepted["job_id"], timeout=30)
+    assert event["state"] == "COMPLETED", event
+    assert event["request_context"]["origin"] == "system.manual", event
+    assert "samples" not in event["result"], event
+    report = root / "data/reports/benchmark" / event["job_id"] / "benchmark.json"
+    data = json.loads(report.read_text())
+    assert data["phase"] == "programmatic", data
+    assert data["job_context"]["request_context"] == event["request_context"], data
+    assert data["summary"]["samples"] >= 2, data
+    assert not (root / "tmp/module/benchmark" / event["job_id"]).exists()
+finally:
+    client.close()
+"""
+                    result = subprocess.run([sys.executable, "-c", code, str(target.pid)],
+                                            cwd=project, env=env, text=True,
+                                            capture_output=True, timeout=60)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertIsNone(target.poll())
+                finally:
+                    # Only the test harness terminates its own artificial target.
+                    target.terminate()
+                    target.wait(timeout=5)
+            finally:
+                cli("stop")
 
 
 if __name__ == "__main__":

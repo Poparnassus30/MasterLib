@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "module_id": "benchmark",
+  "name": "Benchmark",
+  "version": "1.0",
+  "execution_mode": "job",
+  "entrypoint": "main.py",
+  "description": "Mesure passive et bornée de processus locaux et de leurs descendants.",
+  "capabilities": ["process.cpu.measure", "process.memory.measure", "process.threads.measure", "report.json"],
+  "default_command": "benchmark.measure",
+  "commands": [
+    {
+      "name": "benchmark.measure",
+      "description": "Campagne passive, sans action sur les cibles. Le délai du job doit dépasser la durée de mesure.",
+      "copy_artifacts": true,
+      "arguments": [
+        {
+          "name": "pid",
+          "type": "integer",
+          "required": true,
+          "repeatable": true,
+          "minimum": 1,
+          "help": "PID racine, répétable"
+        },
+        {
+          "name": "phase",
+          "type": "string",
+          "required": true,
+          "pattern": "[A-Za-z0-9_.-]{1,64}",
+          "help": "Identifiant de phase sans espace"
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "default": 30,
+          "minimum": 0.25,
+          "maximum": 600,
+          "help": "Durée demandée en secondes"
+        },
+        {
+          "name": "interval",
+          "type": "number",
+          "default": 1,
+          "minimum": 0.25,
+          "maximum": 60,
+          "help": "Intervalle de relevé en secondes"
+        },
+        {
+          "name": "repo",
+          "type": "directory",
+          "repeatable": true,
+          "default": [],
+          "help": "Racine Git, répétable"
+        },
+        {
+          "name": "web_endpoint",
+          "type": "file",
+          "help": "Coordonnées privées du serveur web MasterLib (profil facultatif)"
+        }
+      ]
+    }
+  ]
+}

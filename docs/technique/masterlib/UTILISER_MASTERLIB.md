@@ -197,10 +197,16 @@ Ce document reste un guide des API : les notes datées ci-dessus précisent les 
 
 ## 2026-12-19 — Contrat consommateur app_core (P0008-r2)
 
-Toute application doit appliquer [REGLES_APP_CORE.md](../../methodes/REGLES_APP_CORE.md). L'application utilise les interfaces documentées, pas les détails de l'admission, de la création de processus et de supervision. Pour un job, le client public `MasterModuleClient.submit_job(module_id, command, arguments)` renvoie l'admission, puis `wait_job(job_id)` attend le résultat et peut consulter l'état terminal. Voir `src/mastermodule/client.py` et [MasterModule](../mastermodule/MASTERMODULE.md). P0009 propose la découverte locale `ModuleCatalog.installed().discover()` et l’admission générique via le client public ; le catalogue local n’est pas une preuve d’autorisation ni de présence dans le noyau actif. Benchmark reste autonome jusqu’au lot suivant D09a.
+Toute application doit appliquer [REGLES_APP_CORE.md](../../methodes/REGLES_APP_CORE.md). L'application utilise les interfaces documentées, pas les détails de l'admission, de la création de processus et de supervision. Pour un job, le client public `MasterModuleClient.submit_job(module_id, command, arguments)` renvoie l'admission, puis `wait_job(job_id)` attend le résultat et peut consulter l'état terminal. Voir `src/mastermodule/client.py` et [MasterModule](../mastermodule/MASTERMODULE.md). P0009 fournit la découverte locale `ModuleCatalog.installed().discover()` et l’admission générique via le client public ; le catalogue local n’est pas une preuve d’autorisation ni de présence dans le noyau actif. P0010 propose le second module réel Benchmark ; son contrat `benchmark.measure` est décrit dans la [fiche Benchmark](../mastermodule/benchmark/BENCHMARK.md).
 
 ## Historique avant P0009 (non actif)
 
 > ["
 > Toute application doit appliquer [REGLES_APP_CORE.md](../../methodes/REGLES_APP_CORE.md). L'application utilise les interfaces documentées, pas les détails de l'admission, de la création de processus et de supervision. Pour un job, le client public `MasterModuleClient.submit_job(module_id, command, arguments)` renvoie l'admission, puis `wait_job(job_id)` attend le résultat et peut consulter l'état terminal. Voir `src/mastermodule/client.py` et [MasterModule](../mastermodule/MASTERMODULE.md). Les commandes intégrées de Benchmark et la découverte générique restent à définir/valider en D09a ; aucune nouvelle capacité n'est activée par ce texte.
+> "]
+
+## Historique avant P0010 (non actif)
+
+> ["
+> Toute application doit appliquer [REGLES_APP_CORE.md](../../methodes/REGLES_APP_CORE.md). L'application utilise les interfaces documentées, pas les détails de l'admission, de la création de processus et de supervision. Pour un job, le client public `MasterModuleClient.submit_job(module_id, command, arguments)` renvoie l'admission, puis `wait_job(job_id)` attend le résultat et peut consulter l'état terminal. Voir `src/mastermodule/client.py` et [MasterModule](../mastermodule/MASTERMODULE.md). P0009 propose la découverte locale `ModuleCatalog.installed().discover()` et l’admission générique via le client public ; le catalogue local n’est pas une preuve d’autorisation ni de présence dans le noyau actif. Benchmark reste autonome jusqu’au lot suivant D09a.
 > "]

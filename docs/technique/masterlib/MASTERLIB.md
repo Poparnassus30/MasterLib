@@ -15,7 +15,7 @@ Le [niveau global](../../analyse_code/ARCHITECTURE.md) décrit les frontières e
 
 2026-12-19 — [MasterContext](../mastercontext/MASTERCONTEXT.md) : bibliothèque autonome de contexte technique proposée par P0005, hors runtime ; D19 pour l’adaptateur job.
 
-2026-12-19 — [Benchmark](../mastermodule/benchmark/BENCHMARK.md) : instrument autonome D17 destiné à MasterModule après D09, sans inscription au catalogue.
+2026-12-19 — [Benchmark](../mastermodule/benchmark/BENCHMARK.md) : instrument autonome D17 publié ; admission job proposée dans P0010 via D09a, sans retouche centrale.
 
 ## 2026-12-19 — Validation spécifique MasterLib
 
@@ -41,3 +41,9 @@ Sélectionner les parcours touchés et leurs consommateurs ; relever la référe
 - Dans le dépôt MasterLib, dans un environnement de test approprié : `python -m unittest discover -s tests -v`. Pour un clone non installé utiliser `PYTHONPATH="$PWD/src"`. Le test full optionnel est activé avec `MASTERLIB_TEST_PYREVERSE_FULL=1` lorsque Pylint/Pyreverse et Graphviz sont présents. Vérifier les versions réellement utilisées. Séparer tests recensés, exécutés, réussis, échecs et exclusions ; ne pas annoncer la réussite de la suite complète si une partie est exclue.
 - Lancer arrêts, pannes, saturations, essais d'installation et benchmarks sur un projet temporaire distinct, avec identité et répertoires runtime propres ; nettoyage garanti. Ne pas toucher une instance perso en service ni désinstaller l'environnement de développement. Ne pas remplacer un composant réel par un nouveau simulacre pour réussir un test d'intégration.
 - Conserver les résultats nettoyés, les commandes, les critères démontrés et non démontrés dans [SUIVI_PATCHS.md](../../suivi/SUIVI_PATCHS.md), les [erreurs](../../analyse_erreur/ANALYSE_ERREUR.md) et le [carnet](../../suivi/CARNET_ROUTE.md) lorsque pertinent. Les limites de la revue du 18 décembre restent décrites dans [ANALYSE_CODE.md](../../analyse_code/ANALYSE_CODE.md) ; aucun nouveau test effectué par P0003.
+
+## Historique avant P0010 (non actif)
+
+> ["
+> 2026-12-19 — [Benchmark](../mastermodule/benchmark/BENCHMARK.md) : instrument autonome D17 destiné à MasterModule après D09, sans inscription au catalogue.
+> "]

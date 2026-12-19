@@ -38,7 +38,7 @@ Chaque module admis déclare un manifeste versionné (identité, description, co
 Une application métier connaît les interfaces publiques nécessaires (découverte, soumission, suivi, résultats, erreurs), non l'implémentation interne. Voir [REGLES_APP_CORE.md](REGLES_APP_CORE.md) et [guide d'intégration](../technique/masterlib/UTILISER_MASTERLIB.md). Tester ajout d'un nouveau module sans retouche centrale, aide/commande, paramètres et refus, mêmes garanties intégrées quel que soit le demandeur, autonomie, résultat terminal, compatibilité Pyreverse, installation et absence de démarrage implicite. Ne pas annoncer la conformité complète avant validation des modes ; préserver les composants existants. Documentation, diagnostics et chantiers propres à MasterLib restent dans MasterLib.
 
 - Les demandes de jobs autorisées passent par MasterService puis ModuleController. Le module est lancé dans un processus dédié, et son cycle est supervisé ; un job a un UUID, une issue terminale, des erreurs consultables et des journaux sous responsabilité MasterLib. Préserver les artefacts et la provenance Pyreverse et la consultation des jobs après perte de notification. Vérifier l'annulation en cours et les courses avec fin normale (D18).
-- Distinguer un job ponctuel d'un service de longue durée, et la politique AUTO/MANUAL/OFF de son état effectif. D08/D09/D10 portent les évolutions de politique, contrat générique et relecture transactionnelle ; elles ne sont pas déclarées réalisées. Pyreverse est le module actuellement pris en charge ; ne pas activer implicitement les modules historiques.
+- Distinguer un job ponctuel d'un service de longue durée, et la politique AUTO/MANUAL/OFF de son état effectif. D08/D09/D10 portent les évolutions de politique, contrat générique et relecture transactionnelle ; elles ne sont pas déclarées réalisées. Voir la [fiche MasterModule](../technique/mastermodule/MASTERMODULE.md) pour les modules effectivement admis ; ne pas activer implicitement les modules historiques.
 
 ## Observation et exploitation
 
@@ -67,4 +67,10 @@ Une application métier connaît les interfaces publiques nécessaires (découve
 
 > ["
 > 2026-12-19 — Révision proposée P0003. Invariants du socle local à préserver, issus des décisions de Nicolas, de la [revue du code](../analyse_code/ANALYSE_CODE.md) et des contrats techniques déjà documentés. Ces règles décrivent les responsabilités à respecter, non une garantie que chaque scénario dégradé est déjà validé.
+> "]
+
+## Historique avant P0010 (non actif)
+
+> ["
+> - Distinguer un job ponctuel d'un service de longue durée, et la politique AUTO/MANUAL/OFF de son état effectif. D08/D09/D10 portent les évolutions de politique, contrat générique et relecture transactionnelle ; elles ne sont pas déclarées réalisées. Pyreverse est le module actuellement pris en charge ; ne pas activer implicitement les modules historiques.
 > "]
