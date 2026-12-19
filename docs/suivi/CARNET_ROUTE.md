@@ -2,11 +2,11 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0005 publiés, P0006 proposé |
+| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0006 publiés, P0007 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Cible en discussion | `v0.1.0-alpha-5` ; périmètre à confirmer après les essais |
-| Base MasterLib vérifiée | [47eeff7f0e1f0fa9bdcaf1ca5b95bdcf50705b0c](https://github.com/Poparnassus30/MasterLib/commit/47eeff7f0e1f0fa9bdcaf1ca5b95bdcf50705b0c) |
-| Base ReineRouge vérifiée | [26eae8d1c633359f687b63f8a0e37aac659a9f7f](https://github.com/Poparnassus30/reinerouge/commit/26eae8d1c633359f687b63f8a0e37aac659a9f7f) |
+| Base MasterLib vérifiée | [e690b5a9c474785031b14a9a4c5d50571fa3e1b3](https://github.com/Poparnassus30/MasterLib/commit/e690b5a9c474785031b14a9a4c5d50571fa3e1b3) |
+| Base ReineRouge vérifiée | [e3a5ffba0129e92aceac2fad626f0a3b57931eb7](https://github.com/Poparnassus30/reinerouge/commit/e3a5ffba0129e92aceac2fad626f0a3b57931eb7) |
 | Chantier fonctionnel suivant | **D17 — mesures de charge et de performance, après consolidation documentaire** |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
@@ -30,7 +30,7 @@ Les statuts et preuves historiques sont repris du carnet de supervision et de la
 | D06 | Validé sur le parcours observé | Projection du job, modes, identifiants, provenance d'origine et artefacts filtrés ; UUID commun au job et à son processus (`7f4e34e`). Retester lors d'un changement du modèle ou du runtime. |
 | D07 | Validé sur la reconnexion locale | Générations, révisions stables, reprise sur rupture/saut et métriques séparées (`3fc5885`). Aucun rejeu durable garanti. |
 | D08 | Ouvert | Définir et appliquer AUTO/MANUAL/OFF aux services éligibles, refus, transitions et sort des jobs actifs. Ne pas confondre modes de service et exécution job/service ; politique distribuée séparée. |
-| D09 | Ouvert | Définir le contrat générique de commandes et paramètres, validation/erreurs de manifestes et doublons ; conserver Pyreverse comme premier module réellement pris en charge. |
+| D09 | Ouvert | Définir le contrat générique de commandes et paramètres, validation/erreurs de manifestes et doublons ; conserver Pyreverse comme référence ; double exécution autonome/intégrée et admission Benchmark uniquement après validation du contrat. |
 | D10 | Ouvert | Relire et valider dans un nouvel objet de configuration, appliquer/remplacer la dernière version valide de façon cohérente ; tester ajout, suppression, erreur et correction. |
 | D11 | Correctif publié, essai isolé réussi | Ressources du paquet, roue installée hors dépôt, démarrage et job full validés historiquement (`28f6efd`). Vérifier lors de changements d'emballage ; dépendances de modules historiques à examiner lors de leur activation. |
 | D12 | Partiel — transversal | Intégration reproductible des pannes, reconnexions, droits, annulation et charge ; capitaliser les tests D17/D01/D02/D18. La revue a recensé 55 tests, 52 exécutés et réussis, trois non exécutés faute de Pylint. |
@@ -38,7 +38,7 @@ Les statuts et preuves historiques sont repris du carnet de supervision et de la
 | D14 | Job full publié vérifié | Manifeste v2, deux sources, empreintes, état Git et versions (`310e8bb`). Provenance historique des sources modifiées au moment du job ; retester lors de changements Pyreverse. |
 | D15 | Exclusions publiées, job validé | Les fichiers générés ciblés ne sont plus suivis dans ReineRouge (`ceb321d`, carnet MasterLib `96af7d5`). Les anciennes données restent dans Git ; examiner les données sensibles, sauvegarder l'identité par nœud avant changement de clone. Aucune purge automatique décidée. |
 | D16 | Ouvert, différé | Distinguer `src/app.py` actif du prototype historique ; définir ensuite les contrats métier et l'instrumentation des traitements. L'app actuelle répond encore `not_implemented` aux requêtes métier. |
-| D17 | À mesurer — prochain travail | Mesurer ressources, latence, volumes, rétention, saturation et pertes sur des parcours réels ; établir la référence avant toute optimisation. |
+| D17 | En cours — instrument proposé | Mesurer ressources, latence, volumes, rétention, saturation et pertes sur des parcours réels ; P0007 : collecteur autonome, puis campagne de référence avant optimisation. |
 | D18 | Partiel — consultation et fin normale validées | Tester arrêt/annulation en cours et course avec fin de job, état terminal et libération des ressources ; consultation sur registre de l'instance active (`adaf433`). |
 | D19 | Ouvert, différé après D09 | Intégrer le moteur autonome AIContext en job MasterModule sur le contrat générique validé ; déterminer ensuite si un gestionnaire ou service continu est nécessaire. |
 
@@ -52,15 +52,15 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 | 0b | P0002 — consolidation | Publié et vérifié : état des Dxx, erreurs, analyse, journal et tags. |
 | 0c | P0003 — méthodes | Publié et vérifié : consolidation des règles et méthodes. |
 | 0d | P0004 — architecture | Publié et vérifié : cartographie et index technique D01–D18. |
-| 0e | P0005 — contexte IA | Publié et vérifié ; validation de reprise vierge encore à réaliser. |
-| 0f | P0006 — protocole documentaire | Clarifier la navigation et la mise à jour des documents ; publication et essai de reprise avant D17. |
-| 1 | **D17** | Référence de charge reproductible, rapport des limites, décision sur les optimisations réellement nécessaires. |
+| 0e | P0005 — contexte IA | Publié et vérifié ; reprise inter-LLM validée avec Gemini. |
+| 0f | P0006 — protocole documentaire | Publié et vérifié ; reprise vierge sur contexte D17 réussie. |
+| 1 | **D17** | P0007 propose le collecteur autonome Benchmark ; mesurer ensuite charge et limites avant décision. |
 | 2 | D01 | Arrêt dégradé et registre terminal vérifiés avec un job actif, sans processus orphelin et avec délais constatés. |
 | 3 | D02 | Panne réelle d'un worker ServiceIhm et reprise vérifiées ; absence de duplication ou état trompeur. |
 | 4 | D18 | Annulation pendant un job et course avec fin normale ; résultat/état terminal cohérent et ressources libérées. |
 | Transversal | D12 | Ajouter les essais d'intégration pendant D17/D01/D02/D18, consolider les preuves avant D08. |
 | 5 | D08 | Politique de services AUTO/MANUAL/OFF explicitement définie et validée localement. |
-| 6 | D09 | Contrat générique documenté et tests de compatibilité, erreurs et Pyreverse ; ne pas activer les anciens modules implicitement. |
+| 6 | D09 | Contrat générique documenté et tests de compatibilité, erreurs et Pyreverse ; double mode, refuser les admissions non validées. |
 | 7 | D10 | Rechargement de configuration transactionnel et fiable, état précédent conservé en cas d'erreur, changement et retrait de clés vérifiés. |
 | Différé | D19 | Intégration du générateur AIContext en job MasterModule après validation de D09 ; à planifier sans modifier l’ordre actuel. |
 
@@ -96,7 +96,7 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 - [x] Vérifier la publication de P0003.
 - [x] Vérifier la publication de P0004.
 - [x] Vérifier la publication de P0005.
-- [ ] Vérifier P0006 et valider la reprise depuis un contexte IA généré.
+- [x] Vérifier P0006 et valider la reprise depuis un contexte IA généré (Gemini, compréhension documentaire).
 - [ ] Mesurer D17 et décider du périmètre de ses éventuels correctifs.
 - [ ] Compléter ou accepter explicitement les limites des scénarios dégradés D01/D02/D18 avec D12.
 - [ ] Confirmer le périmètre exact de l'alpha suivante, notamment D08 à D10 et les reports.
@@ -105,7 +105,7 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 
 ## 7. Point de reprise
 
-19 décembre 2026 — D05d validé. Dernières têtes vérifiées : `47eeff7` / `26eae8d`. P0001 à P0005 publiés et vérifiés ; P0006 formalise les règles de lecture/écriture et le bilan documentaire. Après publication de P0006, valider la reprise vierge avec le contexte généré ; ensuite D17. Aucun état Dxx ni ordre fonctionnel modifié. Consigner les résultats des mesures et les nouveaux SHA dans le [journal](SUIVI_PATCHS.md) selon la [méthode](../methodes/METHODE_PATCHING.md).
+19 décembre 2026 — D05d validé. Têtes vérifiées : `e690b5a` / `e3a5ffba`. P0001–P0006 publiés ; reprise inter-LLM validée. P0007 ouvre D17 avec un collecteur autonome Benchmark, sans activation runtime ; la campagne de référence et les seuils restent à réaliser. D09 intègre le double mode des modules. Conserver l’ordre fonctionnel convenu ; consigner mesures et publications dans le [journal](SUIVI_PATCHS.md).
 
 ## Historique de l’ouverture du document
 
@@ -134,4 +134,31 @@ L'ordre D17 → D01 → D02 → D18 → D08 → D09 → D10 est celui convenu po
 > - [ ] Valider P0005 et la reprise depuis un contexte IA généré.
 >
 > 19 décembre 2026 — D05d validé et les carnets précédents synchronisés. Dernières têtes vérifiées : `0a359d6` / `6ee7af3`. P0001 à P0004 sont publiés et vérifiés ; P0005 propose le moteur autonome et l’ajout de D19 au [listing](../analyse_code/INDEX_CHANTIERS.md). Après publication de P0005, générer et valider le contexte IA en reprise vierge ; seulement ensuite reprendre D17. Suivre [METHODE_PATCHING.md](../methodes/METHODE_PATCHING.md) pour chaque patch. Les résultats d'exécution de D17, les nouveaux SHA ou tout changement d'ordre doivent être consignés par modification ciblée et ajout au [journal](SUIVI_PATCHS.md).
+> "]
+
+
+## Historique P0006 — information remplacée
+
+> ["
+> | Ouverture du carnet général | 19 décembre 2026 — P0001 à P0005 publiés, P0006 proposé |
+>
+> | Base MasterLib vérifiée | [47eeff7f0e1f0fa9bdcaf1ca5b95bdcf50705b0c](https://github.com/Poparnassus30/MasterLib/commit/47eeff7f0e1f0fa9bdcaf1ca5b95bdcf50705b0c) |
+>
+> | Base ReineRouge vérifiée | [26eae8d1c633359f687b63f8a0e37aac659a9f7f](https://github.com/Poparnassus30/reinerouge/commit/26eae8d1c633359f687b63f8a0e37aac659a9f7f) |
+>
+> | 0e | P0005 — contexte IA | Publié et vérifié ; validation de reprise vierge encore à réaliser. |
+>
+> | 0f | P0006 — protocole documentaire | Clarifier la navigation et la mise à jour des documents ; publication et essai de reprise avant D17. |
+>
+> | 1 | **D17** | Référence de charge reproductible, rapport des limites, décision sur les optimisations réellement nécessaires. |
+>
+> - [ ] Vérifier P0006 et valider la reprise depuis un contexte IA généré.
+>
+> 19 décembre 2026 — D05d validé. Dernières têtes vérifiées : `47eeff7` / `26eae8d`. P0001 à P0005 publiés et vérifiés ; P0006 formalise les règles de lecture/écriture et le bilan documentaire. Après publication de P0006, valider la reprise vierge avec le contexte généré ; ensuite D17. Aucun état Dxx ni ordre fonctionnel modifié. Consigner les résultats des mesures et les nouveaux SHA dans le [journal](SUIVI_PATCHS.md) selon la [méthode](../methodes/METHODE_PATCHING.md).
+>
+> | D09 | Ouvert | Définir le contrat générique de commandes et paramètres, validation/erreurs de manifestes et doublons ; conserver Pyreverse comme premier module réellement pris en charge. |
+>
+> | D17 | À mesurer — prochain travail | Mesurer ressources, latence, volumes, rétention, saturation et pertes sur des parcours réels ; établir la référence avant toute optimisation. |
+>
+> | 6 | D09 | Contrat générique documenté et tests de compatibilité, erreurs et Pyreverse ; ne pas activer les anciens modules implicitement. |
 > "]

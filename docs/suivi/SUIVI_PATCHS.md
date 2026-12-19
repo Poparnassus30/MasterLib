@@ -129,3 +129,33 @@ Signatures GitHub valides ; arbres identiques aux copies testées. MasterLib : 1
 | `technique/mastercontext/MASTERCONTEXT.md`, `technique/mastermodule/MASTERDOC.md` | Modification, MasterLib | Moteur publié, séparation mémoire/contexte, horizon MasterDoc. |
 | Règles de développement, validation, analyse du code et erreurs, index Dxx, autres fiches techniques, versions, archives | Inchangé | Aucun nouveau constat, changement de contrat, règle de développement ou tag. |
 | `context.json` | Modification, deux dépôts | Conserver règles obligatoires et cartographie globale ; rendre le tableau des composants facultatif pour préserver le budget des diagnostics. |
+
+
+## 2026-12-19 — P0006 publié et vérifié ; reprise inter-LLM
+
+| Dépôt | Commit publié | Parent exact | Arbre Git | Date UTC |
+| --- | --- | --- | --- | --- |
+| MasterLib | [`e690b5a`](https://github.com/Poparnassus30/MasterLib/commit/e690b5a9c474785031b14a9a4c5d50571fa3e1b3) | `47eeff7f0e1f0fa9bdcaf1ca5b95bdcf50705b0c` | `1338f4e90c5668bc91c41f2a79f6a5d7e5c3409b` | 2026-12-19 11:03:46 |
+| ReineRouge | [`e3a5ffb`](https://github.com/Poparnassus30/reinerouge/commit/e3a5ffba0129e92aceac2fad626f0a3b57931eb7) | `26eae8d1c633359f687b63f8a0e37aac659a9f7f` | `da6cc8c6ccd43e6b38e76d10841fdb95f34635e1` | 2026-12-19 11:03:54 |
+
+Signatures valides, arbres identiques. Gemini a reçu le contexte D17 du 19/12 11:07:12 UTC et le prompt de reprise : architecture, priorités, méthode, sources et écart de SHA correctement identifiés. Imprécisions : D19 ≠ MasterDoc ; Pyreverse opérationnel ≠ constamment actif ; traitement métier de ReineRouge encore non implémenté. Reprise documentaire validée par l'échange avec Nicolas, pas la fiabilité des patchs produits par Gemini.
+
+## 2026-12-19 — P0007 / D17, instrument autonome Benchmark
+
+| Étape | État / preuve |
+| --- | --- |
+| Objet | Classification outils/modules versus services ; Benchmark autonome dans son emplacement final, aucun manifeste avant D09. Instrument passif PID/descendants, rapport JSON, lecture facultative du snapshot existant ; aucune optimisation. |
+| Bases | MasterLib `e690b5a9c474785031b14a9a4c5d50571fa3e1b3` ; ReineRouge `e3a5ffba0129e92aceac2fad626f0a3b57931eb7`. |
+| Contrôles | Cinq tests Benchmark (processus réels, CLI source, projection, sortie, absence du catalogue) ; six tests MasterContext ; essai réel isolé de 4 relevés, 4 GET snapshot réussis, arrêt propre ; aucun benchmark de charge validé. |
+| Suite | Campagne D17 sur instance isolée : repos, Rich, web trace OFF/ON, clients, jobs, charge/retour repos ; mesures internes/externes, conditions et résultats. |
+| Publication | À confirmer par Nicolas ; pas de tag ni de validation fonctionnelle D17 déclarés. |
+
+### Bilan documentaire P0007
+
+| Document(s) | Action | Raison |
+| --- | --- | --- |
+| `REGLES_MASTERLIB.md`, `MASTERMODULE.md`, `MASTERLIB.md` | Modification MasterLib | Classification, double mode et référence de l'instrument. |
+| `context.json` | Modification deux dépôts | D17 : paramètres obligatoires, preuves historiques détaillées facultatives au budget ; fiche Benchmark ajoutée côté MasterLib. |
+| `technique/mastermodule/benchmark/BENCHMARK.md` | Ajout MasterLib | Contrat autonome, utilisation, limites et phases D17. |
+| `ARCHITECTURE.md`, `INDEX_CHANTIERS.md`, `CARNET_ROUTE.md`, `SUIVI_PATCHS.md`, `README.md` | Modification deux dépôts | Situer Benchmark, indexer sources/tests, consigner P0006/reprise/P0007 et D09. |
+| Analyses de code et erreurs, autres fiches/règles/méthodes, versions, archives | Inchangé | Aucun nouveau défaut runtime ni contrat actif, mesure de référence ou tag ; seules règles MasterLib et préparation D17 évoluent. |

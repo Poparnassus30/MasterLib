@@ -36,25 +36,25 @@
 
 **2026-12-19 — [methodes/REGLES_DEVELOPPEMENT.md](methodes/REGLES_DEVELOPPEMENT.md)** — Règles générales d’architecture, code, sécurité, permissions et versionnement.
 
-**2026-12-19 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle : supervision, bus, modules, observation, sécurité et cycle de vie.
+**2026-12-19 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle, classification service/module, autonomie et emplacement unique.
 
 ### Analyse du code et erreurs
 
 **2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue du 18 décembre intégrée : parcours actifs, contrats, points de pression D17, tests et limites aux SHA vérifiés.
 
-**2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Carte globale des composants actifs, frontières et références, incluant MasterContext autonome ; distingue l’architecture future.
+**2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Carte des composants actifs, frontières et références, incluant Benchmark autonome hors catalogue.
 
-**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Table de navigation D01–D19, dont intégration du futur module AIContext différée.
+**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Table de navigation D01–D19, sources/tests D17 et double mode D09.
 
 **2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Premier registre des anomalies et avertissements documentés E0001–E0007, causes, preuves, correctifs et limites.
 
 ### Suivi
 
-**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État et ordre des D01–D19 ; point de reprise et critères.
+**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — États D01–D19, reprise inter-LLM validée et D17 en cours.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal des patchs, preuves, bases, bilan documentaire et état de publication.
+**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001–P0006 vérifiés ; P0007 proposé, preuves et bilan documentaire.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Inventaire des tags annotés signés et commits associés vérifiés, réserve alpha.3 et prochaine version non publiée.
 
@@ -68,7 +68,9 @@
 
 **2026-12-19 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routeur MasterService, contrats publics de jobs et compatibilité bus historique.
 
-**2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Catalogue, manifestes, contrôleur, runtime, Pyreverse et cycle des jobs.
+**2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Catalogue, contrôleur, runtime, Pyreverse et exigence double mode D09.
+
+**2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Instrument autonome D17, profil MasterLib et limites avant D09.
 
 **2026-12-19 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire, futur livre technique ; MasterContext autonome publié, intégration différée.
 
@@ -86,13 +88,13 @@
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — Supervision web : usage, architecture, navigation, UML, trace et limites.
 
-**2026-12-19 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Index des composants MasterLib et des nouvelles fiches techniques.
+**2026-12-19 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Index des composants MasterLib et outil Benchmark autonome.
 
 **2026-12-19 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide d’intégration actualisé (web, métriques, parcours de jobs et supervision), avec descriptions historiques conservées.
 
 ### Configuration, archives et compatibilité
 
-**2026-12-19 — [context.json](context.json)** — Sources et priorités du contexte ; cartographie globale obligatoire, tableau des composants facultatif.
+**2026-12-19 — [context.json](context.json)** — Sources et priorités ; D17 conserve les paramètres, preuves historiques détaillées facultatives. Fiche Benchmark sélectionnable.
 
 **2026-12-18 — [archives/README.md](archives/README.md)** — Index des archives par tag et règles de conservation.
 
@@ -259,6 +261,42 @@
 
 > ["
 > **2026-12-19 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire et horizon de génération du contexte ; non implémenté.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Carte globale des composants actifs, frontières et références, incluant MasterContext autonome ; distingue l’architecture future.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Table de navigation D01–D19, dont intégration du futur module AIContext différée.
+> "]
+
+> ["
+> **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État et ordre des D01–D19 ; point de reprise et critères.
+> "]
+
+> ["
+> **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal des patchs, preuves, bases, bilan documentaire et état de publication.
+> "]
+
+> ["
+> **2026-12-19 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle : supervision, bus, modules, observation, sécurité et cycle de vie.
+> "]
+
+> ["
+> **2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Catalogue, manifestes, contrôleur, runtime, Pyreverse et cycle des jobs.
+> "]
+
+> ["
+> **2026-12-19 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Index des composants MasterLib et des nouvelles fiches techniques.
+> "]
+
+> ["
+> **2026-12-19 — [context.json](context.json)** — Sources et priorités du contexte ; cartographie globale obligatoire, tableau des composants facultatif.
+> "]
+
+> ["
+> **2026-12-19 — [context.json](context.json)** — Sources et priorités du contexte ; profil D17 complété par la fiche Benchmark.
 > "]
 
 </details>

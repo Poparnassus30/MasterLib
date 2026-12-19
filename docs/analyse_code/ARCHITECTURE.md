@@ -16,7 +16,7 @@ Le [schéma des processus et échanges](ANALYSE_CODE.md#1-cartographie-du-foncti
 | MasterKernel / System | Cycle de vie des processus et threads, supervision, registre, configuration, identité locale, incidents ; KernelBus. | [MasterKernel](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterkernel/MASTERKERNEL.md) |
 | MasterBus | Broker IPC local, clients, enveloppes, routage, trace et sécurité. | [MasterBus](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterbus/MASTERBUS.md) |
 | MasterService | Routeur de demandes autorisées vers ModuleController ; l'ancien package bus est une compatibilité. | [MasterService](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterservice/MASTERSERVICE.md) |
-| MasterModule | Catalogue, manifestes, contrôle de jobs, runtime isolé et journaux ; Pyreverse opérationnel dans le périmètre validé. | [MasterModule](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERMODULE.md) |
+| MasterModule | Catalogue, manifestes, contrôle de jobs, runtime isolé et journaux ; Pyreverse opérationnel ; Benchmark autonome en préparation (hors catalogue avant D09). | [MasterModule](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERMODULE.md) |
 | MasterIhm | Service d'état et de métriques, Rich externe, web supervisé et lecture seule. | [MasterIhm](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterihm/MASTERIHM.md) |
 | ReineRouge | Application métier supervisée, consommateur bus ; traitements métier non implémentés. | [ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/technique/reinerouge/REINEROUGE.md) |
 | MasterStruct | Package de structures et schémas présents ; intégration exacte à qualifier, pas un moteur cognitif validé. | [MasterStruct](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterstruct/MASTERSTRUCT.md) |
@@ -42,4 +42,11 @@ Les paquets et fichiers historiques restent conservés. Une présence dans Git o
 
 > ["
 > | MasterDoc | Squelette de documentation standardisée ; futur livre technique et générateur de contexte à concevoir. | [MasterDoc](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERDOC.md) |
+> "]
+
+
+## Historique P0006 — information remplacée
+
+> ["
+> | MasterModule | Catalogue, manifestes, contrôle de jobs, runtime isolé et journaux ; Pyreverse opérationnel dans le périmètre validé. | [MasterModule](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERMODULE.md) |
 > "]

@@ -97,7 +97,20 @@
       "shared": true,
       "mode": "headings",
       "headings": [
-        "3. Paramètres",
+        "3. Paramètres"
+      ],
+      "diagnostics": [
+        "D17"
+      ],
+      "heading_level": 3
+    },
+    {
+      "path": "docs/analyse_code/ANALYSE_CODE.md",
+      "priority": 3,
+      "required": false,
+      "shared": true,
+      "mode": "headings",
+      "headings": [
         "4. Preuves"
       ],
       "diagnostics": [
@@ -255,6 +268,15 @@
       "shared": false,
       "diagnostics": [
         "D19"
+      ]
+    },
+    {
+      "path": "docs/technique/mastermodule/benchmark/BENCHMARK.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "diagnostics": [
+        "D17"
       ]
     }
   ]

@@ -12,3 +12,7 @@
 | `src/mastermodule/masterdoc.py` | Squelette [MasterDoc](MASTERDOC.md), non actif dans le runtime. |
 
 Pyreverse est le module actuellement accepté ; présence des autres modules historiques ne signifie pas disponibilité du contrat générique. D08/D09/D18 restent ouverts ou partiels ; D14 couvre la provenance publiée. Tests : `tests/test_job_terminal.py`, `tests/test_pyreverse_modes.py`, `tests/test_pyreverse_provenance.py`, `tests/test_packaged_resources.py`. Voir aussi [MasterService](../masterservice/MASTERSERVICE.md).
+
+## 2026-12-19 — Double mode d'exécution (exigence D09)
+
+Un module est un outil autonome : `python3 main.py` depuis sa copie des sources, sans installation ni runtime MasterLib (dépendances propres possibles). Le mode intégré utilise le même traitement via le contrat déclaré et MasterModule ; MasterKernel supervise alors l'exécution. Une méthode interne n'est pas un module ; ne pas créer de doublon MasterTools. Pyreverse fournit actuellement `execute(payload, logger=...)`, mais la CLI directe n'est pas garantie (absence de `__main__`, imports absolus) : vérifier et corriger en D09. Le nouveau [Benchmark](benchmark/BENCHMARK.md) dispose d'une CLI autonome, **sans manifeste ni intégration** avant D09.

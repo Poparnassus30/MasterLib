@@ -15,6 +15,13 @@
 
 ## Modules et services
 
+2026-12-19 — Classification à décider **avant** de créer une fonction, classe, outil ou composant : une fonction/méthode/classe interne n'est pas à elle seule une unité d'exécution ; la laisser chez son composant responsable. Une fonctionnalité exécutable appartient à une seule catégorie et un seul emplacement :
+
+- **Service système** : participe au fonctionnement du socle et dépend de son runtime ou de ses gestionnaires ; supervisé par MasterKernel. Une bibliothèque interne reste une bibliothèque, pas un service par défaut.
+- **Module = outil autonome** : traitement exécutable directement depuis son `main.py` dans le clone Linux, sans installation de MasterLib ni Kernel/Bus/Service en fonctionnement (ses propres dépendances peuvent être nécessaires), et intégrable via le contrat MasterModule. Un module peut être ponctuel ou durable ; cela ne le transforme pas en service système. Un profil de mesure de MasterLib n'annule pas son autonomie.
+- Choisir une seule destination : `mastermodule/module/module_<nom>/` pour un outil destiné à être un module ; pas de copie parallèle dans MasterTools. Un utilitaire interne non destiné au catalogue reste chez son responsable ; ne créer ni package ni service sans besoin. Les outils en préparation peuvent rester non déclarés jusqu'à validation du contrat, sans manifeste ni activation implicite.
+- L'exécution directe CLI et intégrée partagent le même moteur ; seul l'adaptateur diffère. Pas de contournement des permissions en mode intégré. D09 doit définir et éprouver les deux modes avant admission de nouveaux modules ; les anciens modules ne sont pas déclarés conformes par cette règle.
+
 - Les demandes de jobs autorisées passent par MasterService puis ModuleController. Le module est lancé dans un processus dédié, et son cycle est supervisé ; un job a un UUID, une issue terminale, des erreurs consultables et des journaux sous responsabilité MasterLib. Préserver les artefacts et la provenance Pyreverse et la consultation des jobs après perte de notification. Vérifier l'annulation en cours et les courses avec fin normale (D18).
 - Distinguer un job ponctuel d'un service de longue durée, et la politique AUTO/MANUAL/OFF de son état effectif. D08/D09/D10 portent les évolutions de politique, contrat générique et relecture transactionnelle ; elles ne sont pas déclarées réalisées. Pyreverse est le module actuellement pris en charge ; ne pas activer implicitement les modules historiques.
 
