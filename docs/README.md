@@ -1,6 +1,6 @@
 # Documentation — MasterLib
 
-2026-12-19 — Guide de lecture et d'écriture du projet (P0006). **Une information, une référence responsable.** Les règles détaillées se trouvent dans [METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md), pas dans une copie divergente du README.
+2026-12-19 — P0008-r2 : documentation propriétaire du dépôt. Quatre méthodes/règles générales communes ; règles spécifiques, analyses, chantiers, patchs et versions indépendants. Voir [METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md).
 
 ## 1. Reprendre le projet
 
@@ -28,39 +28,41 @@
 
 ### Méthodes et règles
 
-**2026-12-19 — [methodes/METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md)** — Protocole de lecture, autorité des informations, opérations documentaires, bilan et archivage.
+**2026-12-19 — [methodes/METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md)** — Règle de propriété, références et préservation de l’historique.
 
-**2026-12-19 — [methodes/METHODE_PATCHING.md](methodes/METHODE_PATCHING.md)** — Cycle des patchs, contrôles, publication, identifiants E/D/P et bilan documentaire obligatoire.
+**2026-12-19 — [methodes/METHODE_PATCHING.md](methodes/METHODE_PATCHING.md)** — Méthode générale, périmètre par dépôt, contrôles et publication.
 
-**2026-12-19 — [methodes/METHODE_VALIDATION.md](methodes/METHODE_VALIDATION.md)** — Niveaux de preuve, matrice de non-régression, tests et limites.
+**2026-12-19 — [methodes/METHODE_VALIDATION.md](methodes/METHODE_VALIDATION.md)** — Méthode générale de validation ; tests spécifiques chez leur propriétaire.
 
 **2026-12-19 — [methodes/REGLES_DEVELOPPEMENT.md](methodes/REGLES_DEVELOPPEMENT.md)** — Règles générales d’architecture, code, sécurité, permissions et versionnement.
 
-**2026-12-19 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle, classification service/module, autonomie et emplacement unique.
+**2026-12-19 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle ; autonomie, manuel, programmatique et catalogue dynamique.
+
+**2026-12-19 — [methodes/REGLES_APP_CORE.md](methodes/REGLES_APP_CORE.md)** — Contrat public de toute application utilisant MasterLib, futur contexte app_core D19.
 
 ### Analyse du code et erreurs
 
-**2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue du 18 décembre intégrée : parcours actifs, contrats, points de pression D17, tests et limites aux SHA vérifiés.
+**2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Analyse propre au dépôt ; constats historiques conservés.
 
-**2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Carte des composants actifs, frontières et références, incluant Benchmark autonome hors catalogue.
+**2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Architecture du dépôt et interfaces entre socle et métier.
 
-**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Table de navigation D01–D19, sources/tests D17 et double mode D09.
+**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation des chantiers du dépôt et renvois vers les dépendances.
 
-**2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Premier registre des anomalies et avertissements documentés E0001–E0007, causes, preuves, correctifs et limites.
+**2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Registre des erreurs du dépôt ; anciennes preuves conservées.
 
 ### Suivi
 
-**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — États D01–D19, reprise inter-LLM validée et D17 en cours.
+**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Priorités et état des chantiers du dépôt.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001–P0006 vérifiés ; P0007 proposé, preuves et bilan documentaire.
+**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal du dépôt, historique P0001–P0007 et P0008-r2 proposé.
 
-**2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Inventaire des tags annotés signés et commits associés vérifiés, réserve alpha.3 et prochaine version non publiée.
+**2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
 ### Documentation technique
 
-**2026-12-19 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Moteur de contexte publié, usage, limites et futur D19.
+**2026-12-19 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Contexte autonome, sources propres aux dépôts et horizon contexte app_core.
 
 **2026-12-19 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, workspace, cycle de démarrage et arrêt, ressources et installation.
 
@@ -68,9 +70,9 @@
 
 **2026-12-19 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routeur MasterService, contrats publics de jobs et compatibilité bus historique.
 
-**2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Catalogue, contrôleur, runtime, Pyreverse et exigence double mode D09.
+**2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Contrat cible D09a/b et interface publique de demande.
 
-**2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Instrument autonome D17, profil MasterLib et limites avant D09.
+**2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Instrument autonome D17, test ThinkPad et chantier d’intégration D09.
 
 **2026-12-19 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire, futur livre technique ; MasterContext autonome publié, intégration différée.
 
@@ -88,13 +90,13 @@
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — Supervision web : usage, architecture, navigation, UML, trace et limites.
 
-**2026-12-19 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Index des composants MasterLib et outil Benchmark autonome.
+**2026-12-19 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants et matrice de validation spécifique MasterLib.
 
-**2026-12-19 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide d’intégration actualisé (web, métriques, parcours de jobs et supervision), avec descriptions historiques conservées.
+**2026-12-19 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide public d’utilisation du socle et du contrat app_core.
 
 ### Configuration, archives et compatibilité
 
-**2026-12-19 — [context.json](context.json)** — Sources et priorités ; D17 conserve les paramètres, preuves historiques détaillées facultatives. Fiche Benchmark sélectionnable.
+**2026-12-19 — [context.json](context.json)** — Sélection locale ; seules quatre méthodes/règles générales dédupliquées.
 
 **2026-12-18 — [archives/README.md](archives/README.md)** — Index des archives par tag et règles de conservation.
 
@@ -297,6 +299,102 @@
 
 > ["
 > **2026-12-19 — [context.json](context.json)** — Sources et priorités du contexte ; profil D17 complété par la fiche Benchmark.
+> "]
+
+> ["
+> **2026-12-19 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle, classification service/module, autonomie et emplacement unique.
+> "]
+
+> ["
+> **2026-12-19 — [methodes/METHODE_PATCHING.md](methodes/METHODE_PATCHING.md)** — Cycle des patchs, contrôles, publication, identifiants E/D/P et bilan documentaire obligatoire.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Table de navigation D01–D19, sources/tests D17 et double mode D09.
+> "]
+
+> ["
+> **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — États D01–D19, reprise inter-LLM validée et D17 en cours.
+> "]
+
+> ["
+> **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001–P0006 vérifiés ; P0007 proposé, preuves et bilan documentaire.
+> "]
+
+> ["
+> **2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Catalogue, contrôleur, runtime, Pyreverse et exigence double mode D09.
+> "]
+
+> ["
+> **2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Instrument autonome D17, profil MasterLib et limites avant D09.
+> "]
+
+> ["
+> 2026-12-19 — Guide de lecture et d'écriture du projet (P0006). **Une information, une référence responsable.** Les règles détaillées se trouvent dans [METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md), pas dans une copie divergente du README.
+> "]
+
+> ["
+> **2026-12-19 — [methodes/METHODE_PATCHING.md](methodes/METHODE_PATCHING.md)** — Cycle des patchs, publication et contrôles obligatoires des modules.
+> "]
+
+> ["
+> **2026-12-19 — [methodes/METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md)** — Protocole de lecture, autorité des informations, opérations documentaires, bilan et archivage.
+> "]
+
+> ["
+> **2026-12-19 — [methodes/METHODE_VALIDATION.md](methodes/METHODE_VALIDATION.md)** — Niveaux de preuve, matrice de non-régression, tests et limites.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue du 18 décembre intégrée : parcours actifs, contrats, points de pression D17, tests et limites aux SHA vérifiés.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Carte des composants actifs, frontières et références, incluant Benchmark autonome hors catalogue.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Table de navigation D01–D19, sources/tests D17 et contrat D09a/b.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Premier registre des anomalies et avertissements documentés E0001–E0007, causes, preuves, correctifs et limites.
+> "]
+
+> ["
+> **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — États D01–D19, P0007 publié, D09a avant suite D17, D09b après D08.
+> "]
+
+> ["
+> **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001–P0007 vérifiés ; P0008 proposé, preuves et bilan documentaire.
+> "]
+
+> ["
+> **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Inventaire des tags annotés signés et commits associés vérifiés, réserve alpha.3 et prochaine version non publiée.
+> "]
+
+> ["
+> **2026-12-19 — [context.json](context.json)** — Sources et priorités ; D17 conserve les paramètres, preuves historiques détaillées facultatives. Fiche Benchmark sélectionnable.
+> "]
+
+> ["
+> **2026-12-19 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle, classification service/module, trois modes et découverte automatique.
+> "]
+
+> ["
+> **2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Catalogue et runtime existants, contrat cible des trois modes et découverte D09a/b.
+> "]
+
+> ["
+> **2026-12-19 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Moteur de contexte publié, usage, limites et futur D19.
+> "]
+
+> ["
+> **2026-12-19 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Index des composants MasterLib et outil Benchmark autonome.
+> "]
+
+> ["
+> **2026-12-19 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide d’intégration actualisé (web, métriques, parcours de jobs et supervision), avec descriptions historiques conservées.
 > "]
 
 </details>

@@ -1,6 +1,6 @@
 # Module Benchmark — D17 (préparation autonome)
 
-2026-12-19 — P0007 introduit le premier instrument de mesure, dans `src/mastermodule/module/module_benchmark/`. C'est un outil destiné à devenir un module ; aucune dépendance au runtime pour la collecte Linux, aucun manifeste ni admission par ModuleController avant D09. Une seule implémentation ; aucun package MasterTools créé. Le mode intégré et le contrat execute/payload seront définis en D09. ServiceIhm reste la source des métriques internes.
+2026-12-19 — P0007 introduit le premier instrument de mesure, dans `src/mastermodule/module/module_benchmark/`. C'est un outil destiné à devenir un module ; aucune dépendance au runtime pour la collecte Linux, aucun manifeste ni admission par ModuleController avant D09a. Une seule implémentation ; aucun package MasterTools créé. D09a définira l’admission manuelle et l’aide découverte ; D09b les déclenchements automatiques autorisés. ServiceIhm reste la source des métriques internes.
 
 ## Contrat et utilisation
 
@@ -28,3 +28,11 @@ Le profil lit l'endpoint avec le validateur existant, vérifie que le PID web ap
 ## Phases suivantes (D17)
 
 P0007 vérifie l'instrument, pas les performances cibles. Sur environnement isolé et comparable : repos, Rich, web trace OFF/ON réelle, plusieurs clients HTTP, Pyreverse full/jobs successifs, charge/rétention contrôlée, retour au repos. Ajouter les mesures de trace (curseur, volumes/pertes), états des jobs, automatisation des phases et comparaison des rapports ; ne pas fixer de seuil ni modifier le runtime avant données. Voir [carnet](../../../suivi/CARNET_ROUTE.md#4-d17--cadrage-proposé-avant-tout-patch-de-performance) et [analyse](../../../analyse_code/ANALYSE_CODE.md).
+
+2026-12-19 — Test autonome ThinkPad transmis par Nicolas : `sleep 10`, durée demandée 5 s, intervalle 1 s, 5 relevés complets, 0 erreur/intervalle manqué, CPU cible 0 %, RSS 2 498 560 octets, 1 thread ; observateur RSS 16 424 960 octets, CPU médian 1 % d'un cœur. Python 3.12.3, psutil 6.1.0, 12 CPU logiques. La collecte démarre à t=0 et finit après le cinquième relevé (t≈4,008 s) : clarifier durée de campagne vs étendue échantillonnée avant comparaisons D17. Le rapport n'inclut pas les SHA (`--repo` omis) ; ce n'est pas une référence de performance du runtime.
+
+## Historique P0007 — texte remplacé par P0008
+
+> ["
+> 2026-12-19 — P0007 introduit le premier instrument de mesure, dans `src/mastermodule/module/module_benchmark/`. C'est un outil destiné à devenir un module ; aucune dépendance au runtime pour la collecte Linux, aucun manifeste ni admission par ModuleController avant D09. Une seule implémentation ; aucun package MasterTools créé. Le mode intégré et le contrat execute/payload seront définis en D09. ServiceIhm reste la source des métriques internes.
+> "]

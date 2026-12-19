@@ -138,7 +138,7 @@ Signatures GitHub valides ; arbres identiques aux copies testées. MasterLib : 1
 | MasterLib | [`e690b5a`](https://github.com/Poparnassus30/MasterLib/commit/e690b5a9c474785031b14a9a4c5d50571fa3e1b3) | `47eeff7f0e1f0fa9bdcaf1ca5b95bdcf50705b0c` | `1338f4e90c5668bc91c41f2a79f6a5d7e5c3409b` | 2026-12-19 11:03:46 |
 | ReineRouge | [`e3a5ffb`](https://github.com/Poparnassus30/reinerouge/commit/e3a5ffba0129e92aceac2fad626f0a3b57931eb7) | `26eae8d1c633359f687b63f8a0e37aac659a9f7f` | `da6cc8c6ccd43e6b38e76d10841fdb95f34635e1` | 2026-12-19 11:03:54 |
 
-Signatures valides, arbres identiques. Gemini a reçu le contexte D17 du 19/12 11:07:12 UTC et le prompt de reprise : architecture, priorités, méthode, sources et écart de SHA correctement identifiés. Imprécisions : D19 ≠ MasterDoc ; Pyreverse opérationnel ≠ constamment actif ; traitement métier de ReineRouge encore non implémenté. Reprise documentaire validée par l'échange avec Nicolas, pas la fiabilité des patchs produits par Gemini.
+Signatures vérifiées ; arbres Git identiques aux copies de vérification du patch P0007. Gemini a reçu le contexte D17 du 19/12 11:07:12 UTC et le prompt de reprise : architecture, priorités, méthode, sources et écart de SHA correctement identifiés. Imprécisions : D19 ≠ MasterDoc ; Pyreverse opérationnel ≠ constamment actif ; traitement métier de ReineRouge encore non implémenté. Reprise documentaire validée par l'échange avec Nicolas, pas la fiabilité des patchs produits par Gemini.
 
 ## 2026-12-19 — P0007 / D17, instrument autonome Benchmark
 
@@ -159,3 +159,28 @@ Signatures valides, arbres identiques. Gemini a reçu le contexte D17 du 19/12 1
 | `technique/mastermodule/benchmark/BENCHMARK.md` | Ajout MasterLib | Contrat autonome, utilisation, limites et phases D17. |
 | `ARCHITECTURE.md`, `INDEX_CHANTIERS.md`, `CARNET_ROUTE.md`, `SUIVI_PATCHS.md`, `README.md` | Modification deux dépôts | Situer Benchmark, indexer sources/tests, consigner P0006/reprise/P0007 et D09. |
 | Analyses de code et erreurs, autres fiches/règles/méthodes, versions, archives | Inchangé | Aucun nouveau défaut runtime ni contrat actif, mesure de référence ou tag ; seules règles MasterLib et préparation D17 évoluent. |
+
+## 2026-12-19 — P0007 publié et vérifié
+
+| Dépôt | Commit publié | Parent exact | Arbre Git | Date UTC |
+| --- | --- | --- | --- | --- |
+| MasterLib | [`ed3c413`](https://github.com/Poparnassus30/MasterLib/commit/ed3c413efe73b32f70a7e18753591423773b81f9) | `e690b5a9c474785031b14a9a4c5d50571fa3e1b3` | `2bb92bcd6942cc7b86719736f1f42237c4067735` | 2026-12-19 12:31:39 |
+| ReineRouge | [`6564868`](https://github.com/Poparnassus30/reinerouge/commit/65648681c58a2b6e6fa1c99ef5cf9637000c03fc) | `e3a5ffba0129e92aceac2fad626f0a3b57931eb7` | `a90d3b72108835cb164e60e88a72a8fc0c4d3033` | 2026-12-19 12:32:09 |
+
+Signatures vérifiées ; arbres Git identiques aux copies de vérification du patch P0007. Nicolas a transmis le rapport autonome ThinkPad : 5 relevés complets, 0 erreur ; durée observée 4,008 s pour 5 s demandées (échantillonnage à t=0). Voir [fiche Benchmark](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/benchmark/BENCHMARK.md). D17 reste ouvert.
+
+## 2026-12-19 — P0008-r2 / DOC, propriété documentaire et contrat app_core/modules
+
+P0008 initial suspendu avant application ; P0008-r2 le remplace. Bases exactes P0007 : MasterLib `ed3c413efe73b32f70a7e18753591423773b81f9` ; ReineRouge `65648681c58a2b6e6fa1c99ef5cf9637000c03fc`. Aucun changement de code ni activation. Désormais journal propriétaire MasterLib ; les références communes P0001–P0007 sont conservées et le [journal ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/SUIVI_PATCHS.md) devient indépendant.
+
+- Règles : autonomie, usage manuel/programmatique (Kernel/app_core/autre client autorisé), catalogue/aide déclaratifs, même moteur, supervision et droits. Contrat public app_core créé ; récupération de contexte différée D19, non implémentée.
+- Suite : D09a avant la campagne D17 ; D01/D02/D18 puis D08/D09b/D10 ; D19 après D09 complet.
+- Contrôles : Diff limité à docs, aucune archive de tag modifiée ; quatre méthodes/règles communes identiques. Application/réversion sur arbres P0007 ; six tests MasterContext et génération des contextes général/diagnostics ciblés sur copies isolées. Les signatures et têtes P0007 ont été vérifiées ; aucun essai runtime ni publication P0008-r2.
+- Publication : à confirmer par Nicolas, aucun tag.
+
+### Bilan documentaire
+
+- `METHODE_PATCHING`, `METHODE_DOCUMENTATION`, `METHODE_VALIDATION` : généralisation et responsabilité locale, communes ; `REGLES_DEVELOPPEMENT` inchangé.
+- `REGLES_MASTERLIB`, nouveau `REGLES_APP_CORE`, fiches `MASTERMODULE`, `BENCHMARK`, `MASTERCONTEXT`, `MASTERLIB`, `UTILISER_MASTERLIB` : règles et contrats du socle, preuve terrain, validation spécifique, contexte consommateur futur.
+- `CARNET_ROUTE`, `INDEX_CHANTIERS`, `ANALYSE_CODE`, `ARCHITECTURE`, `ANALYSE_ERREUR`, `SUIVI_VERSIONS`, `SUIVI_PATCHS`, `README`, `context.json` : propriété locale, planning et navigation ; preuves historiques conservées, configuration de sélection distincte.
+- Anciennes archives/carnets de supervision, autres fiches, code, tests et packaging inchangés ; pas de nouvelle implémentation ou publication de version.

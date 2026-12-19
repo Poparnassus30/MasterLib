@@ -1,4 +1,6 @@
-# Architecture — MasterLib / ReineRouge
+# Architecture — MasterLib
+
+2026-12-19 — P0008-r2 : document propre à MasterLib. Les observations et références croisées antérieures restent des preuves datées ; les évolutions métier relèvent du dépôt ReineRouge.
 
 2026-12-19 — Cartographie de navigation P0004. Bases documentaires vérifiées : MasterLib `cb3426290cbc546e040a052584b844bce22c5581`, ReineRouge `212abc005c96f26c5093aebe11ab636e2b9e5af4`. Les sources et tests n'ont pas changé depuis la [revue du 18 décembre](ANALYSE_CODE.md) ; aucun nouveau test runtime. La cartographie indique les responsabilités, les points d'entrée et les frontières, pas un UML exhaustif ni une garantie de fonctionnement en tous scénarios.
 
@@ -49,4 +51,10 @@ Les paquets et fichiers historiques restent conservés. Une présence dans Git o
 
 > ["
 > | MasterModule | Catalogue, manifestes, contrôle de jobs, runtime isolé et journaux ; Pyreverse opérationnel dans le périmètre validé. | [MasterModule](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERMODULE.md) |
+> "]
+
+## Historique antérieur à P0008-r2 (non actif)
+
+> ["
+> # Architecture — MasterLib / ReineRouge
 > "]

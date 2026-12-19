@@ -1,4 +1,6 @@
-# Suivi des versions
+# Suivi des versions — MasterLib
+
+2026-12-19 — P0008-r2 : document propre à MasterLib. Les observations et références croisées antérieures restent des preuves datées ; les évolutions métier relèvent du dépôt ReineRouge.
 
 2026-12-19 — Inventaire vérifié sur GitHub des tags annotés existants. Tous les tags listés ont une signature vérifiée par GitHub. Les noms sont repris exactement, y compris les différences de ponctuation. Les dates de publication ci-dessous proviennent des taggers (UTC) ; elles correspondent au même jour en Europe/Paris. Ne jamais déduire une fonctionnalité validée du seul nom d’un tag.
 
@@ -18,7 +20,7 @@ Pour alpha.3, le message du tag ReineRouge indique une validation avec MasterLib
 
 ## Publication suivante
 
-Avant tout nouveau tag : fixer le périmètre, vérifier les tests et les limites, préparer et vérifier l’archive du cycle, contrôler les deux révisions associées, puis consigner les messages croisés signés et leurs références. Après archivage vérifié, alléger les documents actifs selon la [méthode documentaire](../methodes/METHODE_DOCUMENTATION.md). Mettre à jour ce registre avec les SHA et preuves vérifiés après publication.
+Avant un nouveau tag MasterLib : fixer le périmètre, vérifier les tests et limites, préparer et vérifier l’archive locale, consigner le tag signé et les SHA/versions des consommateurs réellement testés. Un tag ReineRouge distinct n’est nécessaire que si son cycle de publication le justifie. Après archive vérifiée, alléger selon la [méthode documentaire](../methodes/METHODE_DOCUMENTATION.md).
 
 ## Historique de l’ouverture du document
 
@@ -28,4 +30,14 @@ Avant tout nouveau tag : fixer le périmètre, vérifier les tests et les limite
 >
 > À consolider : inventaire des tags vérifiés, commits associés des deux dépôts, périmètres, résultats, limites et liens d’archives. À chaque nouveau tag, archiver avant d’alléger les documents actifs conformément à la [méthode documentaire](../methodes/METHODE_DOCUMENTATION.md).
 >
+> "]
+
+## Historique antérieur à P0008-r2 (non actif)
+
+> ["
+> # Suivi des versions
+> "]
+
+> ["
+> Avant tout nouveau tag : fixer le périmètre, vérifier les tests et les limites, préparer et vérifier l’archive du cycle, contrôler les deux révisions associées, puis consigner les messages croisés signés et leurs références. Après archivage vérifié, alléger les documents actifs selon la [méthode documentaire](../methodes/METHODE_DOCUMENTATION.md). Mettre à jour ce registre avec les SHA et preuves vérifiés après publication.
 > "]

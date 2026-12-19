@@ -12,13 +12,29 @@
       "path": "docs/methodes/METHODE_PATCHING.md",
       "priority": 0,
       "required": true,
-      "shared": true
+      "shared": true,
+      "mode": "headings",
+      "preamble": true,
+      "headings": [
+        "1. Identifiants",
+        "2. Avant",
+        "3. Produire",
+        "5. Consigner"
+      ]
     },
     {
       "path": "docs/methodes/METHODE_DOCUMENTATION.md",
       "priority": 0,
       "required": true,
-      "shared": true
+      "shared": true,
+      "mode": "headings",
+      "preamble": true,
+      "headings": [
+        "1. Lire",
+        "2. Affecter",
+        "3. Ajouter",
+        "4. Contrôler"
+      ]
     },
     {
       "path": "docs/methodes/METHODE_VALIDATION.md",
@@ -30,14 +46,12 @@
       "path": "docs/suivi/CARNET_ROUTE.md",
       "priority": 1,
       "required": true,
-      "shared": true,
+      "shared": false,
       "mode": "headings",
-      "preamble": true,
+      "preamble": false,
       "headings": [
-        "1. Cap",
         "2. État",
         "3. Ordre",
-        "5. Horizon",
         "7. Point"
       ]
     },
@@ -45,7 +59,7 @@
       "path": "docs/suivi/SUIVI_PATCHS.md",
       "priority": 1,
       "required": true,
-      "shared": true,
+      "shared": false,
       "mode": "latest",
       "count": 2
     },
@@ -53,31 +67,30 @@
       "path": "docs/suivi/SUIVI_VERSIONS.md",
       "priority": 1,
       "required": false,
-      "shared": true
+      "shared": false
     },
     {
       "path": "docs/analyse_erreur/ANALYSE_ERREUR.md",
       "priority": 1,
       "required": false,
-      "shared": true
+      "shared": false
     },
     {
       "path": "docs/analyse_code/ARCHITECTURE.md",
       "priority": 2,
       "required": true,
-      "shared": true,
+      "shared": false,
       "mode": "headings",
       "preamble": true,
       "headings": [
-        "Niveau global",
-        "Niveau chantier"
+        "Niveau global"
       ]
     },
     {
       "path": "docs/analyse_code/ARCHITECTURE.md",
       "priority": 2,
       "required": false,
-      "shared": true,
+      "shared": false,
       "mode": "headings",
       "headings": [
         "Niveau composants"
@@ -87,14 +100,35 @@
       "path": "docs/analyse_code/INDEX_CHANTIERS.md",
       "priority": 2,
       "required": true,
-      "shared": true,
-      "mode": "diagnostic"
+      "shared": false,
+      "mode": "diagnostic",
+      "diagnostics": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08",
+        "D09",
+        "D10",
+        "D11",
+        "D12",
+        "D13",
+        "D14",
+        "D15",
+        "D16",
+        "D17",
+        "D18",
+        "D19"
+      ]
     },
     {
       "path": "docs/analyse_code/ANALYSE_CODE.md",
       "priority": 3,
       "required": true,
-      "shared": true,
+      "shared": false,
       "mode": "headings",
       "headings": [
         "3. Paramètres"
@@ -108,7 +142,7 @@
       "path": "docs/analyse_code/ANALYSE_CODE.md",
       "priority": 3,
       "required": false,
-      "shared": true,
+      "shared": false,
       "mode": "headings",
       "headings": [
         "4. Preuves"
@@ -122,7 +156,7 @@
       "path": "docs/suivi/CARNET_ROUTE.md",
       "priority": 3,
       "required": true,
-      "shared": true,
+      "shared": false,
       "mode": "headings",
       "headings": [
         "4. D17"
@@ -234,7 +268,6 @@
       "shared": false,
       "diagnostics": [
         "D08",
-        "D09",
         "D14",
         "D17",
         "D18",
@@ -277,6 +310,37 @@
       "shared": false,
       "diagnostics": [
         "D17"
+      ]
+    },
+    {
+      "path": "docs/methodes/REGLES_APP_CORE.md",
+      "priority": 0,
+      "required": true,
+      "shared": false
+    },
+    {
+      "path": "docs/suivi/CARNET_ROUTE.md",
+      "priority": 3,
+      "required": false,
+      "shared": false,
+      "mode": "headings",
+      "headings": [
+        "5. Horizon"
+      ]
+    },
+    {
+      "path": "docs/technique/mastermodule/MASTERMODULE.md",
+      "priority": 3,
+      "required": true,
+      "shared": false,
+      "mode": "headings",
+      "heading_level": 3,
+      "headings": [
+        "D09a",
+        "D09b"
+      ],
+      "diagnostics": [
+        "D09"
       ]
     }
   ]

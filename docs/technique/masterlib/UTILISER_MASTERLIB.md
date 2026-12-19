@@ -194,3 +194,7 @@ pas tout l'historique. Pour enquêter, cherche le même `error_id` dans le log.
 > "]
 
 Ce document reste un guide des API : les notes datées ci-dessus précisent les évolutions observées ; les passages historiques encadrés ne sont plus des consignes actives. Vérifier le [code analysé](../../analyse_code/ANALYSE_CODE.md) et les contrats de la brique concernée.
+
+## 2026-12-19 — Contrat consommateur app_core (P0008-r2)
+
+Toute application doit appliquer [REGLES_APP_CORE.md](../../methodes/REGLES_APP_CORE.md). L'application utilise les interfaces documentées, pas les détails de l'admission, de la création de processus et de supervision. Pour un job, le client public `MasterModuleClient.submit_job(module_id, command, arguments)` renvoie l'admission, puis `wait_job(job_id)` attend le résultat et peut consulter l'état terminal. Voir `src/mastermodule/client.py` et [MasterModule](../mastermodule/MASTERMODULE.md). Les commandes intégrées de Benchmark et la découverte générique restent à définir/valider en D09a ; aucune nouvelle capacité n'est activée par ce texte.

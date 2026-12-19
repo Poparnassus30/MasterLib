@@ -1,6 +1,6 @@
 # Méthode de patching
 
-2026-12-19 — Méthode P0003 publiée, révision P0006 proposée : méthode commune MasterLib / ReineRouge, réutilisable pour les futurs projets. Réfléchir, analyser et cadrer avant de produire ; ne pas élargir le chantier sans accord. Nicolas reste responsable de la validation de terrain, des commits signés, des pushs et des tags.
+2026-12-19 — P0008-r2 : méthode générale commune, P0003/P0006 publiés. Nicolas valide le périmètre, les résultats terrain, les commits signés, pushs et tags.
 
 ## 1. Identifiants et état de référence
 
@@ -11,7 +11,7 @@
 ## 2. Avant de coder ou reprendre une conversation
 
 1. Appliquer le protocole de [lecture et reprise](METHODE_DOCUMENTATION.md#1-lire-et-reprendre) : lire l'index, règles et contexte MasterContext si disponible ; vérifier les omissions, puis consulter le carnet, le journal et l'index des chantiers. Lire directement les analyses, contrats et sources nécessaires avant de modifier.
-2. Vérifier les têtes GitHub complètes des deux branches `dev` et les dernières publications signées ; figer les SHA exacts (40 caractères) et l'état local. Si un patch attendu n'est pas publié, ou si les têtes diffèrent des bases annoncées, arrêter et identifier le nouvel état avant de continuer. Ne pas reconstruire tout le dépôt pour une simple évolution documentaire si les arbres Git et les sources utiles sont déjà vérifiés.
+2. Identifier le dépôt propriétaire de chaque changement ; vérifier les têtes complètes, publications signées et état local des dépôts concernés et les révisions des dépendances nécessaires. Ne pas patcher une dépendance ou un consommateur pour le seul motif qu'il est utilisé en test. Si les bases diffèrent, arrêter et identifier l'état.
 3. Analyser uniquement le périmètre nécessaire au chantier et ses dépendances : points d'entrée réellement exécutés, appels et consommateurs, processus/threads, contrats de messages et d'états, configuration, ressources et tests. Distinguer code actif, code historique, squelette et architecture future.
 4. Définir avec Nicolas le symptôme, l'objectif, les non-objectifs, la méthode de validation, les invariants et les risques. Établir la référence avant modification (environnement, résultats et exclusions). Un changement d'architecture, de sécurité, de contrat public ou de périmètre non convenu demande un cadrage explicite.
 
@@ -19,7 +19,11 @@
 
 - Travailler dans une copie isolée de la révision exacte. Préférer la modification minimale dans les abstractions existantes ; ne pas réimplémenter un service, ajouter une dépendance, activer un module historique ou reformater hors périmètre pour résoudre un problème local.
 - Générer un vrai diff Git avec chemins `a/` et `b/` et index, incluant les créations et déplacements convenus. Vérifier le diff, le périmètre, les suppressions accidentelles et les tests. Appliquer le diff lui-même sur une seconde copie exacte ; vérifier le résultat et sa réversion sur cette copie (jamais sur un poste contenant du travail non sauvegardé).
-- Livrer un fichier indépendant par dépôt concerné : `MasterLib-Pxxxx-Dxx-objet.patch` / `ReineRouge-Pxxxx-Dxx-objet.patch`, ou `...-DOC-objet.patch` ; numéro de révision si remplacement d'une proposition. Donner les bases complètes, l'ordre d'application, le diff attendu, les tests, les résultats et les limites. Aucun patch vide pour un dépôt non concerné ; indiquer ce fait. Comparer les documents communs octet par octet lorsque touchés.
+- Livrer un diff indépendant par dépôt réellement modifié (`Projet-Pxxxx-Dxx-objet.patch` ou `Projet-Pxxxx-DOC-objet.patch`, suffixe de révision en cas de remplacement). Donner bases complètes, ordre, statistiques, tests et limites. Pas de patch de synchronisation d'un suivi propre à un autre dépôt. Comparer uniquement les quatre méthodes/règles générales communes si elles sont modifiées.
+
+### Contrôle de la conformité au type de composant (2026-12-19)
+
+Avant d'ajouter une unité exécutable, lire les règles spécifiques du projet ; vérifier son contrat public, ses modes d'utilisation exigés, la découverte si applicable, les permissions, le cycle d'exécution, les erreurs, les résultats et la compatibilité des consommateurs. Les critères techniques propres à MasterLib sont dans ses règles et ses fiches, pas dans cette méthode commune.
 
 ## 4. Appliquer, valider et publier
 
@@ -47,7 +51,7 @@ Relire les fichiers effectivement modifiés et effectuer les essais convenus ava
 
 - Avant livraison, consigner dans le journal de Pxxxx le **bilan documentaire** : documents ajoutés, modifiés et inchangés (groupables), avec raisons, selon la [matrice de référence](METHODE_DOCUMENTATION.md#2-affecter-chaque-information-à-sa-référence). Le diff, les dates, les contrôles et les preuves doivent correspondre à ce bilan ; tester le contexte si une source active est modifiée.
 - Pendant le cycle, chaque événement utile est daté et relié aux Dxx/Exxxx/Pxxxx pertinents. Actualiser seulement l'état courant et les références réellement modifiées ; conserver la preuve ancienne et un historique distinct. Le [journal](../suivi/SUIVI_PATCHS.md) consigne les bases, fichiers, tests, validation et publication. L'[analyse](../analyse_code/ANALYSE_CODE.md) porte les constats ; le [carnet](../suivi/CARNET_ROUTE.md) porte les priorités ; les [versions](../suivi/SUIVI_VERSIONS.md) portent les tags, pas un duplicata de chaque commit.
-- Après push, vérifier les parents, SHA, signatures GitHub, périmètre du diff, arbres et synchronisation des documents. Si les arbres réels correspondent aux arbres testés, ne pas refaire les mêmes vérifications coûteuses. Ajouter le SHA du commit documentaire au prochain patch utile : un commit ne peut pas contenir son propre SHA.
+- Après push, vérifier parents, SHA, signatures, périmètre, arbres et, si touchées, méthodes communes. Ne pas refaire les mêmes essais si les arbres correspondent. Consigner le SHA au prochain patch utile dans le journal du dépôt propriétaire.
 - Le prochain contexte part du dernier état vérifié, jamais du dernier patch simplement proposé. Ne pas refaire une correction déjà validée sans un nouveau constat. À chaque tag, alléger uniquement les points résolus dont l'archive a été vérifiée selon la [méthode documentaire](METHODE_DOCUMENTATION.md).
 
 
@@ -78,4 +82,18 @@ Relire les fichiers effectivement modifiés et effectuer les essais convenus ava
 
 > ["
 > 2026-12-19 — Révision proposée P0003 : méthode commune MasterLib / ReineRouge, réutilisable pour les futurs projets. Réfléchir, analyser et cadrer avant de produire ; ne pas élargir le chantier sans accord. Nicolas reste responsable de la validation de terrain, des commits signés, des pushs et des tags.
+> "]
+
+## Historique antérieur à P0008-r2 (non actif)
+
+> ["
+> 2026-12-19 — Méthode P0003 publiée, révision P0006 proposée : méthode commune MasterLib / ReineRouge, réutilisable pour les futurs projets. Réfléchir, analyser et cadrer avant de produire ; ne pas élargir le chantier sans accord. Nicolas reste responsable de la validation de terrain, des commits signés, des pushs et des tags.
+>
+> 2. Vérifier les têtes GitHub complètes des deux branches `dev` et les dernières publications signées ; figer les SHA exacts (40 caractères) et l'état local. Si un patch attendu n'est pas publié, ou si les têtes diffèrent des bases annoncées, arrêter et identifier le nouvel état avant de continuer. Ne pas reconstruire tout le dépôt pour une simple évolution documentaire si les arbres Git et les sources utiles sont déjà vérifiés.
+>
+> - Livrer un fichier indépendant par dépôt concerné : `MasterLib-Pxxxx-Dxx-objet.patch` / `ReineRouge-Pxxxx-Dxx-objet.patch`, ou `...-DOC-objet.patch` ; numéro de révision si remplacement d'une proposition. Donner les bases complètes, l'ordre d'application, le diff attendu, les tests, les résultats et les limites. Aucun patch vide pour un dépôt non concerné ; indiquer ce fait. Comparer les documents communs octet par octet lorsque touchés.
+>
+> - Après push, vérifier les parents, SHA, signatures GitHub, périmètre du diff, arbres et synchronisation des documents. Si les arbres réels correspondent aux arbres testés, ne pas refaire les mêmes vérifications coûteuses. Ajouter le SHA du commit documentaire au prochain patch utile : un commit ne peut pas contenir son propre SHA.
+>
+> ## 4. Appliquer, valider et publier
 > "]

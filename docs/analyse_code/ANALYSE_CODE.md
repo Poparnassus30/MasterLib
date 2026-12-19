@@ -1,4 +1,6 @@
-# Analyse du code et des contrats — MasterLib / ReineRouge
+# Analyse du code et des contrats — MasterLib
+
+2026-12-19 — P0008-r2 : document propre à MasterLib. Les observations et références croisées antérieures restent des preuves datées ; les évolutions métier relèvent du dépôt ReineRouge.
 
 2026-12-19 — Intégration de la revue préparée le 18 décembre. Bases documentaires courantes : MasterLib `6b4ab4969ab692b2af8aea437c12705a3577edb7` et ReineRouge `80d12270d3b5b9ac608ed4afad08d558da3e1e8d` (P0001 signé et vérifié). Les arbres de ces commits correspondent exactement aux patchs de reclassement appliqués aux bases ci-dessous ; aucune source, configuration ou test n’a changé. Les constats et résultats de la revue restent ceux du 18 décembre, pas de nouveaux tests exécutés le 19. P0002 ne clôt aucun diagnostic fonctionnel.
 
@@ -128,4 +130,10 @@ Les tests antérieurs de terrain, les parcours full avec Pylint 3.0.4 et 4.2.0 e
 >
 > Sources existantes : [diagnostic alpha-4](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) et [carnet de supervision](../suivi/CARNET_ROUTE_SUPERVISION_WEB.md).
 >
+> "]
+
+## Historique antérieur à P0008-r2 (non actif)
+
+> ["
+> # Analyse du code et des contrats — MasterLib / ReineRouge
 > "]

@@ -1,4 +1,6 @@
-# Analyse des erreurs
+# Analyse des erreurs — MasterLib
+
+2026-12-19 — P0008-r2 : document propre à MasterLib. Les observations et références croisées antérieures restent des preuves datées ; les évolutions métier relèvent du dépôt ReineRouge.
 
 2026-12-19 — Première consolidation du registre des anomalies observées, à partir de l’[audit alpha-4](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md#4-diagnostic-et-points-à-valider), du [carnet de supervision](../suivi/CARNET_ROUTE_SUPERVISION_WEB.md) et de la [revue du code](../analyse_code/ANALYSE_CODE.md). La date d’attribution E0001 à E0007 est le 19 décembre ; les événements sources sont antérieurs. Cette liste n’est pas un inventaire de tous les incidents historiques. Aucun défaut n’est déclaré reproduit à nouveau par P0002.
 
@@ -32,4 +34,10 @@ Chaque nouvelle fiche comporte date, symptôme, conditions, preuve nettoyée, hy
 >
 > Sources de reprise : [carnet de supervision](../suivi/CARNET_ROUTE_SUPERVISION_WEB.md), [analyse du code](../analyse_code/ANALYSE_CODE.md).
 >
+> "]
+
+## Historique antérieur à P0008-r2 (non actif)
+
+> ["
+> # Analyse des erreurs
 > "]
