@@ -122,7 +122,8 @@
         "D17",
         "D18",
         "D19",
-        "D20"
+        "D20",
+        "D21"
       ]
     },
     {
@@ -216,7 +217,8 @@
       "shared": false,
       "diagnostics": [
         "D03",
-        "D17"
+        "D17",
+        "D21"
       ]
     },
     {
@@ -225,7 +227,8 @@
       "required": false,
       "shared": false,
       "diagnostics": [
-        "D04"
+        "D04",
+        "D21"
       ]
     },
     {
@@ -342,6 +345,19 @@
       ],
       "diagnostics": [
         "D09"
+      ]
+    },
+    {
+      "path": "docs/technique/masterbus/MASTERBUS.md",
+      "priority": 3,
+      "required": true,
+      "shared": false,
+      "mode": "headings",
+      "headings": [
+        "D21 — étude"
+      ],
+      "diagnostics": [
+        "D21"
       ]
     }
   ]

@@ -25,7 +25,7 @@ python3 main.py --pid 1234 --phase snapshot_http --duration 30 --interval 1   --
 
 Le profil lit l'endpoint avec le validateur existant, vérifie que le PID web appartient aux processus observés, puis effectue uniquement GET /api/snapshot sur loopback authentifié (sans redirection ni proxy). Il conserve statut HTTP, durée, taille de réponse, fraîcheur, séquence de métriques, révision, nombre d'entrées registre et agrégats numériques des métriques internes. Ni jeton, ni réponse brute, ni chemins ou identifiants du registre ne sont conservés. Une lecture HTTP constitue elle-même une charge ; elle n'est pas un rendu graphique et ne doit pas être activée dans la phase de repos pur. Les sauts de séquence ne sont pas assimilables à des pertes de bus.
 
-2026-12-19 — P0014 (E0009) : le profil lit le dictionnaire `snapshot.registry.entries` du corps HTTP. `registry_entries` est sa cardinalité, 0 seulement si le dictionnaire est vide et `null` si la structure est absente ou invalide. Les mesures de disponibilité, révision, métriques et latence restent inchangées ; aucune entrée individuelle ni réponse brute enregistrée. Les rapports antérieurs à P0014 de la campagne D17.6 restent erronés sur ce compteur ; ne pas les réinterpréter. Correctif vérifié isolément, validation terrain attendue.
+2026-12-19 — P0014 (E0009) : le profil lit le dictionnaire `snapshot.registry.entries` du corps HTTP. `registry_entries` est sa cardinalité, 0 seulement si le dictionnaire est vide et `null` si la structure est absente ou invalide. Les mesures de disponibilité, révision, métriques et latence restent inchangées ; aucune entrée individuelle ni réponse brute enregistrée. Les rapports antérieurs à P0014 de la campagne D17.6 restent erronés sur ce compteur ; ne pas les réinterpréter. Correctif publié et validé terrain (17 tests ciblés, D17.8 HTTP réel et cardinalité indépendante ; voir P0015).
 
 ## Phases suivantes (D17)
 
@@ -76,7 +76,7 @@ P0012 — terrain Nicolas, ThinkPad P15 Gen1, dépôt MasterLib `7b5f2b0c1f2fae6
 
 ### Suites et limites
 
-Référence nominale acquise, pas de modification du runtime justifiée par ces essais ; comparer les futurs patchs au même protocole. E0009 corrigé dans la proposition P0014 et testé isolément sur HTTP réel ; rejouer la sonde sur ThinkPad pour validation terrain. Demande d'amélioration de convivialité : indicateur de progression autonome (relevés effectués, durée estimée/restante, fin/erreur), sans modifier le résultat JSON ni multiplier les événements du bus ; à cadrer séparément. Mesurer les volumes/fréquences de trace, curseur et pertes, multi-navigateurs visibles (distincts de sondes HTTP), rétention/saturation contrôlée, longue durée ; aucun seuil, report ou clôture complète D17 décidé. Voir [carnet](../../../suivi/CARNET_ROUTE.md) et [analyse du code](../../../analyse_code/ANALYSE_CODE.md).
+Référence nominale acquise ; compléments D17.8–D17.12 terrain consignés ci-dessous. E0009 corrigé et publié ; pas de modification du runtime justifiée. Proposer la clôture de la campagne sur le périmètre mesuré, sous réserve d’acceptation explicite des limites par Nicolas. Demande de convivialité maintenue : indicateur de progression autonome (relevés effectués, durée estimée/restante, fin/erreur), sans modifier le résultat JSON ni multiplier les événements du bus ; à cadrer séparément. Voir [carnet](../../../suivi/CARNET_ROUTE.md) et [analyse du code](../../../analyse_code/ANALYSE_CODE.md).
 
 ### P0014 — contrôle isolé E0009
 
@@ -86,6 +86,33 @@ Référence nominale acquise, pas de modification du runtime justifiée par ces 
 - Même commande avec `-p test_web_ihm_local.py -v` : 4/4 (sonde, droits/refus, redémarrages réels et arrêt) ; `-p test_ai_context.py -v` : 6/6.
 - Essai CLI autonome, instance temporaire distincte, sans PYTHONPATH : `main.py --pid <PID Kernel> --phase E0009 --duration 5 --interval 1 --web-endpoint <endpoint privé> --output <nouveau JSON>`. 5/5 HTTP 200, 21 entrées à chaque relevé, concordance avec les réponses réelles (révisions 5 et 6), 0 intervalle manqué et relevé incomplet, jeton absent du rapport, arrêt confirmé. Pas de nouvelle mesure de performance comparable D17.6.
 - Validation Nicolas : contrôler base/propreté, appliquer P0014, rejouer les tests dont la sonde HTTP réelle isolée sur ThinkPad ; transmettre les compteurs sans jeton ni réponse brute. La suite intégrale, E0008, le métier ReineRouge, trace multi-navigateurs, saturation/rétention, endurance et progression CLI ne sont pas rejoués/traités. Aucun seuil validé, D17 reste partiel.
+
+### P0015 — compléments terrain D17.8 à D17.12
+
+2026-12-19 — MasterLib `b13bd6ac0a6dc6547fc1052142351009ae89bcf8`, ReineRouge `43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df` ; arbres Git propres dans les rapports Benchmark. ThinkPad Linux 7.0.0-44-generic x86_64, Python 3.12.3, psutil 7.2.1, 12 CPU logiques, RAM 16 478 629 888 octets (15,35 Gio). Instance temporaire distincte : archive du HEAD ReineRouge, configuration locale du projet, XDG_RUNTIME_DIR privé, MASTERSTRUCT_WORKSPACE=local, PYTHONPATH MasterLib/src ; le Python pipx de master lance le benchmark externe. Même famille de quatre processus permanents (PID + date de création) D17.8, D17.10 et D17.11 ; D17.9 sur la même instance selon protocole. Aucun identifiant runtime ou jeton publié. D17.12 est un broker IPC réel indépendant avec clients de test, pas le Kernel en cours. Les intervalles entre campagnes ne constituent pas une mesure continue.
+
+**P0014 terrain :** `python3 -m unittest discover -s tests -p test_benchmark.py -v` 7/7 (9,117 s), `test_web_ihm_local.py` 4/4 (9,610 s), `test_ai_context.py` 6/6 (0,221 s), PYTHONPATH=src. Signature, parent et arbre de P0014 publiés vérifiés ; E0009 validé sur le périmètre testé. Les 240 anciennes valeurs registry_entries=0 restent invalides.
+
+| Phase | Protocole | Résultat et limites |
+| --- | --- | --- |
+| D17.8 | 240 s / 0,5 s ; 20 s repos, 5 vrais Pyreverse full successifs (source RR), pause 10 s entre jobs, retour au repos. | 480/480 HTTP 200 frais, 0 incomplet/intervalle manqué ; 5 COMPLETED, 4 artefacts par job. Registre 22→25→28→31→34→37 ; +3/job, 5 jobs, 5 threads, 5 subprocess STOPPED en fin de campagne. Contrôle indépendant /api/snapshot : 37. Trace 3662/4096 retenus (89,4 %). |
+| D17.9 | 90 s, lecture /api/trace chaque seconde avec curseur/session ; 3 jobs full, puis curseur 0. | 90/90 lectures réussies, 3 COMPLETED, 500 événements nouveaux (4038→4538), gap=false, continuité et session stable, has_more=false. Ancien curseur 0 : oldest 447/latest 4542, gap=true, changement de session faux ; 4096 retenus, 446 évincés. La perte d’historique signalée ne prouve pas une perte de message métier. |
+| D17.10a–d | 4 × 60 s / 0,5 s, sonde snapshot identique, pas de job ; A sans IHM, B une sans trace, C une avec trace, D trois visibles avec trace (configurations demandées ; nombre réel de connexions navigateur non enregistré). | 480/480 HTTP 200 frais ; 4 processus mêmes identités, registre 46, 21 threads (un relevé à 22 en C), RSS médiane identique 99,2617 Mio. |
+| D17.11 | 600 s / 1 s, IHM fermées, pas de job, sonde snapshot authentifiée. | 600/600 HTTP 200 frais, 0 intervalle manqué ou incomplet, mêmes 4 processus, 46 entrées. RSS début/médiane/fin 99,2617 Mio ; 1 relevé +4 Kio et +1 thread, retour à la normale. CPU moyen 0,698 % d’un cœur, P95 2,00 %, max 4,00 %. Latence P50 1,140 ms, P95 1,259 ms, max 2,263 ms. |
+| D17.12 | Nouveau broker réel temporaire, capacité mailbox par défaut 1000, trace 4096 ; émetteur cli, destinataire service de test sans consommation initiale, observateur diagnostic. | 1000 envois acceptés en 0,347 s ; le 1001e rejeté MLIB.KERNEL.BUS.MAILBOX_FULL. Réception d’un message, nouvel envoi accepté ; 1001 reçus au total dans l’ordre des message_id (vidage des restants 0,091 s), file vide, trace paginée sans gap : queued=1001, dequeued=1001, rejected=1. Arrêt broker vérifié. Rapport console sans provenance Git embarquée ; protocole lancé depuis les mêmes sources, non une mesure de saturation du Kernel supervisé. |
+
+D17.8 : pic 288,38 Mio RSS, 6 processus, 28 threads ; retour à 4 identités permanentes et 21 threads (20 au départ). RSS médiane des 20 premières secondes 89,93 Mio, dernière minute 92,13 Mio (+2,20 Mio). CPU moyen au repos initial ≈0,76 %, final ≈0,73 %. Snapshot 15 296→28 512 octets (+86,4 %), latence P50 1,05, P95 1,21, max 2,29 ms. Registre stable à 37 durant environ 142 s après dernier job. D17.9 : 256 491 octets de réponses trace cumulés, moyenne 2849,9 octets, max 17 849 ; latence P50 1,67, P95 1,92, max 2,03 ms ; au repos environ 4 événements/s, fenêtres de charge 12 s environ 8/s. À la fin des trois jobs supplémentaires, le registre compte 46 (D17.10–11).
+
+| D17.10 | CPU moyen famille Kernel (% d’un cœur) | RSS médiane (Mio) | Latence snapshot P50 / P95 / max (ms) | HTTP 200 |
+| --- | ---: | ---: | ---: | ---: |
+| A | 0,773 | 99,2617 | 1,153 / 1,348 / 2,396 | 120/120 |
+| B | 0,756 | 99,2617 | 1,177 / 1,297 / 2,291 | 120/120 |
+| C | 0,941 | 99,2617 | 1,144 / 1,409 / 2,462 | 120/120 |
+| D | 1,210 | 99,2617 | 1,145 / 1,293 / 2,294 | 120/120 |
+
+Snapshots D17.10–11 : 37 372 octets typiques (37 373 max). Les valeurs CPU sont les moyennes des relevés avec deltas connus ; somme RSS des processus, partage mémoire potentiellement compté plusieurs fois. Les 0,437 point de CPU supplémentaire de A à D sont une comparaison de ces phases, non un coût isolé garanti ; navigateur et sonde hors arbre. En phase A, deux requêtes/s de la sonde subsistent. La trace du broker reste active même avec l’IHM trace désactivée. Entre D17.8 et D17.10, RSS +7,14 Mio par rapport à la dernière minute D17.8 ; trois autres jobs et renouvellement de la trace, cause non établie, période non instrumentée. Aucune dérive au repos durant D17.11 ; pas de preuve générale d'absence de fuite mémoire.
+
+**Décision proposée :** retenir cette référence locale, aucun changement runtime pour D17. Les mesures nominales et compléments sont réalisés ; clôture du lot à accepter par Nicolas au P0015. Ne pas promettre un SLO ou une capacité métier maximale, un coût navigateur isolé, une endurance multi-jours ou une absence de fuite en charge. La rétention du registre après jobs et des artefacts reste à cadrer avec D18 (préserver provenance et consultation), les files non bornées client/métier et HTTP séquentiel restent des points de pression si de nouvelles mesures les justifient. D01/D02/D18/D12 et E0008 non résolus ; progression CLI distincte. Les mesures du broker indépendant de D17.12 ne valident pas la reprise sur panne du Kernel. Le [chantier D21](../../masterbus/MASTERBUS.md#d21--étude-de-fiabilité-et-de-livraison-proposée) consigne les politiques de livraison à concevoir après la question de Nicolas sur le message 1001 ; aucune modification du broker par ce patch.
 
 ### Références des preuves conservées hors Git
 
@@ -102,6 +129,19 @@ Empreintes SHA-256 des fichiers transmis le 19 décembre, pour rapprochement/rep
 - `MasterLib-D17.6-pyreverse-20261219-173214.txt` : `65c279e53634bd02e26a1728af8dfa869f638acd3cc09edcecd30eb2b7eb3d19`
 - `MasterLib-D17.7-repos-20261219-174123.json` : `1c77815f082eb4be82541b0598ba7f162e30e2b83a24e0a0a59892581d779f25`
 - `MasterLib-D17.7b-repos-20261219-180204.json` : `be6ba42895ec37e8e7b1d6b0bae76ea1d13f2736f50c3061e7ab5ad8cd28d83b`
+
+Empreintes des dix nouveaux fichiers terrain D17.8–D17.12 :
+
+- `MasterLib-D17.10a-20261219-211723.json` : `e71703d59b38419973715e20809cddc403801e7ec3c9ced7cff5166b3fe31686`
+- `MasterLib-D17.10b-20261219-211859.json` : `f12c1b7d0f915e2d903afc5b3bca793422ed1f212af2bebdf13d7469cc755c1e`
+- `MasterLib-D17.10c-20261219-212059.json` : `62358c786198dd9ee12da8510b366f4192651836db247651277642a02c193bb6`
+- `MasterLib-D17.10d-20261219-212405.json` : `278167294bfeec58e78c573e8f8eeb562879ce4726d5fe5bb6c3cddbbb7c2cc7`
+- `MasterLib-D17.11-20261219-213105.json` : `4a5c9aa993f4f36f6902e0ed41575771e2e3f193bbffc18d6c565e622b396e96`
+- `MasterLib-D17.12-20261219-221331.txt` : `21160dfad382244533a2cd375b58226db36db54673add232095aaf495a975422`
+- `MasterLib-D17.8-jobs-20261219-192609.txt` : `83dae02c7c963555822872775b4ff67a8399cb110bd274ea7a39ea162c4cf965`
+- `MasterLib-D17.8-registre-20261219-192609.json` : `3490882d3301299d68b1b1b6b4cea3aa22fce828b064e43efe1faad9f8b915ed`
+- `MasterLib-D17.9-jobs-20261219-194119.txt` : `d416d00ac293a94042b023b64dd4a85ad8fb2a9d4aa2e89492b8334eca647157`
+- `MasterLib-D17.9-trace-20261219-194119.json` : `b1a3777a7d58d2766ae3ed1e51087743e429ac318456a91cf3add0f9caf8c245`
 
 ## Historique P0007 — texte remplacé par P0008
 
@@ -133,4 +173,12 @@ Empreintes SHA-256 des fichiers transmis le 19 décembre, pour rapprochement/rep
 > 2026-12-19 — E0009 : le champ `registry_entries` est actuellement erroné sur le vrai endpoint, voir [analyse des erreurs](../../../analyse_erreur/ANALYSE_ERREUR.md). Ne pas exploiter ce compteur dans les rapports v1 de cette campagne ; les autres mesures restent utilisables. Correction à proposer.
 >
 > Référence nominale acquise, pas de modification du runtime justifiée par ces essais ; comparer les futurs patchs au même protocole. E0009 à corriger et rejouer le comptage réel du registre, distinguer donnée absente de zéro. Demande d'amélioration de convivialité : indicateur de progression autonome (relevés effectués, durée estimée/restante, fin/erreur), sans modifier le résultat JSON ni multiplier les événements du bus ; à cadrer séparément. Mesurer les volumes/fréquences de trace, curseur et pertes, multi-navigateurs visibles (distincts de sondes HTTP), rétention/saturation contrôlée, longue durée ; aucun seuil, report ou clôture complète D17 décidé. Voir [carnet](../../../suivi/CARNET_ROUTE.md) et [analyse du code](../../../analyse_code/ANALYSE_CODE.md).
+> "]
+
+## Historique avant P0015 (non actif)
+
+> ["
+> 2026-12-19 — P0014 (E0009) : le profil lit le dictionnaire `snapshot.registry.entries` du corps HTTP. `registry_entries` est sa cardinalité, 0 seulement si le dictionnaire est vide et `null` si la structure est absente ou invalide. Les mesures de disponibilité, révision, métriques et latence restent inchangées ; aucune entrée individuelle ni réponse brute enregistrée. Les rapports antérieurs à P0014 de la campagne D17.6 restent erronés sur ce compteur ; ne pas les réinterpréter. Correctif vérifié isolément, validation terrain attendue.
+>
+> Référence nominale acquise, pas de modification du runtime justifiée par ces essais ; comparer les futurs patchs au même protocole. E0009 corrigé dans la proposition P0014 et testé isolément sur HTTP réel ; rejouer la sonde sur ThinkPad pour validation terrain. Demande d'amélioration de convivialité : indicateur de progression autonome (relevés effectués, durée estimée/restante, fin/erreur), sans modifier le résultat JSON ni multiplier les événements du bus ; à cadrer séparément. Mesurer les volumes/fréquences de trace, curseur et pertes, multi-navigateurs visibles (distincts de sondes HTTP), rétention/saturation contrôlée, longue durée ; aucun seuil, report ou clôture complète D17 décidé. Voir [carnet](../../../suivi/CARNET_ROUTE.md) et [analyse du code](../../../analyse_code/ANALYSE_CODE.md).
 > "]

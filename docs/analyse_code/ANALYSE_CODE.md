@@ -104,9 +104,7 @@ Contrats publics spécialisés : [sécurité](https://github.com/Poparnassus30/M
 | Les mécanismes de modes sont déclarés dans le registre, les services essentiels sont encore démarrés explicitement par les méthodes de supervision. | Les règles d'éligibilité, transitions et priorité des politiques ne sont pas complètement définies. | D08 |
 | `src/app.py` contient un consommateur bus et `not_implemented`, sans instrumentation de traitement `client.processing` dans son gestionnaire. | Ne pas confondre message déposé/récupéré avec traitement métier effectif. Concevoir les contrats métiers et leur traçage plus tard. | D16 / D03 |
 
-2026-12-19 — P0012 : [preuves D17](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026), 1000 relevés, 5 jobs COMPLETED, 240 HTTP 200. E0009 : compte registre au mauvais niveau JSON. Broker : 7→8 threads après jobs, 9 avec Rich puis 8 sans Rich ; RSS +6,24 Mio sur ≈30 min, pas de fuite démontrée. Pas de correctif runtime justifié ; rétention, durée longue, trace et saturation à tester. Les risques ci-dessus et D01/D02/D18/D12 restent ouverts.
-
-2026-12-19 — P0014 : E0009 reproduit (HTTP 200, 0/21) et projection Benchmark corrigée isolément ; [preuves](../technique/mastermodule/benchmark/BENCHMARK.md#p0014--contrôle-isolé-e0009). Aucun changement runtime.
+2026-12-19 — P0015 : [preuve D17.1–12](../technique/mastermodule/benchmark/BENCHMARK.md). P0014 signé/publié, E0009 validé (17/17 tests ThinkPad). Registre +3 entrées historiques par job full, 46 stables au repos ; ne pas assimiler aux processus vivants. Trace 4096 bornée, gap ancien signalé ; boîte IPC indépendante 1000, refus explicite et reprise FIFO. D17.10–11 : 4 processus, 21 threads habituels, RSS 99,26 Mio stable, 1080/1080 HTTP 200. Hausse RSS entre campagnes non attribuée ; aucune fuite démontrée ni exclue en charge. Aucun correctif runtime proposé ; rétention D18, files non bornées, HTTP séquentiel et E0008 restent des points de vigilance. D01/D02/D18/D12 ouverts ; limites à accepter par Nicolas. Politique de livraison future : [D21](../technique/masterbus/MASTERBUS.md#d21--étude-de-fiabilité-et-de-livraison-proposée).
 
 ### 4. Preuves de référence de la revue
 
@@ -153,4 +151,12 @@ Base MasterLib `bcbe6e8c22e18ef5551b70e2bf5178ecb1139f9f`, arbre vérifié `1bde
 
 > ["
 > Les points de performance sont des hypothèses fondées sur le code et constituent le plan d'observation proposé pour D17. Les mesures réelles sont à produire et ne sont pas inventées ici. D01, D02, D18 et D12 restent ouverts sur leurs scénarios dégradés selon le carnet.
+> "]
+
+## Historique avant P0015 (non actif)
+
+> ["
+> 2026-12-19 — P0012 : [preuves D17](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026), 1000 relevés, 5 jobs COMPLETED, 240 HTTP 200. E0009 : compte registre au mauvais niveau JSON. Broker : 7→8 threads après jobs, 9 avec Rich puis 8 sans Rich ; RSS +6,24 Mio sur ≈30 min, pas de fuite démontrée. Pas de correctif runtime justifié ; rétention, durée longue, trace et saturation à tester. Les risques ci-dessus et D01/D02/D18/D12 restent ouverts.
+>
+> 2026-12-19 — P0014 : E0009 reproduit (HTTP 200, 0/21) et projection Benchmark corrigée isolément ; [preuves](../technique/mastermodule/benchmark/BENCHMARK.md#p0014--contrôle-isolé-e0009). Aucun changement runtime.
 > "]

@@ -2,12 +2,12 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0013 publiés et vérifiés ; P0014 proposé |
+| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0014 publiés et vérifiés ; P0015-r2 documentaire proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Tag cible courant | `v0.1.0-alpha-5` — supervision web opérationnelle et socle local stabilisé ; publication conditionnée aux critères §6 |
-| Base MasterLib vérifiée | [60437a081d3c0a7c14b99311d63ea8e242e261dd](https://github.com/Poparnassus30/MasterLib/commit/60437a081d3c0a7c14b99311d63ea8e242e261dd) |
+| Base MasterLib vérifiée | [b13bd6ac0a6dc6547fc1052142351009ae89bcf8](https://github.com/Poparnassus30/MasterLib/commit/b13bd6ac0a6dc6547fc1052142351009ae89bcf8) |
 | Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
-| Chantier fonctionnel suivant | **E0009 / D17** : validation terrain de P0014, puis compléments D17 à mesurer/arbitrer. Voir ordre §2–3. |
+| Chantier fonctionnel suivant | **E0008 — lecteur UML web**, après validation/publication documentaire P0015 et acceptation des limites D17 ; voir §2–4 et §7. |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
 2026-12-19 — Carnet propriétaire des Dxx MasterLib ; les états historiques d’intégration sont conservés. Depuis P0008-r2, les chantiers métier (notamment D16) relèvent du [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Les preuves historiques et l’archive alpha-4 restent inchangées.
@@ -26,8 +26,8 @@ Tag cible ≠ tag publié ; alpha-5/6/7 abrègent `v0.1.0-alpha-5`, `v0.1.0-alph
 | --- | --- | --- | --- | --- | --- | --- |
 | Acquis | D05a–D05d | Supervision web, registre, UML, trace MasterBus | D05a à D05d validés visuellement et publiés | alpha-5 | Web opérationnel / socle stable | Serveur local, registre, UML, trace validés ; conserver Rich. |
 | Acquis | D09a | Contrat générique des modules | Validé et publié | alpha-5 | Web opérationnel / socle stable | P0009–P0011 : Pyreverse et Benchmark autonomes/manuels ; pilotage programmatique isolé ; aide dynamique validée. |
-| 1 | E0009 | Comptage du registre par Benchmark | P0014 testé isolément — validation Nicolas attendue | alpha-5 | Web opérationnel / socle stable | Sonde HTTP réelle : cardinalité exacte de snapshot.registry.entries, absence distincte de 0 ; essai ThinkPad et publication. |
-| 2 | D17 | Campagne de performance | Partiel — référence nominale mesurée | alpha-5 | Web opérationnel / socle stable | 1000 relevés, 5 jobs COMPLETED, 240/240 HTTP. [Preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026). Trace/registre, multi-navigateurs, saturation, durée longue à compléter/arbitrer. |
+| 1 | E0009 | Comptage du registre par Benchmark | Corrigé, validé terrain et publié (P0014) | alpha-5 | Web opérationnel / socle stable | 17/17 tests ThinkPad ; D17.8 concorde avec le registre réel (37 entrées finales). Les anciens compteurs D17.6 restent invalides. |
+| 2 | D17 | Campagne de performance | Validé sur le périmètre mesuré ; clôture du lot proposée avec limites explicites | alpha-5 | Web opérationnel / socle stable | D17.1–D17.12 : référence nominale, jobs, registre, trace bornée, 3 IHM avec trace, endurance 10 min, boîte IPC pleine et reprise. [Preuves et limites](../technique/mastermodule/benchmark/BENCHMARK.md#p0015--compléments-terrain-d178-à-d1712). Pas de correctif runtime justifié ; arbitrage Nicolas au P0015. |
 | 3 | E0008 | Anomalie de lecture UML | Ouvert — à corriger | alpha-5 | Web opérationnel / socle stable | Corriger lecteur DOT ; contrôler vrai job full et non-régression UML. |
 | 4 | D01 | Arrêt et nettoyage | Partiel — arrêt normal validé | alpha-5 | Web opérationnel / socle stable | Arrêt avec job actif, délais, threads/enfants, zéro orphelin et registre terminal exact. |
 | 5 | D02 | Reprise sur incident | Partiel — fonctionnement normal validé | alpha-5 | Web opérationnel / socle stable | Panne réelle du worker ServiceIhm et reprise sans double génération ni état trompeur. |
@@ -50,39 +50,30 @@ Tag cible ≠ tag publié ; alpha-5/6/7 abrègent `v0.1.0-alpha-5`, `v0.1.0-alph
 | Différé | D19 | AIContext — module générique | Ouvert, différé après D09 | À arbitrer après D09 | Contextes IA techniques réutilisables | AIContext en job après D09, accès programmatique par version/droits ; gestionnaire continu seulement si besoin. |
 | Différé | D13 | Observation runtime ciblée | Ouvert, différé | Non affecté | Observation dynamique ciblée | Identité, durée de vie et liens runtime ; DOT statique distinct du runtime. |
 | Différé | D04 distant | Authentification et communication distante | Différé | Non affecté | Sécurité inter-nœuds | Identité, authentification, chiffrement et filtrage ; lot séparé. |
+| Différé | D21 | MasterBus — fiabilité de livraison | À concevoir | Avant multi-nœuds ; tag à arbitrer | Livraison maîtrisée | [Politique par type](../technique/masterbus/MASTERBUS.md#d21--étude-de-fiabilité-et-de-livraison-proposée), saturation, reprise, idempotence. |
 | Horizon | À identifier | Maintenance, nœuds, MasterChaine, cortex | Orientations — non engagées | Non affecté | Distribution et orchestration | Maintenance, identité maître/esclave, mémoire distribuée et orchestration multi-LLM ; lots à définir. |
 
 Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPERVISION_WEB.md#journal-des-commits), [archive alpha-4](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md#4-diagnostic-et-points-à-valider), [suivi des patchs](SUIVI_PATCHS.md), [erreurs](../analyse_erreur/ANALYSE_ERREUR.md) et [versions](SUIVI_VERSIONS.md).
 
 ## 3. Ordre de travail retenu pour la reprise
 
-- **P0014 / E0009 : valider sur le terrain et publier.** Terminer ou arbitrer explicitement les compléments de mesure D17 ; aucune fuite ou optimisation non démontrée.
-- Ordre de référence proposé pour alpha-5 : E0009 → D17 (compléments) → E0008 → D01 → D02 → D18 → D05e → D08 → D09b → D10. D12 transversal. D05e après D18 pour disposer d'un cycle de vie fiable avant d'exposer une nouvelle action ; ce placement précis est à confirmer avant l'implémentation. D09a et D05a–d acquis ; ne pas les refaire.
+- **P0015 : consolider D17, accepter ses limites puis publier. Prochain correctif fonctionnel : E0008.** E0009 est déjà validé et publié ; ne pas le reprendre. Aucun correctif de performance justifié sur les mesures actuelles.
+- Ordre de référence proposé pour alpha-5 : E0009 (acquis) → D17 (mesures acquises, limites à accepter) → E0008 → D01 → D02 → D18 → D05e → D08 → D09b → D10. D12 transversal. D05e après D18 pour disposer d'un cycle de vie fiable avant d'exposer une nouvelle action ; ce placement précis est à confirmer avant l'implémentation. D09a et D05a–d acquis ; ne pas les refaire.
 - La publication alpha-5 exige validation ou arbitrage explicite des limites §6, régression des acquis, puis archive et tag signé par Nicolas. Aucun chantier simplement différé n'est considéré résolu ; toute modification du tag cible ou de l'ordre doit être datée et motivée avec Nicolas.
 - Ensuite : D20 MasterData (cadre et stockage minimal), puis moteur LLM et intégration D16 ReineRouge ; aucun LLM intégré avant le stockage validé. D19 reste après D09, tag à arbitrer. Les autres horizons restent identifiables, non affectés.
 - À chaque nouveau contexte IA : reprendre le tag cible, son objectif, le tableau §2 et le point §7 avant de choisir un patch. Actualiser le tableau au fil des validations ; ne déplacer ou alléger les éléments entièrement résolus qu'après archive vérifiée. Le journal Pxxxx consigne preuves et publications, pas une deuxième feuille de route.
 
-## 4. D17 — cadrage proposé, avant tout patch de performance
+## 4. D17 — référence locale et décision proposée
 
-### Phase de mesure
+2026-12-19 — E0009 corrigé/validé, P0014 publié ; [D17.1–12, procédures, mesures et limites](../technique/mastermodule/benchmark/BENCHMARK.md). Le lot mesuré est terminé : registre, Pyreverse full, observation Rich/web, trace bornée, trois IHM, endurance 10 min, boîte IPC indépendante pleine et reprise. Aucun correctif runtime justifié. Clôture à accepter par Nicolas, sans SLO ni garantie d'absence de fuite. La rétention du registre et des artefacts sera cadrée avec D18 ; conserver provenance et états terminaux. Charge métier maximale, endurance multi-jours, coût isolé navigateur/journal et saturation des files non bornées non mesurés. Progression CLI à cadrer séparément.
 
-- Préparer un outil de benchmark hors runtime de production et une instance temporaire dédiée, avec le vrai Kernel, broker, ServiceIhm et `app_core`. Utiliser les profils de sécurité existants ; aucune simulation des composants mesurés. Relever la version du code, Python, dépendances, OS, CPU, RAM et paramètres.
-- Comparer une phase au repos, Rich actif, IHM web visible avec trace désactivée, trace activée, puis plusieurs clients. Distinguer l'effet des lectures HTTP de celui du rendu réel dans un navigateur. Les onglets masqués suspendent les demandes de trace ; ne pas assimiler des clients HTTP à des navigateurs.
-- Exécuter un vrai job Pyreverse full et des jobs successifs, enregistrer les résultats et les états terminaux, puis tester une charge contrôlée jusqu'aux limites de rétention ou de traitement. Conserver le cas nominal séparé des essais de saturation.
-- Mesurer la CPU/RAM et le nombre de processus/threads, le temps de requête (dont médiane et percentiles adaptés), les octets et fréquences de snapshots/trace, les pertes/écarts de séquence, les réponses HTTP, la progression des jobs, la taille/évolution du registre et les temps de retour au repos. Mesurer les descendants du runtime Pyreverse et Graphviz, pas seulement les processus enregistrés. La trace désactivée dans l'IHM n'éteint pas le journal du broker.
-- Comparer les résultats à environnement constant ; ne pas imposer de seuil ou prétendre mesurer un coût isolé sans protocole adapté. Indiquer les tests non réalisables, notamment si Pylint, Graphviz ou un navigateur manquent. Ne publier ni jetons, ni traces brutes sensibles, ni données d'instance.
-
-### Décision après mesure
-
-Évaluer les points de pression relevés dans [ANALYSE_CODE.md](../analyse_code/ANALYSE_CODE.md). Définir les objectifs et seuils acceptés avec Nicolas, puis isoler les éventuels correctifs D17 (files, rétention, sérialisation, HTTP, latence) dans des patchs ciblés. Ne pas modifier simultanément le scheduler, les droits ou les schémas de messages pour « optimiser » sans preuve. Rejouer le même protocole après chaque optimisation retenue. Un résultat acceptable peut conduire à ne pas modifier le runtime.
-
-### 2026-12-19 — Référence terrain P0012
-
-[Mesures et preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026) : référence nominale acquise. P0014 corrige E0009 dans Benchmark sur copie isolée ; validation terrain attendue. Progression CLI à cadrer séparément. Vérifier trace/registre, multi-navigateurs, saturation/rétention, durée longue ; pas d'optimisation runtime sans preuve. Arbitrage Nicolas avant D01 ; E0008 indépendant.
+Pour toute nouvelle optimisation, reproduire le protocole sur instance temporaire dédiée et composants réels, isoler la pression, consigner version/environnement, CPU/RSS/processus/threads/descendants, latences/volumes/états/pertes/retour au repos ; comparer à conditions constantes. Distinguer consultation HTTP et rendu navigateur, historique et messages métier ; ne publier ni secrets ni traces brutes. Définir les seuils avec Nicolas avant correctif ; ne pas modifier simultanément scheduler, droits ou schémas sans preuve. Les détails du cadrage initial restent en historique.
 
 ## 5. Horizon après stabilisation locale — non engagé
 
 - **D19 — Module AIContext (nouveau chantier, différé après D09)** : adapter le moteur autonome `AIContext` / `AIContextBuilder` à un job déclaré, pilotable via `master`, MasterService et MasterBus, supervisé par MasterKernel. Définir entrées, artefacts Markdown/JSON, accès, état terminal et tests, sans cas particulier supplémentaire dans ModuleController. Le futur `AIContextManager` ou service continu sera étudié seulement si plusieurs contextes, un cache ou une actualisation permanente le justifient. Ne pas confondre ce chantier avec P0005 (générateur autonome hors runtime).
+
+- **D21 — Fiabilité des messages MasterBus** : chantier issu de D17.12 et de la demande de Nicolas. Cadrer après stabilisation locale, avant flux IA critiques et déploiement multi-nœuds ; tag à arbitrer avec lui (D20 si stockage durable nécessaire). Voir [étude proposée](../technique/masterbus/MASTERBUS.md#d21--étude-de-fiabilité-et-de-livraison-proposée). Pas de changement de l’ordre alpha-5.
 
 - D05e relève désormais du tableau §2 (alpha-5) ; le cadrage historique reste accessible. Aucun nouveau droit web n’est implémenté par P0013.
 - D04 distant, D13 (instrumentation ciblée), D16 (contrats métier/instrumentation de l'app) : planification séparée avec leurs limites initiales.
@@ -101,7 +92,9 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 - [x] Valider le socle D09a (catalogue, aide et commande manuelle Pyreverse), P0009 publié.
 - [x] Valider le second module réel Benchmark, P0010, avant la campagne D17.
 - [x] Mesurer la référence nominale D17.1–D17.7b.
-- [ ] Corriger E0009 et réaliser ou accepter explicitement les limites des compléments D17 ; décider du périmètre des correctifs après mesures.
+- [x] Corriger E0009, valider au ThinkPad et publier P0014.
+- [x] Réaliser les compléments mesurés D17.8–D17.12 ; résultats terrain consignés.
+- [ ] Accepter explicitement les limites D17 et la clôture du lot sans correctif runtime (validation P0015) ; les scénarios non couverts restent identifiés.
 - [ ] Compléter ou accepter explicitement les limites des scénarios dégradés D01/D02/D18 avec D12.
 - [ ] Corriger E0008 et valider D05e : UML actualisable, accès restreint, jobs et erreurs cohérents, consultation et Rich non régressifs.
 - [ ] Valider D08, D09b et D10 ; consolider les preuves D12. Toute exclusion du périmètre alpha-5 nécessite un report daté et accepté par Nicolas.
@@ -110,7 +103,7 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 
 ## 7. Point de reprise
 
-19 décembre 2026 — P0013 publié/vérifié, planification alpha-5 inchangée. P0014 proposé et testé isolément : E0009 à valider sur ThinkPad et publier, puis compléter/arbitrer D17 avant E0008 et les autres chantiers alpha-5. Les étapes alpha-6/7 restent prévisionnelles.
+19 décembre 2026 — P0014 publié/vérifié et E0009 validé ; compléments D17.8–D17.12 documentés dans P0015. Prochaine action : validation de la consolidation et acceptation des limites D17 par Nicolas, puis E0008 (lecteur DOT, sans affaiblir les protections). D01 → D02 → D18 → D05e → D08 → D09b → D10 ; D12 transversal. Alpha-5 inchangé, alpha-6/7 prévisionnels.
 
 ## Historique de l’ouverture du document
 
@@ -378,4 +371,46 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 > [Mesures et preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026) : référence nominale acquise. E0009 à corriger dans Benchmark et progression CLI à cadrer séparément. Vérifier trace/registre, multi-navigateurs, saturation/rétention, durée longue ; pas d'optimisation runtime sans preuve. Arbitrage Nicolas avant D01 ; E0008 indépendant.
 >
 > 19 décembre 2026 — P0012 publié/vérifié. P0013 documentaire proposé : tableau par tag et horizon D20 avant LLM ; aucun changement fonctionnel. Reprendre E0009 / D17, puis la séquence alpha-5 du §3 ; E0008 et D05e ouverts. Les étapes alpha-6/7 sont prévisionnelles.
+> "]
+
+## Historique avant P0015 (non actif)
+
+> ["
+> | Ouverture du carnet général | 19 décembre 2026 — P0001 à P0013 publiés et vérifiés ; P0014 proposé |
+>
+> | Base MasterLib vérifiée | [60437a081d3c0a7c14b99311d63ea8e242e261dd](https://github.com/Poparnassus30/MasterLib/commit/60437a081d3c0a7c14b99311d63ea8e242e261dd) |
+>
+> | Chantier fonctionnel suivant | **E0009 / D17** : validation terrain de P0014, puis compléments D17 à mesurer/arbitrer. Voir ordre §2–3. |
+>
+> | 1 | E0009 | Comptage du registre par Benchmark | P0014 testé isolément — validation Nicolas attendue | alpha-5 | Web opérationnel / socle stable | Sonde HTTP réelle : cardinalité exacte de snapshot.registry.entries, absence distincte de 0 ; essai ThinkPad et publication. |
+>
+> | 2 | D17 | Campagne de performance | Partiel — référence nominale mesurée | alpha-5 | Web opérationnel / socle stable | 1000 relevés, 5 jobs COMPLETED, 240/240 HTTP. [Preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026). Trace/registre, multi-navigateurs, saturation, durée longue à compléter/arbitrer. |
+>
+> - **P0014 / E0009 : valider sur le terrain et publier.** Terminer ou arbitrer explicitement les compléments de mesure D17 ; aucune fuite ou optimisation non démontrée.
+>
+> [Mesures et preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026) : référence nominale acquise. P0014 corrige E0009 dans Benchmark sur copie isolée ; validation terrain attendue. Progression CLI à cadrer séparément. Vérifier trace/registre, multi-navigateurs, saturation/rétention, durée longue ; pas d'optimisation runtime sans preuve. Arbitrage Nicolas avant D01 ; E0008 indépendant.
+>
+> - [ ] Corriger E0009 et réaliser ou accepter explicitement les limites des compléments D17 ; décider du périmètre des correctifs après mesures.
+>
+> 19 décembre 2026 — P0013 publié/vérifié, planification alpha-5 inchangée. P0014 proposé et testé isolément : E0009 à valider sur ThinkPad et publier, puis compléter/arbitrer D17 avant E0008 et les autres chantiers alpha-5. Les étapes alpha-6/7 restent prévisionnelles.
+>
+> - Ordre de référence proposé pour alpha-5 : E0009 → D17 (compléments) → E0008 → D01 → D02 → D18 → D05e → D08 → D09b → D10. D12 transversal. D05e après D18 pour disposer d'un cycle de vie fiable avant d'exposer une nouvelle action ; ce placement précis est à confirmer avant l'implémentation. D09a et D05a–d acquis ; ne pas les refaire.
+>
+> ## 4. D17 — cadrage proposé, avant tout patch de performance
+>
+> ### Phase de mesure
+>
+> - Préparer un outil de benchmark hors runtime de production et une instance temporaire dédiée, avec le vrai Kernel, broker, ServiceIhm et `app_core`. Utiliser les profils de sécurité existants ; aucune simulation des composants mesurés. Relever la version du code, Python, dépendances, OS, CPU, RAM et paramètres.
+> - Comparer une phase au repos, Rich actif, IHM web visible avec trace désactivée, trace activée, puis plusieurs clients. Distinguer l'effet des lectures HTTP de celui du rendu réel dans un navigateur. Les onglets masqués suspendent les demandes de trace ; ne pas assimiler des clients HTTP à des navigateurs.
+> - Exécuter un vrai job Pyreverse full et des jobs successifs, enregistrer les résultats et les états terminaux, puis tester une charge contrôlée jusqu'aux limites de rétention ou de traitement. Conserver le cas nominal séparé des essais de saturation.
+> - Mesurer la CPU/RAM et le nombre de processus/threads, le temps de requête (dont médiane et percentiles adaptés), les octets et fréquences de snapshots/trace, les pertes/écarts de séquence, les réponses HTTP, la progression des jobs, la taille/évolution du registre et les temps de retour au repos. Mesurer les descendants du runtime Pyreverse et Graphviz, pas seulement les processus enregistrés. La trace désactivée dans l'IHM n'éteint pas le journal du broker.
+> - Comparer les résultats à environnement constant ; ne pas imposer de seuil ou prétendre mesurer un coût isolé sans protocole adapté. Indiquer les tests non réalisables, notamment si Pylint, Graphviz ou un navigateur manquent. Ne publier ni jetons, ni traces brutes sensibles, ni données d'instance.
+>
+> ### Décision après mesure
+>
+> Évaluer les points de pression relevés dans [ANALYSE_CODE.md](../analyse_code/ANALYSE_CODE.md). Définir les objectifs et seuils acceptés avec Nicolas, puis isoler les éventuels correctifs D17 (files, rétention, sérialisation, HTTP, latence) dans des patchs ciblés. Ne pas modifier simultanément le scheduler, les droits ou les schémas de messages pour « optimiser » sans preuve. Rejouer le même protocole après chaque optimisation retenue. Un résultat acceptable peut conduire à ne pas modifier le runtime.
+>
+> ### 2026-12-19 — Référence terrain P0012
+>
+> [Mesures et preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026) : référence nominale acquise. P0014 corrige E0009 dans Benchmark sur copie isolée ; validation terrain attendue. Progression CLI à cadrer séparément. Vérifier trace/registre, multi-navigateurs, saturation/rétention, durée longue ; pas d'optimisation runtime sans preuve. Arbitrage Nicolas avant D01 ; E0008 indépendant.
 > "]
