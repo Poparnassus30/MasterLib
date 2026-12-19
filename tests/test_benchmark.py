@@ -58,7 +58,7 @@ class BenchmarkTests(unittest.TestCase):
                 self.assertEqual(report.read_bytes(), previous)
 
     def test_snapshot_projection_and_redaction(self):
-        data = {"revision": 4, "token": "secret", "registry": {"entries": {"secret": {}}},
+        data = {"revision": 4, "token": "secret", "snapshot": {"registry": {"entries": {"secret": {}}}},
                 "availability": {"connected": True, "stale": False},
                 "metrics": {"metrics_sequence": 9, "system": {"cpu_percent": 5},
                             "processes": {"private": {"cpu_percent": 2, "memory_rss_bytes": 100},
@@ -69,6 +69,22 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(summary["registry_entries"], 1)
         self.assertNotIn("secret", json.dumps(summary))
         self.assertNotIn("private", json.dumps(summary))
+
+    def test_registry_entries_missing_empty_and_invalid(self):
+        for data, expected in (
+            ({"snapshot": {"registry": {"entries": {}}}}, 0),
+            ({"snapshot": {"registry": {"entries": {"a": {}, "b": {}}}}}, 2),
+            ({"snapshot": {"registry": {}}}, None),
+            ({"snapshot": {"registry": {"entries": None}}}, None),
+            ({"snapshot": {"registry": {"entries": []}}}, None),
+            ({"snapshot": {"registry": None}}, None),
+            ({"snapshot": None}, None),
+            ({"registry": {"entries": {"legacy": {}}}}, None),
+            ({}, None),
+        ):
+            with self.subTest(data=data):
+                summary = summarize_snapshot(data)
+                self.assertEqual(summary["registry_entries"], expected)
 
     def test_validation_statistics_and_output(self):
         for duration, interval in ((0, 1), (float("nan"), 1), (2, 0), (601, 1)):

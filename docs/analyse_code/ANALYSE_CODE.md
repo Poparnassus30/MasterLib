@@ -106,6 +106,8 @@ Contrats publics spécialisés : [sécurité](https://github.com/Poparnassus30/M
 
 2026-12-19 — P0012 : [preuves D17](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026), 1000 relevés, 5 jobs COMPLETED, 240 HTTP 200. E0009 : compte registre au mauvais niveau JSON. Broker : 7→8 threads après jobs, 9 avec Rich puis 8 sans Rich ; RSS +6,24 Mio sur ≈30 min, pas de fuite démontrée. Pas de correctif runtime justifié ; rétention, durée longue, trace et saturation à tester. Les risques ci-dessus et D01/D02/D18/D12 restent ouverts.
 
+2026-12-19 — P0014 : E0009 reproduit (HTTP 200, 0/21) et projection Benchmark corrigée isolément ; [preuves](../technique/mastermodule/benchmark/BENCHMARK.md#p0014--contrôle-isolé-e0009). Aucun changement runtime.
+
 ### 4. Preuves de référence de la revue
 
 | Essai | Résultat et conditions |

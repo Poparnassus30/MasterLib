@@ -262,3 +262,14 @@ Signature et arbre comparés au patch P0012 lors de la vérification GitHub ; t�
 - Périmètre : `CARNET_ROUTE` tableau de référence et conditions de publication, D05e et D20, E0008/E0009, projection alpha-6/7 (prévision), D19 à arbitrer ; `INDEX_CHANTIERS` navigation D05/D20, `context.json` profil D20, `README` descriptions datées, `SUIVI_PATCHS` preuves. Séquence proposée : D05e après D18 pour limiter les risques de cycle de vie ; confirmation avant implémentation. Aucune clôture de chantier ni décision backend/LLM.
 - Méthodes/règles communes, suivi des versions (aucun nouveau tag), analyses, fiches techniques existantes, archives et code inchangés ; aucun patch ReineRouge, D16 reste chez son propriétaire. Les états et textes remplacés sont conservés en historique.
 - Contrôles isolés : diff, application indexée et réversion sur arbre P0012 ; contextes général/D17/D05/D20 seul et conjoint, budget 65 000 caractères, tableau et point de reprise présents, omissions facultatives explicites. Aucun test runtime rejoué, documentation uniquement. Validation, commit signé et push Nicolas à confirmer. Prochain patch fonctionnel E0009/D17.
+
+## 2026-12-19 — P0013 publié et vérifié
+
+MasterLib `60437a081d3c0a7c14b99311d63ea8e242e261dd`, parent `54bf71fb92c5b7a14436de9f238a4d8a710e91a7`, arbre `f75c5f90994154339c7aecf8467826f1ef9279e5`, 17:42:19 UTC. Signature valide, patch livré réversé/réappliqué : arbres P0012/P0013 identiques. Aucun tag.
+
+## 2026-12-19 — P0014 / E0009-D17
+
+- Base : MasterLib P0013 ci-dessus ; ReineRouge `43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df` signé/vérifié, inchangé. Arbres exacts reconstruits ; état local Nicolas à contrôler.
+- `masterlib_profile.py` : compter `snapshot.registry.entries`, null si absent/invalide, 0 si vide ; deux fichiers de tests. Avant : HTTP réel 0/21 ; après : 7/7 Benchmark, 4/4 web, 6/6 MasterContext, CLI sonde 5/5 HTTP 200, 21/21 entrées. [Détail des preuves](../technique/mastermodule/benchmark/BENCHMARK.md#p0014--contrôle-isolé-e0009).
+- Bilan : BENCHMARK contrat/preuves ; ANALYSE_ERREUR cause/état, ANALYSE_CODE constat, CARNET_ROUTE reprise, README index/historiques, SUIVI_PATCHS publication/bilan. Méthodes/règles, architecture/index, context.json, autres fiches, versions/archives inchangés (aucun déclencheur), aucun document ajouté ni patch ReineRouge.
+- Diff, liens, application/réversion, contextes général/D17 seul/conjoint contrôlés. Aucun changement de serveur, droits, métriques ni schéma. Validation ThinkPad et publication Nicolas attendues ; D17 partiel, E0008 et compléments non traités.

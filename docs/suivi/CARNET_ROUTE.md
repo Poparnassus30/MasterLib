@@ -2,12 +2,12 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0012 publiés et vérifiés ; P0013 documentaire proposé |
+| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0013 publiés et vérifiés ; P0014 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Tag cible courant | `v0.1.0-alpha-5` — supervision web opérationnelle et socle local stabilisé ; publication conditionnée aux critères §6 |
-| Base MasterLib vérifiée | [54bf71fb92c5b7a14436de9f238a4d8a710e91a7](https://github.com/Poparnassus30/MasterLib/commit/54bf71fb92c5b7a14436de9f238a4d8a710e91a7) |
+| Base MasterLib vérifiée | [60437a081d3c0a7c14b99311d63ea8e242e261dd](https://github.com/Poparnassus30/MasterLib/commit/60437a081d3c0a7c14b99311d63ea8e242e261dd) |
 | Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
-| Chantier fonctionnel suivant | **E0009 / D17** : correctif de mesure Benchmark, puis arbitrage des compléments D17. Voir ordre §2–3. |
+| Chantier fonctionnel suivant | **E0009 / D17** : validation terrain de P0014, puis compléments D17 à mesurer/arbitrer. Voir ordre §2–3. |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
 2026-12-19 — Carnet propriétaire des Dxx MasterLib ; les états historiques d’intégration sont conservés. Depuis P0008-r2, les chantiers métier (notamment D16) relèvent du [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Les preuves historiques et l’archive alpha-4 restent inchangées.
@@ -26,7 +26,7 @@ Tag cible ≠ tag publié ; alpha-5/6/7 abrègent `v0.1.0-alpha-5`, `v0.1.0-alph
 | --- | --- | --- | --- | --- | --- | --- |
 | Acquis | D05a–D05d | Supervision web, registre, UML, trace MasterBus | D05a à D05d validés visuellement et publiés | alpha-5 | Web opérationnel / socle stable | Serveur local, registre, UML, trace validés ; conserver Rich. |
 | Acquis | D09a | Contrat générique des modules | Validé et publié | alpha-5 | Web opérationnel / socle stable | P0009–P0011 : Pyreverse et Benchmark autonomes/manuels ; pilotage programmatique isolé ; aide dynamique validée. |
-| 1 | E0009 | Comptage du registre par Benchmark | Ouvert — à corriger | alpha-5 | Web opérationnel / socle stable | Lire snapshot.registry ; vérifier sur réponse réelle et par tests. |
+| 1 | E0009 | Comptage du registre par Benchmark | P0014 testé isolément — validation Nicolas attendue | alpha-5 | Web opérationnel / socle stable | Sonde HTTP réelle : cardinalité exacte de snapshot.registry.entries, absence distincte de 0 ; essai ThinkPad et publication. |
 | 2 | D17 | Campagne de performance | Partiel — référence nominale mesurée | alpha-5 | Web opérationnel / socle stable | 1000 relevés, 5 jobs COMPLETED, 240/240 HTTP. [Preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026). Trace/registre, multi-navigateurs, saturation, durée longue à compléter/arbitrer. |
 | 3 | E0008 | Anomalie de lecture UML | Ouvert — à corriger | alpha-5 | Web opérationnel / socle stable | Corriger lecteur DOT ; contrôler vrai job full et non-régression UML. |
 | 4 | D01 | Arrêt et nettoyage | Partiel — arrêt normal validé | alpha-5 | Web opérationnel / socle stable | Arrêt avec job actif, délais, threads/enfants, zéro orphelin et registre terminal exact. |
@@ -56,7 +56,7 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 
 ## 3. Ordre de travail retenu pour la reprise
 
-- **Prochain patch fonctionnel : E0009 / D17.** Terminer ou arbitrer explicitement les compléments de mesure D17 ; aucune fuite ou optimisation non démontrée.
+- **P0014 / E0009 : valider sur le terrain et publier.** Terminer ou arbitrer explicitement les compléments de mesure D17 ; aucune fuite ou optimisation non démontrée.
 - Ordre de référence proposé pour alpha-5 : E0009 → D17 (compléments) → E0008 → D01 → D02 → D18 → D05e → D08 → D09b → D10. D12 transversal. D05e après D18 pour disposer d'un cycle de vie fiable avant d'exposer une nouvelle action ; ce placement précis est à confirmer avant l'implémentation. D09a et D05a–d acquis ; ne pas les refaire.
 - La publication alpha-5 exige validation ou arbitrage explicite des limites §6, régression des acquis, puis archive et tag signé par Nicolas. Aucun chantier simplement différé n'est considéré résolu ; toute modification du tag cible ou de l'ordre doit être datée et motivée avec Nicolas.
 - Ensuite : D20 MasterData (cadre et stockage minimal), puis moteur LLM et intégration D16 ReineRouge ; aucun LLM intégré avant le stockage validé. D19 reste après D09, tag à arbitrer. Les autres horizons restent identifiables, non affectés.
@@ -78,7 +78,7 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 
 ### 2026-12-19 — Référence terrain P0012
 
-[Mesures et preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026) : référence nominale acquise. E0009 à corriger dans Benchmark et progression CLI à cadrer séparément. Vérifier trace/registre, multi-navigateurs, saturation/rétention, durée longue ; pas d'optimisation runtime sans preuve. Arbitrage Nicolas avant D01 ; E0008 indépendant.
+[Mesures et preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026) : référence nominale acquise. P0014 corrige E0009 dans Benchmark sur copie isolée ; validation terrain attendue. Progression CLI à cadrer séparément. Vérifier trace/registre, multi-navigateurs, saturation/rétention, durée longue ; pas d'optimisation runtime sans preuve. Arbitrage Nicolas avant D01 ; E0008 indépendant.
 
 ## 5. Horizon après stabilisation locale — non engagé
 
@@ -110,7 +110,7 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 
 ## 7. Point de reprise
 
-19 décembre 2026 — P0012 publié/vérifié. P0013 documentaire proposé : tableau par tag et horizon D20 avant LLM ; aucun changement fonctionnel. Reprendre E0009 / D17, puis la séquence alpha-5 du §3 ; E0008 et D05e ouverts. Les étapes alpha-6/7 sont prévisionnelles.
+19 décembre 2026 — P0013 publié/vérifié, planification alpha-5 inchangée. P0014 proposé et testé isolément : E0009 à valider sur ThinkPad et publier, puis compléter/arbitrer D17 avant E0008 et les autres chantiers alpha-5. Les étapes alpha-6/7 restent prévisionnelles.
 
 ## Historique de l’ouverture du document
 
@@ -360,4 +360,22 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 > - [ ] Confirmer le périmètre exact de l'alpha suivante, notamment D08 à D10 et les reports.
 >
 > 19 décembre 2026 — P0011 publié/vérifié. P0012 proposé : référence nominale D17.1–7b mesurée ; E0009 ouvert, progression CLI à cadrer, compléments à arbitrer avant D01. E0008 reste ouvert, D09b après D08.
+> "]
+
+## Historique avant P0014 (non actif)
+
+> ["
+> | Ouverture du carnet général | 19 décembre 2026 — P0001 à P0012 publiés et vérifiés ; P0013 documentaire proposé |
+>
+> | Base MasterLib vérifiée | [54bf71fb92c5b7a14436de9f238a4d8a710e91a7](https://github.com/Poparnassus30/MasterLib/commit/54bf71fb92c5b7a14436de9f238a4d8a710e91a7) |
+>
+> | Chantier fonctionnel suivant | **E0009 / D17** : correctif de mesure Benchmark, puis arbitrage des compléments D17. Voir ordre §2–3. |
+>
+> | 1 | E0009 | Comptage du registre par Benchmark | Ouvert — à corriger | alpha-5 | Web opérationnel / socle stable | Lire snapshot.registry ; vérifier sur réponse réelle et par tests. |
+>
+> - **Prochain patch fonctionnel : E0009 / D17.** Terminer ou arbitrer explicitement les compléments de mesure D17 ; aucune fuite ou optimisation non démontrée.
+>
+> [Mesures et preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026) : référence nominale acquise. E0009 à corriger dans Benchmark et progression CLI à cadrer séparément. Vérifier trace/registre, multi-navigateurs, saturation/rétention, durée longue ; pas d'optimisation runtime sans preuve. Arbitrage Nicolas avant D01 ; E0008 indépendant.
+>
+> 19 décembre 2026 — P0012 publié/vérifié. P0013 documentaire proposé : tableau par tag et horizon D20 avant LLM ; aucun changement fonctionnel. Reprendre E0009 / D17, puis la séquence alpha-5 du §3 ; E0008 et D05e ouverts. Les étapes alpha-6/7 sont prévisionnelles.
 > "]

@@ -71,6 +71,38 @@ class WebIhmLocalTests(unittest.TestCase):
         return status, body
 
     @unittest.skipUnless(os.name == "posix", "Supervision des processus POSIX")
+    def test_benchmark_registry_projection_real_http(self):
+        import psutil
+        from mastermodule.module.module_benchmark.masterlib_profile import (
+            MasterLibSnapshotProbe, summarize_snapshot,
+        )
+
+        try:
+            self.cli("start")
+            data = self.wait_endpoint()
+            headers = {"Authorization": "Bearer " + data["token"]}
+            status, body = self.get(data, "/api/snapshot", headers)
+            self.assertEqual(status, 200)
+            payload = json.loads(body)
+            count = len(payload["snapshot"]["registry"]["entries"])
+            self.assertGreater(count, 0)
+            self.assertEqual(summarize_snapshot(payload)["registry_entries"], count)
+
+            # Exercise the actual authenticated Benchmark HTTP probe as well.
+            process = psutil.Process(data["pid"])
+            sample = MasterLibSnapshotProbe(self.endpoint).sample([{
+                "pid": process.pid, "created_at_epoch": process.create_time(),
+            }])
+            self.assertEqual(sample["status"], 200)
+            self.assertIsNone(sample["error"])
+            self.assertGreater(sample["snapshot"]["registry_entries"], 0)
+            if sample["snapshot"]["revision"] == payload["revision"]:
+                self.assertEqual(sample["snapshot"]["registry_entries"], count)
+        finally:
+            self.cli("stop", check=False)
+        self.assertFalse(self.endpoint.exists())
+
+    @unittest.skipUnless(os.name == "posix", "Supervision des processus POSIX")
     def test_supervision_access_restart_and_stop(self):
         try:
             self.cli("start")

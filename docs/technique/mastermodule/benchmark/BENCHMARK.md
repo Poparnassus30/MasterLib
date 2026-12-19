@@ -25,7 +25,7 @@ python3 main.py --pid 1234 --phase snapshot_http --duration 30 --interval 1   --
 
 Le profil lit l'endpoint avec le validateur existant, vérifie que le PID web appartient aux processus observés, puis effectue uniquement GET /api/snapshot sur loopback authentifié (sans redirection ni proxy). Il conserve statut HTTP, durée, taille de réponse, fraîcheur, séquence de métriques, révision, nombre d'entrées registre et agrégats numériques des métriques internes. Ni jeton, ni réponse brute, ni chemins ou identifiants du registre ne sont conservés. Une lecture HTTP constitue elle-même une charge ; elle n'est pas un rendu graphique et ne doit pas être activée dans la phase de repos pur. Les sauts de séquence ne sont pas assimilables à des pertes de bus.
 
-2026-12-19 — E0009 : le champ `registry_entries` est actuellement erroné sur le vrai endpoint, voir [analyse des erreurs](../../../analyse_erreur/ANALYSE_ERREUR.md). Ne pas exploiter ce compteur dans les rapports v1 de cette campagne ; les autres mesures restent utilisables. Correction à proposer.
+2026-12-19 — P0014 (E0009) : le profil lit le dictionnaire `snapshot.registry.entries` du corps HTTP. `registry_entries` est sa cardinalité, 0 seulement si le dictionnaire est vide et `null` si la structure est absente ou invalide. Les mesures de disponibilité, révision, métriques et latence restent inchangées ; aucune entrée individuelle ni réponse brute enregistrée. Les rapports antérieurs à P0014 de la campagne D17.6 restent erronés sur ce compteur ; ne pas les réinterpréter. Correctif vérifié isolément, validation terrain attendue.
 
 ## Phases suivantes (D17)
 
@@ -76,7 +76,16 @@ P0012 — terrain Nicolas, ThinkPad P15 Gen1, dépôt MasterLib `7b5f2b0c1f2fae6
 
 ### Suites et limites
 
-Référence nominale acquise, pas de modification du runtime justifiée par ces essais ; comparer les futurs patchs au même protocole. E0009 à corriger et rejouer le comptage réel du registre, distinguer donnée absente de zéro. Demande d'amélioration de convivialité : indicateur de progression autonome (relevés effectués, durée estimée/restante, fin/erreur), sans modifier le résultat JSON ni multiplier les événements du bus ; à cadrer séparément. Mesurer les volumes/fréquences de trace, curseur et pertes, multi-navigateurs visibles (distincts de sondes HTTP), rétention/saturation contrôlée, longue durée ; aucun seuil, report ou clôture complète D17 décidé. Voir [carnet](../../../suivi/CARNET_ROUTE.md) et [analyse du code](../../../analyse_code/ANALYSE_CODE.md).
+Référence nominale acquise, pas de modification du runtime justifiée par ces essais ; comparer les futurs patchs au même protocole. E0009 corrigé dans la proposition P0014 et testé isolément sur HTTP réel ; rejouer la sonde sur ThinkPad pour validation terrain. Demande d'amélioration de convivialité : indicateur de progression autonome (relevés effectués, durée estimée/restante, fin/erreur), sans modifier le résultat JSON ni multiplier les événements du bus ; à cadrer séparément. Mesurer les volumes/fréquences de trace, curseur et pertes, multi-navigateurs visibles (distincts de sondes HTTP), rétention/saturation contrôlée, longue durée ; aucun seuil, report ou clôture complète D17 décidé. Voir [carnet](../../../suivi/CARNET_ROUTE.md) et [analyse du code](../../../analyse_code/ANALYSE_CODE.md).
+
+### P0014 — contrôle isolé E0009
+
+2026-12-19 — Base MasterLib P0013 `60437a081d3c0a7c14b99311d63ea8e242e261dd` ; Linux x86_64, Python 3.12.16, psutil 7.2.2, Rich 15.0.0, Pylint 4.2.0. Avant correction : les deux tests unitaires adaptés/ajoutés échouent sur la projection réelle et les absences/types invalides ; `test_benchmark_registry_projection_real_http` reproduit le défaut sur instance temporaire dédiée (HTTP 200, 0 au lieu de 21 entrées). Après correction, test de la cardinalité sur la vraie réponse, sonde authentifiée et nettoyage de l'endpoint après arrêt.
+
+- `PYTHONPATH="$PWD/src" python -m unittest discover -s tests -p test_benchmark.py -v` : 7/7 (y compris les modes autonome, manuel, programmatique).
+- Même commande avec `-p test_web_ihm_local.py -v` : 4/4 (sonde, droits/refus, redémarrages réels et arrêt) ; `-p test_ai_context.py -v` : 6/6.
+- Essai CLI autonome, instance temporaire distincte, sans PYTHONPATH : `main.py --pid <PID Kernel> --phase E0009 --duration 5 --interval 1 --web-endpoint <endpoint privé> --output <nouveau JSON>`. 5/5 HTTP 200, 21 entrées à chaque relevé, concordance avec les réponses réelles (révisions 5 et 6), 0 intervalle manqué et relevé incomplet, jeton absent du rapport, arrêt confirmé. Pas de nouvelle mesure de performance comparable D17.6.
+- Validation Nicolas : contrôler base/propreté, appliquer P0014, rejouer les tests dont la sonde HTTP réelle isolée sur ThinkPad ; transmettre les compteurs sans jeton ni réponse brute. La suite intégrale, E0008, le métier ReineRouge, trace multi-navigateurs, saturation/rétention, endurance et progression CLI ne sont pas rejoués/traités. Aucun seuil validé, D17 reste partiel.
 
 ### Références des preuves conservées hors Git
 
@@ -116,4 +125,12 @@ Empreintes SHA-256 des fichiers transmis le 19 décembre, pour rapprochement/rep
 > 2026-12-19 — P0007 introduit l’instrument autonome dans `src/mastermodule/module/module_benchmark/`. P0010 propose son admission comme job déclaré via le contrat D09a publié en P0009. Une seule implémentation de la collecte Linux ; aucun package MasterTools. Le profil MasterLib reste facultatif et ServiceIhm reste la source des métriques internes.
 >
 > ## Mode intégré — P0010 (validation terrain attendue)
+> "]
+
+## Historique avant P0014 (non actif)
+
+> ["
+> 2026-12-19 — E0009 : le champ `registry_entries` est actuellement erroné sur le vrai endpoint, voir [analyse des erreurs](../../../analyse_erreur/ANALYSE_ERREUR.md). Ne pas exploiter ce compteur dans les rapports v1 de cette campagne ; les autres mesures restent utilisables. Correction à proposer.
+>
+> Référence nominale acquise, pas de modification du runtime justifiée par ces essais ; comparer les futurs patchs au même protocole. E0009 à corriger et rejouer le comptage réel du registre, distinguer donnée absente de zéro. Demande d'amélioration de convivialité : indicateur de progression autonome (relevés effectués, durée estimée/restante, fin/erreur), sans modifier le résultat JSON ni multiplier les événements du bus ; à cadrer séparément. Mesurer les volumes/fréquences de trace, curseur et pertes, multi-navigateurs visibles (distincts de sondes HTTP), rétention/saturation contrôlée, longue durée ; aucun seuil, report ou clôture complète D17 décidé. Voir [carnet](../../../suivi/CARNET_ROUTE.md) et [analyse du code](../../../analyse_code/ANALYSE_CODE.md).
 > "]

@@ -33,13 +33,16 @@ def summarize_snapshot(data):
     rows = [v for v in processes.values() if isinstance(v, dict)]
     system = metrics.get("system", {})
     availability = data.get("availability", {})
-    registry = data.get("registry", {}).get("entries", {})
+    # The HTTP envelope separates supervision state (snapshot) from metrics.
+    snapshot = data.get("snapshot")
+    registry = snapshot.get("registry") if isinstance(snapshot, dict) else None
+    entries = registry.get("entries") if isinstance(registry, dict) else None
     return {
         "revision": _number(data.get("revision")),
         "metrics_sequence": _number(metrics.get("metrics_sequence")),
         "host_cpu_percent": _number(system.get("cpu_percent")),
         "host_memory_used_bytes": _number(system.get("memory_used_bytes")),
-        "registry_entries": len(registry) if isinstance(registry, dict) else None,
+        "registry_entries": len(entries) if isinstance(entries, dict) else None,
         "registered_cpu_percent_one_core": _aggregate(r.get("cpu_percent") for r in rows),
         "registered_rss_bytes": _aggregate(r.get("memory_rss_bytes") for r in rows),
         "connected": availability.get("connected") is True,
