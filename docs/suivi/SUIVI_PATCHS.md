@@ -184,3 +184,18 @@ P0008 initial suspendu avant application ; P0008-r2 le remplace. Bases exactes P
 - `REGLES_MASTERLIB`, nouveau `REGLES_APP_CORE`, fiches `MASTERMODULE`, `BENCHMARK`, `MASTERCONTEXT`, `MASTERLIB`, `UTILISER_MASTERLIB` : règles et contrats du socle, preuve terrain, validation spécifique, contexte consommateur futur.
 - `CARNET_ROUTE`, `INDEX_CHANTIERS`, `ANALYSE_CODE`, `ARCHITECTURE`, `ANALYSE_ERREUR`, `SUIVI_VERSIONS`, `SUIVI_PATCHS`, `README`, `context.json` : propriété locale, planning et navigation ; preuves historiques conservées, configuration de sélection distincte.
 - Anciennes archives/carnets de supervision, autres fiches, code, tests et packaging inchangés ; pas de nouvelle implémentation ou publication de version.
+
+## 2026-12-19 — P0008-r2 publié et vérifié
+
+MasterLib `f0d537b085f205d1342f8c1b6a1fe12b1efe2146` (parent `ed3c413efe73b32f70a7e18753591423773b81f9`, arbre `096d6362d2cad3ef19c78b5305d8201ac3d0f838`). ReineRouge `43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df` (parent `65648681c58a2b6e6fa1c99ef5cf9637000c03fc`, arbre `59c3b4ca490e0e1464b705437434e60bf9ce026b`). Signatures valides et arbres identiques aux copies vérifiées. Séparation documentaire actée ; aucune mise à jour de ReineRouge pour P0009.
+
+## 2026-12-19 — P0009 / D09a, socle déclaratif
+
+Base MasterLib `f0d537b085f205d1342f8c1b6a1fe12b1efe2146`. Schéma v1, catalogue isolant les invalides, aide et routage manuels, validation programmatique indépendante à l’admission/runtime, chemins génériques, Pyreverse autonome. Aucun nouveau module livré/activé ; Benchmark sera admis après validation terrain. D08/D09b/D18 inchangés.
+
+Contrôles : 66 tests avant (65 réussis, E0008), 74 après (73 réussis, même E0008, nœud DOT synthétique `__astroid_synthetic.mmap` dupliqué sur rapport full de la base), Python 3.12.16 / Pylint 4.2.0 / psutil 7.2.2 / Graphviz ; 8 nouveaux tests dont job Kernel réel CLI/client public et Pyreverse autonome. Roue installée hors dépôt, aide, vrai job et copie réussis. Vérification diff/réversion et contexte ciblé effectué sur copie isolée. Aucun nouveau tag ni validation ThinkPad ; publication par Nicolas.
+
+### Bilan documentaire
+
+- `MASTERMODULE`, `MASTERBOOT`, `UTILISER_MASTERLIB`, `BENCHMARK` : contrat et étapes réelles ; `ANALYSE_CODE`, `ARCHITECTURE`, `INDEX_CHANTIERS`, `ANALYSE_ERREUR` : constats au SHA et E0008. `CARNET_ROUTE`, `SUIVI_PATCHS`, `README` : état et preuves.
+- Règles/méthodes, context.json, versions, archives et autres fiches : inchangés ; aucun contrat de sécurité/cycle de vie modifié. ReineRouge inchangé.

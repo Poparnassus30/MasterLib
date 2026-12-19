@@ -38,7 +38,7 @@ class JobTerminalTests(unittest.TestCase):
         controller._ready_events = {}
         controller._slots = threading.BoundedSemaphore(1)
         controller._slots.acquire()
-        controller._run_job("job-abc", "pyreverse", "pyreverse.analyze", None, {},
+        controller._run_job("job-abc", "pyreverse", "pyreverse.analyze", {},
                             self.job.meta["request_context"], self.job)
         self.assertEqual(self.job.status, "cancelled")
         self.assertEqual(self.job.state, EntryState.STOPPED.value)

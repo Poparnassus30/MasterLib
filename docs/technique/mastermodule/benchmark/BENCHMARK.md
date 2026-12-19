@@ -36,3 +36,5 @@ P0007 vérifie l'instrument, pas les performances cibles. Sur environnement isol
 > ["
 > 2026-12-19 — P0007 introduit le premier instrument de mesure, dans `src/mastermodule/module/module_benchmark/`. C'est un outil destiné à devenir un module ; aucune dépendance au runtime pour la collecte Linux, aucun manifeste ni admission par ModuleController avant D09. Une seule implémentation ; aucun package MasterTools créé. Le mode intégré et le contrat execute/payload seront définis en D09. ServiceIhm reste la source des métriques internes.
 > "]
+
+2026-12-19 — P0009 prépare le socle générique et teste un module supplémentaire isolé, sans modifier Benchmark ni son rapport. Son manifeste et adaptateur intégré sont le prochain lot D09a après validation terrain ; `master benchmark` n’est pas encore disponible. La CLI autonome reste celle de P0007.

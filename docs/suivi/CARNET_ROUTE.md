@@ -2,12 +2,12 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0007 publiés, P0008-r2 proposé |
+| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0008-r2 publiés ; P0009 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Cible en discussion | `v0.1.0-alpha-5` ; périmètre à confirmer après les essais |
-| Base MasterLib vérifiée | [ed3c413efe73b32f70a7e18753591423773b81f9](https://github.com/Poparnassus30/MasterLib/commit/ed3c413efe73b32f70a7e18753591423773b81f9) |
-| Base ReineRouge vérifiée | [65648681c58a2b6e6fa1c99ef5cf9637000c03fc](https://github.com/Poparnassus30/reinerouge/commit/65648681c58a2b6e6fa1c99ef5cf9637000c03fc) |
-| Chantier fonctionnel suivant | **D09a — contrat générique et commandes manuelles**, prérequis de l'intégration Benchmark ; D17 reste ouvert. |
+| Base MasterLib vérifiée | [f0d537b085f205d1342f8c1b6a1fe12b1efe2146](https://github.com/Poparnassus30/MasterLib/commit/f0d537b085f205d1342f8c1b6a1fe12b1efe2146) |
+| Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
+| Chantier fonctionnel suivant | **D09a / P0009** : socle déclaratif et Pyreverse ; valider sur ThinkPad puis intégrer Benchmark dans un patch distinct. |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
 2026-12-19 — Carnet propriétaire des Dxx MasterLib ; les états historiques d’intégration sont conservés. Depuis P0008-r2, les chantiers métier (notamment D16) relèvent du [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Les preuves historiques et l’archive alpha-4 restent inchangées.
@@ -30,7 +30,7 @@ Les statuts et preuves historiques sont repris du carnet de supervision et de la
 | D06 | Validé sur le parcours observé | Projection du job, modes, identifiants, provenance d'origine et artefacts filtrés ; UUID commun au job et à son processus (`7f4e34e`). Retester lors d'un changement du modèle ou du runtime. |
 | D07 | Validé sur la reconnexion locale | Générations, révisions stables, reprise sur rupture/saut et métriques séparées (`3fc5885`). Aucun rejeu durable garanti. |
 | D08 | Ouvert | Définir et appliquer AUTO/MANUAL/OFF aux services éligibles, refus, transitions et sort des jobs actifs. Ne pas confondre modes de service et exécution job/service ; politique distribuée séparée. |
-| D09 | Ouvert, subdivisé | D09a : découverte/aide/manuel et soumission programmatique génériques ; autonomie, compatibilité Pyreverse et admission Benchmark. D09b : déclenchements automatiques autorisés après D08. |
+| D09 | En cours — P0009 proposé | D09a : catalogue/manuel/programmatique génériques et Pyreverse testés isolément ; validation terrain puis admission Benchmark. D09b : déclenchements automatiques après D08. |
 | D10 | Ouvert | Relire et valider dans un nouvel objet de configuration, appliquer/remplacer la dernière version valide de façon cohérente ; tester ajout, suppression, erreur et correction. |
 | D11 | Correctif publié, essai isolé réussi | Ressources du paquet, roue installée hors dépôt, démarrage et job full validés historiquement (`28f6efd`). Vérifier lors de changements d'emballage ; dépendances de modules historiques à examiner lors de leur activation. |
 | D12 | Partiel — transversal | Intégration reproductible des pannes, reconnexions, droits, annulation et charge ; capitaliser les tests D17/D01/D02/D18. La revue a recensé 55 tests, 52 exécutés et réussis, trois non exécutés faute de Pylint. |
@@ -54,8 +54,8 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 | 0d | P0004 — architecture | Publié et vérifié : cartographie et index technique D01–D18. |
 | 0e | P0005 — contexte IA | Publié et vérifié ; reprise inter-LLM validée avec Gemini. |
 | 0f | P0006 — protocole documentaire | Publié et vérifié ; reprise vierge sur contexte D17 réussie. |
-| 0g | P0007/P0008-r2 | Instrument D17 autonome publié ; séparation documentaire et contrat app_core/modules. |
-| 0h | **D09a** | Contrat déclaratif générique, autonomie, aide/manuel et interface programmatique, tests avant admission Benchmark. |
+| 0g | P0007/P0008-r2 | Instrument D17 autonome, séparation documentaire et contrat app_core/modules publiés et vérifiés. |
+| 0h | **D09a** | P0009 : contrat générique et Pyreverse ; après validation terrain, patch d’admission Benchmark. |
 | 1 | D17 | Campagne de référence reproductible et décision sur les optimisations après D09a. |
 | 2 | D01 | Arrêt dégradé et registre terminal vérifiés avec un job actif, sans processus orphelin et avec délais constatés. |
 | 3 | D02 | Panne réelle d'un worker ServiceIhm et reprise vérifiées ; absence de duplication ou état trompeur. |
@@ -109,7 +109,7 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 
 ## 7. Point de reprise
 
-19 décembre 2026 — D05d validé ; P0001–P0007 publiés. P0008-r2 documentaire fixe la frontière des dépôts, le contrat app_core et D09a/b. Ensuite D09a, puis campagne D17. Les mesures de référence et seuils restent ouverts. [Journal MasterLib](SUIVI_PATCHS.md).
+19 décembre 2026 — P0008-r2 publié et vérifié. P0009 propose D09a (catalogue/CLI/admission génériques, Pyreverse autonome et intégré). Benchmark reste autonome jusqu’au patch suivant ; D17 attend la campagne. E0008 : lecture UML web en échec déjà sur la base, à diagnostiquer/corriger séparément.
 
 ## Historique de l’ouverture du document
 
@@ -211,4 +211,24 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 > | 0h | **D09a** | Contrat déclaratif générique, trois modes distingués, aide et commande manuelle découvertes automatiquement ; tests avant admission Benchmark. |
 >
 > 19 décembre 2026 — D05d validé ; P0001–P0007 publiés, reprise inter-LLM et Benchmark autonome validés. Têtes vérifiées : `ed3c413` / `6564868`. P0008 documentaire fixe les exigences D09a/b, pas leur implémentation ; ensuite D09a, puis campagne D17. Les mesures de référence et seuils restent ouverts. Consigner preuves dans le [journal](SUIVI_PATCHS.md).
+> "]
+
+## Historique avant P0009 (non actif)
+
+> ["
+> | Ouverture du carnet général | 19 décembre 2026 — P0001 à P0007 publiés, P0008-r2 proposé |
+>
+> | Base MasterLib vérifiée | [ed3c413efe73b32f70a7e18753591423773b81f9](https://github.com/Poparnassus30/MasterLib/commit/ed3c413efe73b32f70a7e18753591423773b81f9) |
+>
+> | Base ReineRouge vérifiée | [65648681c58a2b6e6fa1c99ef5cf9637000c03fc](https://github.com/Poparnassus30/reinerouge/commit/65648681c58a2b6e6fa1c99ef5cf9637000c03fc) |
+>
+> | Chantier fonctionnel suivant | **D09a — contrat générique et commandes manuelles**, prérequis de l'intégration Benchmark ; D17 reste ouvert. |
+>
+> | D09 | Ouvert, subdivisé | D09a : découverte/aide/manuel et soumission programmatique génériques ; autonomie, compatibilité Pyreverse et admission Benchmark. D09b : déclenchements automatiques autorisés après D08. |
+>
+> | 0g | P0007/P0008-r2 | Instrument D17 autonome publié ; séparation documentaire et contrat app_core/modules. |
+>
+> | 0h | **D09a** | Contrat déclaratif générique, autonomie, aide/manuel et interface programmatique, tests avant admission Benchmark. |
+>
+> 19 décembre 2026 — D05d validé ; P0001–P0007 publiés. P0008-r2 documentaire fixe la frontière des dépôts, le contrat app_core et D09a/b. Ensuite D09a, puis campagne D17. Les mesures de référence et seuils restent ouverts. [Journal MasterLib](SUIVI_PATCHS.md).
 > "]

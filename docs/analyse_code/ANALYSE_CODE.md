@@ -137,3 +137,7 @@ Les tests antérieurs de terrain, les parcours full avec Pylint 3.0.4 et 4.2.0 e
 > ["
 > # Analyse du code et des contrats — MasterLib / ReineRouge
 > "]
+
+## 2026-12-19 — D09a : évolution proposée P0009
+
+Base `f0d537b085f205d1342f8c1b6a1fe12b1efe2146`. Les observations de la revue datée du 18 décembre restent des preuves. Les cas spécifiques à Pyreverse dans `_ROUTED_MODULE_COMMANDS`, l’admission, le chemin reports et la copie CLI sont remplacés dans P0009 par le manifeste versionné (voir fiche MasterModule), sans modifier la supervision, les profils d'accès, ni les formats Pyreverse. Les demandes programmatiques sont revalidées à l’admission, le module exécute dans son processus dédié. D08/D09b/D18 restent ouverts. Le test UML web échoue également avant modification : E0008, à isoler de D09a. Aucun changement de code ReineRouge.

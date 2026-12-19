@@ -5,5 +5,51 @@
   "execution_mode": "job",
   "entrypoint": "main.py",
   "description": "Analyse un arbre Python local et produit des diagrammes de classes et de paquets.",
-  "capabilities": ["python.source.analyze", "diagram.svg", "diagram.dot"]
+  "capabilities": [
+    "python.source.analyze",
+    "diagram.svg",
+    "diagram.dot"
+  ],
+  "schema_version": 1,
+  "default_command": "pyreverse.analyze",
+  "commands": [
+    {
+      "name": "pyreverse.analyze",
+      "description": "Analyse statique Python. Quick produit le format choisi ; full produit SVG et DOT avec la MasterLib active.",
+      "copy_artifacts": true,
+      "arguments": [
+        {
+          "name": "source_path",
+          "flags": [
+            "--source",
+            "--source-path"
+          ],
+          "type": "directory",
+          "required": true,
+          "help": "Dossier local à analyser"
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "choices": [
+            "svg",
+            "dot"
+          ],
+          "default": "svg",
+          "lowercase": true,
+          "help": "Format de quick"
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "choices": [
+            "quick",
+            "full"
+          ],
+          "default": "quick",
+          "help": "Quick analyse la source ; full ajoute MasterLib"
+        }
+      ]
+    }
+  ]
 }

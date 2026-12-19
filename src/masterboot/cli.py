@@ -61,60 +61,43 @@ from pathlib import Path
 from masterservice.errors import ErrorCodes
 
 
-_ROUTED_MODULE_COMMANDS = {
-    "pyreverse": {
-        "commands": ("pyreverse.analyze",),
-        "usage": (
-            "master pyreverse pyreverse.analyze --source DOSSIER "
-            "[--mode {quick,full}] [--format {svg,dot}] [--timeout-seconds SECONDES] "
-            "[--project-root DOSSIER] [--project-name NOM]"
-        ),
-    },
-}
-
-
 def _discover_module_catalog():
-    """Lit les manifestes installés sans importer ni démarrer les modules."""
+    """Lit le catalogue installé, sans importer ni démarrer de module."""
     from mastermodule.catalog import ModuleCatalog
 
-    modules_root = Path(__file__).resolve().parent.parent / "mastermodule" / "module"
-    return ModuleCatalog(modules_root).discover()
+    catalog = ModuleCatalog.installed()
+    return catalog.discover(), catalog.errors
 
 
 def _module_help_epilog() -> str:
-    """Construit la section des jobs à partir du catalogue installé."""
-    lines = [
-        "Jobs module :",
-        "  master <module_id> <commande> --source DOSSIER [options]",
-        "  Options communes actuellement disponibles : --format,",
-        "  --timeout-seconds, --project-root et --project-name. Pour Pyreverse, --mode.",
-        "",
-        "Modules déclarés dans les manifestes :",
-    ]
-    try:
-        modules = _discover_module_catalog()
-    except Exception as exc:
-        lines.append(f"  Catalogue indisponible : {exc}")
-        return "\n".join(lines)
-
+    lines = ["Jobs module : master <module_id> [commande] [options]",
+             "Modules déclarés dans les manifestes :"]
+    modules, errors = _discover_module_catalog()
+    for module_id, (manifest, _) in sorted(modules.items()):
+        state = "job disponible" if manifest.job_available else "non admis"
+        lines.append(f"  {module_id} ({manifest.execution_mode}, {state}) — {manifest.name} : {manifest.description}")
+        if manifest.job_available:
+            for command in manifest.commands:
+                default = " (par défaut)" if command.name == manifest.default_command else ""
+                lines.append(f"    Commande routée : {command.name}{default}")
+            lines.append(f"    Aide : master help {module_id}")
     if not modules:
         lines.append("  Aucun module déclaré.")
-        return "\n".join(lines)
-
-    for module_id, (manifest, _module_root) in sorted(modules.items()):
-        lines.append(
-            f"  {module_id} ({manifest.execution_mode}) — "
-            f"{manifest.name} : {manifest.description}"
-        )
-        routed = _ROUTED_MODULE_COMMANDS.get(module_id)
-        if routed:
-            for command in routed["commands"]:
-                lines.append(f"    Commande routée : {command}")
-            lines.append(f"    Exemple : {routed['usage']}")
-        else:
-            lines.append("    Aucune commande CLI routée pour le moment.")
+    for error in errors:
+        lines.append(f"  Manifeste refusé : {error}")
     return "\n".join(lines)
 
+
+def _command_parser(manifest, command):
+    parser = argparse.ArgumentParser(prog=f"master {manifest.module_id} {command.name}",
+                                     description=command.description, allow_abbrev=False)
+    for argument in command.arguments:
+        argument.add_cli_argument(parser)
+    parser.add_argument("--timeout-seconds", type=int, default=300,
+                        help="Durée maximale du job : 1 à 1800 secondes (défaut 300).")
+    parser.add_argument("--project-root", default=None, help="Racine du projet actif (défaut : dossier courant).")
+    parser.add_argument("--project-name", default=None, help="Nom de l’instance active.")
+    return parser
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -457,7 +440,7 @@ def _cmd_help(args: argparse.Namespace) -> int:
         return 0
 
     try:
-        modules = _discover_module_catalog()
+        modules, errors = _discover_module_catalog()
     except Exception as exc:
         print(f"[MASTER] Catalogue de modules indisponible : {exc}", file=sys.stderr)
         return 1
@@ -479,23 +462,24 @@ def _cmd_help(args: argparse.Namespace) -> int:
     if manifest.capabilities:
         print(f"Capacités : {', '.join(manifest.capabilities)}")
 
-    routed = _ROUTED_MODULE_COMMANDS.get(module_id)
-    if routed:
-        print("Commandes routées :")
-        for command in routed["commands"]:
-            print(f"  {command}")
-        print("Exemple :")
-        print(f"  {routed['usage']}")
-        print("Formats : quick produit le format choisi, full produit SVG et DOT.")
+    if manifest.job_available:
+        for command in manifest.commands:
+            if command.name == manifest.default_command:
+                print(f"Commande par défaut : {command.name}")
+            _command_parser(manifest, command).print_help()
     else:
-        print("Aucune commande CLI routée pour ce module pour le moment.")
+        print("Module découvert, non admis pour les jobs.")
     return 0
 
 
-def _copy_manual_pyreverse_result(project_root: Path, job_id: str, result: dict) -> Path:
+def _copy_manual_module_result(project_root: Path, module_id: str, job_id: str, result: dict) -> Path:
     """Copie les artefacts d’un job CLI dans un espace distinct identifié par job_id."""
-    source_dir = project_root / "data" / "reports" / "pyreverse" / job_id
-    workspace_root = project_root / "tmp" / "module" / "pyreverse"
+    if str(uuid.UUID(job_id)) != job_id:
+        raise ValueError("Identifiant du job invalide.")
+    source_dir = project_root / "data" / "reports" / module_id / job_id
+    workspace_root = project_root / "tmp" / "module" / module_id
+    if source_dir.resolve() != source_dir or workspace_root.resolve() != workspace_root:
+        raise ValueError("Chemin de résultats ou de copie non autorisé.")
     destination = workspace_root / job_id
     staging = workspace_root / f".{job_id}.partial"
 
@@ -510,22 +494,22 @@ def _copy_manual_pyreverse_result(project_root: Path, job_id: str, result: dict)
         copied_names = set()
         for artifact in artifacts:
             if not isinstance(artifact, dict):
-                raise ValueError("Un artefact Pyreverse est invalide.")
+                raise ValueError("Un artefact module est invalide.")
             name = artifact.get("name")
-            if not isinstance(name, str) or Path(name).name != name:
-                raise ValueError("Le nom d’un artefact Pyreverse est invalide.")
+            if not isinstance(name, str) or Path(name).name != name or name in {"", ".", ".."}:
+                raise ValueError("Le nom d’un artefact module est invalide.")
             source = source_dir / name
-            if not source.is_file():
+            if source.is_symlink() or not source.is_file():
                 raise FileNotFoundError(f"Artefact du job absent : {source}")
             shutil.copy2(source, staging / name)
             copied_names.add(name)
 
         manifest = source_dir / "job_manifest.json"
-        if manifest.is_file():
+        if manifest.is_file() and not manifest.is_symlink():
             shutil.copy2(manifest, staging / manifest.name)
             copied_names.add(manifest.name)
         if not copied_names:
-            raise ValueError("Aucun fichier Pyreverse n’a pu être copié.")
+            raise ValueError("Aucun fichier module n’a pu être copié.")
         staging.rename(destination)
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)
@@ -535,47 +519,38 @@ def _copy_manual_pyreverse_result(project_root: Path, job_id: str, result: dict)
 
 def _cmd_module(argv: list[str]) -> int:
     """Soumet un job via MasterBus et attend son événement final."""
-    parser = argparse.ArgumentParser(
-        prog="master <identifiant_module> <commande>",
-        description="Soumet un job au gestionnaire de services du projet local.",
-    )
-    parser.add_argument("module_id", help="Identifiant déclaré dans le manifeste du module.")
-    parser.add_argument("module_command", help="Commande du module, par exemple pyreverse.analyze.")
-    parser.add_argument(
-        "--source", "--source-path", dest="source_path", required=True,
-        help="Dossier local à analyser par Pyreverse.",
-    )
-    parser.add_argument(
-        "--format", choices=("svg", "dot"), default="svg",
-        help="Format de quick (défaut : svg). En mode full, SVG et DOT sont produits.",
-    )
-    parser.add_argument(
-        "--mode", choices=("quick", "full"), default="quick",
-        help="Pyreverse : quick analyse la source, full ajoute la MasterLib active (défaut : quick).",
-    )
-    parser.add_argument(
-        "--timeout-seconds", type=int, default=300,
-        help="Durée maximale du job (1 à 1800 secondes, défaut : 300).",
-    )
-    parser.add_argument(
-        "--project-root", default=None,
-        help="Racine du projet dont le MasterKernel exécutera le job (défaut : dossier courant).",
-    )
-    parser.add_argument(
-        "--project-name", default=None,
-        help="Nom d'instance (défaut : nom du dossier racine).",
-    )
-    args = parser.parse_args(argv)
-
-    if not 1 <= args.timeout_seconds <= 1800:
-        parser.error("--timeout-seconds doit être compris entre 1 et 1800.")
-
+    module_id, *rest = argv
+    modules, errors = _discover_module_catalog()
+    entry = modules.get(module_id)
+    if entry is None:
+        print(f"[MASTER] Module inconnu : {module_id}.", file=sys.stderr)
+        for error in errors:
+            print(f"[MASTER] Manifeste refusé : {error}", file=sys.stderr)
+        return 2
+    manifest, _ = entry
+    if not manifest.job_available:
+        print(f"[MASTER] Module non admis : {module_id}.", file=sys.stderr)
+        return 2
+    if rest and not rest[0].startswith("-"):
+        command_name = rest.pop(0)
+    elif rest in (["--help"], ["-h"]) or not rest and manifest.default_command is None:
+        return _cmd_help(argparse.Namespace(module_id=module_id))
+    else:
+        command_name = manifest.default_command
     try:
-        source_path = Path(args.source_path).expanduser().resolve(strict=True)
-    except (OSError, RuntimeError, ValueError) as exc:
-        parser.error(f"source locale invalide : {exc}")
-    if not source_path.is_dir():
-        parser.error("--source doit désigner un dossier local.")
+        command = manifest.command(command_name)
+    except ValueError as exc:
+        print(f"[MASTER] {exc} Consulter master help {module_id}.", file=sys.stderr)
+        return 2
+    parser = _command_parser(manifest, command)
+    args = parser.parse_args(rest)
+    raw = vars(args).copy()
+    raw.pop("project_root")
+    raw.pop("project_name")
+    try:
+        arguments = command.validate_arguments(raw)
+    except (OSError, RuntimeError, TypeError, ValueError, OverflowError) as exc:
+        parser.error(str(exc))
 
     project_root = _resolve_project_root(args.project_root)
     project_name = args.project_name or project_root.name
@@ -602,14 +577,9 @@ def _cmd_module(argv: list[str]) -> int:
             "masterkernel.service.manager.bus",
             "masterservice.module.job.submit",
             {
-                "module_id": args.module_id,
-                "command": args.module_command,
-                "arguments": {
-                    "source_path": str(source_path),
-                    "format": args.format,
-                    "mode": args.mode,
-                    "timeout_seconds": args.timeout_seconds,
-                },
+                "module_id": module_id,
+                "command": command.name,
+                "arguments": arguments,
                 "request_context": {"origin": "user.manual"},
             },
             timeout=10.0,
@@ -661,14 +631,14 @@ def _cmd_module(argv: list[str]) -> int:
         output_payload = {"topic": final_topic, **final_payload}
         if (
             final_topic == "module.job.completed"
-            and args.module_id == "pyreverse"
+            and command.copy_artifacts
         ):
             try:
                 result = final_payload.get("result")
                 if not isinstance(result, dict):
-                    raise ValueError("Le résultat Pyreverse est absent ou invalide.")
-                workspace_copy = _copy_manual_pyreverse_result(
-                    project_root, job_id, result,
+                    raise ValueError("Le résultat module est absent ou invalide.")
+                workspace_copy = _copy_manual_module_result(
+                    project_root, module_id, job_id, result,
                 )
                 output_payload["workspace_copy_directory"] = str(workspace_copy)
                 print(
@@ -708,8 +678,8 @@ def _cmd_module(argv: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     command_argv = list(sys.argv[1:] if argv is None else argv)
-    built_in_commands = {"start", "status", "stop", "reboot", "update", "upgrade",
-                         "monitor", "web", "init", "help"}
+    from mastermodule.manifest import BUILTIN_COMMANDS
+    built_in_commands = BUILTIN_COMMANDS
     if (
         command_argv
         and command_argv[0] not in built_in_commands

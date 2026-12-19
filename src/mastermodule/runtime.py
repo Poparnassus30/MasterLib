@@ -52,6 +52,8 @@ def main() -> int:
         bus.connect()
         manifest_path = Path(module_root_value) / "manifest.json"
         manifest = ModuleManifest.load(manifest_path)
+        if manifest.module_id != module_id or not manifest.job_available:
+            raise ValueError("Manifeste incompatible avec le job admis.")
         executor = _load_executor(Path(module_root_value).resolve(), manifest)
         bus.publish(READY_TOPIC, {
             "module_id": module_id,
@@ -69,7 +71,10 @@ def main() -> int:
             raise RuntimeError("La commande reçue ne correspond pas à cette instance de module.")
         try:
             with bus.processing(message):
-                result = executor(message.payload, logger=logger)
+                spec = manifest.command(message.payload.get("command"))
+                reserved = {"job_id", "module_id", "command", "output_directory", "request_context"}
+                arguments = spec.validate_arguments({k: v for k, v in message.payload.items() if k not in reserved})
+                result = executor({**message.payload, **arguments}, logger=logger)
             response = {"ok": True, "job_id": job_id, "module_id": module_id, "result": result}
         except Exception as exc:
             logger.exception("Échec du job module.")

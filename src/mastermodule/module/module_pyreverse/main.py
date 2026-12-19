@@ -14,7 +14,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from mastermodule.module.module_pyreverse.provenance import git_provenance, source_fingerprint, tool_versions
+if __name__ == "__main__" and __package__ in (None, ""):
+    from provenance import git_provenance, source_fingerprint, tool_versions
+else:
+    from mastermodule.module.module_pyreverse.provenance import git_provenance, source_fingerprint, tool_versions
 
 
 ALLOWED_FORMATS = frozenset({"svg", "dot"})
@@ -339,3 +342,28 @@ def execute(payload: dict[str, Any], *, logger) -> dict[str, Any]:
         "manifest_path": str(manifest_path),
         "artifacts": artifact_records,
     }
+
+
+def main(argv=None):
+    """CLI autonome ; seules les dépendances Pyreverse/Graphviz sont nécessaires."""
+    import argparse
+    import logging
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--source", "--source-path", required=True, dest="source_path")
+    parser.add_argument("--output", required=True, dest="output_directory", help="Dossier nouveau ou vide")
+    parser.add_argument("--mode", choices=ALLOWED_MODES, default="quick")
+    parser.add_argument("--format", choices=sorted(ALLOWED_FORMATS), default="svg")
+    parser.add_argument("--timeout-seconds", type=int, default=300)
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr)
+    try:
+        result = execute(vars(args), logger=logging.getLogger("pyreverse"))
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"Pyreverse : {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -38,8 +38,10 @@ class ModuleController:
             parent_id=kernel_entry.id,
             meta={"managed_by": "MasterKernel", "transport": "MasterBus"},
         )
-        module_root = Path(__file__).resolve().parent / "module"
-        self.modules = ModuleCatalog(module_root).discover()
+        catalog = ModuleCatalog.installed()
+        self.modules = catalog.discover()
+        for error in catalog.errors:
+            self.system.logger.warning("Manifeste module refusé : %s", error)
         self.module_entries: dict[str, ModuleEntry] = {}
         self._register_catalog()
         self._stop_event = threading.Event()
@@ -76,6 +78,8 @@ class ModuleController:
                     "version": manifest.version,
                     "description": manifest.description,
                     "capabilities": list(manifest.capabilities),
+                    "job_available": manifest.job_available,
+                    "commands": [command.name for command in manifest.commands],
                 })
                 self.system.registre.ajouter(entry)
             else:
@@ -87,6 +91,8 @@ class ModuleController:
                     "version": manifest.version,
                     "description": manifest.description,
                     "capabilities": list(manifest.capabilities),
+                    "job_available": manifest.job_available,
+                    "commands": [command.name for command in manifest.commands],
                 })
                 entry.touch()
             self.module_entries[module_id] = entry
@@ -222,34 +228,18 @@ class ModuleController:
     def _accept_job(self, client: MasterBusClient, message) -> None:
         """Valide le job, répond vite au demandeur puis délègue le travail."""
         payload = message.payload
+        if not isinstance(payload, dict):
+            client.reply(message, {"accepted": False, "error": "Demande invalide."})
+            return
         module_id = payload.get("module_id")
         command = payload.get("command")
         module = self.modules.get(module_id) if isinstance(module_id, str) else None
-        if (module is None or module[0].execution_mode != "job"
-                or module_id != "pyreverse" or command != "pyreverse.analyze"):
-            client.reply(message, {"accepted": False, "error": "Module ou commande non pris en charge."})
-            return
-        arguments = payload.get("arguments")
-        if not isinstance(arguments, dict):
-            client.reply(message, {"accepted": False, "error": "arguments doit être un objet."})
-            return
-        source = arguments.get("source_path")
-        if not isinstance(source, str) or not source.strip():
-            client.reply(message, {"accepted": False, "error": "source_path doit désigner un dossier local."})
-            return
         try:
-            source_path = Path(source).expanduser().resolve(strict=True)
-            if not source_path.is_dir():
-                raise ValueError("La source doit être un dossier local.")
-            output_format = str(arguments.get("format", "svg")).lower()
-            if output_format not in {"svg", "dot"}:
-                raise ValueError("format doit être svg ou dot.")
-            if arguments.get("mode", "quick") not in ("quick", "full"):
-                raise ValueError("mode doit être quick ou full.")
-            timeout = int(arguments.get("timeout_seconds", 300))
-            if not 1 <= timeout <= 1800:
-                raise ValueError("timeout_seconds doit être compris entre 1 et 1800.")
-        except (OSError, TypeError, ValueError) as exc:
+            if module is None:
+                raise ValueError("Module inconnu ou non admis.")
+            spec = module[0].command(command)
+            arguments = spec.validate_arguments(payload.get("arguments"))
+        except (OSError, RuntimeError, TypeError, ValueError, OverflowError) as exc:
             client.reply(message, {"accepted": False, "error": str(exc)})
             return
 
@@ -322,7 +312,7 @@ class ModuleController:
         try:
             self._thread_manager.run(
                 f"module.job.{job_id[:8]}", self._run_job,
-                job_id, module_id, command, source_path, arguments,
+                job_id, module_id, command, arguments,
                 request_context, job_entry, message,
                 owner_name="kernel", parent_entry_id=self.entry.id,
             )
@@ -340,7 +330,7 @@ class ModuleController:
             }, parent=message)
 
     def _run_job(
-        self, job_id, module_id, command, source_path, arguments,
+        self, job_id, module_id, command, arguments,
         request_context, job_entry, parent_message=None,
     ) -> None:
         """Démarre le processus module, lui livre le job par MasterBus et publie le résultat."""
@@ -371,7 +361,7 @@ class ModuleController:
             job_entry.touch()
             module_entry.set_desired(DesiredState.RUNNING)
             module_entry.set_state(EntryState.STARTING)
-            output_dir = self.paths.data_dir / "reports" / "pyreverse" / job_id
+            output_dir = self.paths.data_dir / "reports" / module_id / job_id
             if output_dir.exists() and any(output_dir.iterdir()):
                 raise RuntimeError(
                     f"Le dossier de sortie du job {job_id} n’est pas vide."
@@ -428,11 +418,8 @@ class ModuleController:
                         "job_id": job_id,
                         "module_id": module_id,
                         "command": command,
-                        "source_path": str(source_path),
+                        **arguments,
                         "output_directory": str(output_dir),
-                        "format": arguments.get("format", "svg"),
-                        "mode": arguments.get("mode", "quick"),
-                        "timeout_seconds": timeout,
                         "request_context": request_context,
                     },
                     timeout=min(max(timeout + 30, 30), 1860), parent=parent_message,

@@ -11,3 +11,7 @@
 | `src/masterkernel/paths.py` | Chemins du runtime et projet. |
 
 Le lanceur historique `src/masterboot/kernel_launcher.py` ne doit pas être confondu avec le chemin actuel. Les commandes `update` / `upgrade` ne réalisent pas de mise à jour ; `reboot` n'ouvre pas automatiquement Rich. Les scripts installés et la roue hors dépôt sont à préserver (D11). Tests : `tests/test_reboot_cli.py`, `tests/test_packaged_resources.py`, `tests/test_shutdown_registry.py`. Voir [guide](../masterlib/UTILISER_MASTERLIB.md).
+
+## 2026-12-19 — P0009 : aide et routage déclaratifs
+
+Le catalogue installé génère `master help`, `master help <module>` et les options de commande. Les commandes de cycle de vie restent inchangées ; aucune exécution à la découverte. Le CLI valide le manifeste/arguments puis utilise le même service de demande que les clients programmatiques ; le contrôleur revalide. Le noyau actif conserve son catalogue chargé au démarrage : redémarrer après installation d'un nouveau manifeste. Voir [MasterModule](../mastermodule/MASTERMODULE.md).

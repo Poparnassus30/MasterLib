@@ -42,21 +42,21 @@
 
 ### Analyse du code et erreurs
 
-**2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Analyse propre au dépôt ; constats historiques conservés.
+**2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue datée et évolution D09a P0009.
 
-**2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Architecture du dépôt et interfaces entre socle et métier.
+**2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et contrat déclaratif P0009 proposé.
 
-**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation des chantiers du dépôt et renvois vers les dépendances.
+**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation Dxx, sources/tests D09a.
 
-**2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Registre des erreurs du dépôt ; anciennes preuves conservées.
+**2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Erreurs du socle, E0008 UML web préexistant.
 
 ### Suivi
 
-**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Priorités et état des chantiers du dépôt.
+**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État P0008-r2 publié, D09a P0009 puis admission Benchmark.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal du dépôt, historique P0001–P0007 et P0008-r2 proposé.
+**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0008-r2 et preuves P0009.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
@@ -64,15 +64,15 @@
 
 **2026-12-19 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Contexte autonome, sources propres aux dépôts et horizon contexte app_core.
 
-**2026-12-19 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, workspace, cycle de démarrage et arrêt, ressources et installation.
+**2026-12-19 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, workspace, cycle de vie, aide déclarative.
 
 **2026-12-19 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Noyau, System, gestionnaires, identité, contrôle local, supervision et registre.
 
 **2026-12-19 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routeur MasterService, contrats publics de jobs et compatibilité bus historique.
 
-**2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Contrat cible D09a/b et interface publique de demande.
+**2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Schéma manifeste v1, triple usage, routage générique D09a.
 
-**2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Instrument autonome D17, test ThinkPad et chantier d’intégration D09.
+**2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Instrument D17 autonome, admission D09a différée au lot suivant.
 
 **2026-12-19 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire, futur livre technique ; MasterContext autonome publié, intégration différée.
 
@@ -92,7 +92,7 @@
 
 **2026-12-19 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants et matrice de validation spécifique MasterLib.
 
-**2026-12-19 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide public d’utilisation du socle et du contrat app_core.
+**2026-12-19 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide public du socle, découverte et demande de jobs.
 
 ### Configuration, archives et compatibilité
 
@@ -395,6 +395,46 @@
 
 > ["
 > **2026-12-19 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide d’intégration actualisé (web, métriques, parcours de jobs et supervision), avec descriptions historiques conservées.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Analyse propre au dépôt ; constats historiques conservés.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Architecture du dépôt et interfaces entre socle et métier.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation des chantiers du dépôt et renvois vers les dépendances.
+> "]
+
+> ["
+> **2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Registre des erreurs du dépôt ; anciennes preuves conservées.
+> "]
+
+> ["
+> **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Priorités et état des chantiers du dépôt.
+> "]
+
+> ["
+> **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal du dépôt, historique P0001–P0007 et P0008-r2 proposé.
+> "]
+
+> ["
+> **2026-12-19 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, workspace, cycle de démarrage et arrêt, ressources et installation.
+> "]
+
+> ["
+> **2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Contrat cible D09a/b et interface publique de demande.
+> "]
+
+> ["
+> **2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Instrument autonome D17, test ThinkPad et chantier d’intégration D09.
+> "]
+
+> ["
+> **2026-12-19 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide public d’utilisation du socle et du contrat app_core.
 > "]
 
 </details>
