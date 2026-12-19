@@ -57,3 +57,23 @@ Les signatures GitHub sont vérifiées et les arbres publiés correspondent exac
 | Contrôles | Diff, application et réversion sur base reconstruite exacte, vérification des liens et synchronisation des documents communs. Aucun nouveau test runtime pour ce patch documentaire. |
 | Validation / publication | À confirmer par Nicolas. Après push, vérifier les commits signés et leurs arbres. |
 | Suite | Cartographie et index techniques ciblés, puis définition et réalisation du générateur de contexte IA, avant D17. |
+
+## 2026-12-19 — P0003 publié et vérifié
+
+| Dépôt | Commit publié | Parent exact | Arbre Git | Date UTC |
+| --- | --- | --- | --- | --- |
+| MasterLib | [`cb34262`](https://github.com/Poparnassus30/MasterLib/commit/cb3426290cbc546e040a052584b844bce22c5581) | `851bfba8bdd8b9c00ba4237ec90a1d3fa995275a` | `dfe923ef479c58e7d88d72d0d67ba33726311778` | 2026-12-18 23:50:23 |
+| ReineRouge | [`212abc0`](https://github.com/Poparnassus30/reinerouge/commit/212abc005c96f26c5093aebe11ab636e2b9e5af4) | `b842ba1b68a2108543c4b6b2f8b5583b3e17cc0e` | `2ce8897dfba484e313bc3223bff0a7defda70ec5` | 2026-12-18 23:50:19 |
+
+Nicolas a confirmé le push ; signatures vérifiées, arbres identiques aux patchs testés. Huit documents par dépôt ; aucun Dxx fonctionnel clos. P0003 est publié et vérifié.
+
+## 2026-12-19 — P0004 / DOC, cartographie et index technique
+
+| Étape | État / preuve |
+| --- | --- |
+| Préparation | Architecture globale, index D01–D18 vers sources et tests, fiches de composants et actualisation des descriptions obsolètes du guide d'intégration. |
+| Bases | MasterLib `cb3426290cbc546e040a052584b844bce22c5581` ; ReineRouge `212abc005c96f26c5093aebe11ab636e2b9e5af4`. |
+| Périmètre | `docs/analyse_code/ARCHITECTURE.md`, nouvel `INDEX_CHANTIERS.md`, fiches dans `docs/technique/`, index et suivi. Le guide existant reçoit uniquement des corrections/nuances datées ; les contrats détaillés D03/D04/D05/D07 ne changent pas. |
+| Contrôles | Chemins sources/tests vérifiés dans les arbres, liens documentaires, application et réversion sur copies exactes, synchronisation des documents communs, absence de changement de code et d'état Dxx. Aucun nouveau test runtime. |
+| Validation / publication | À confirmer par Nicolas ; vérifier commits et arbres après push. |
+| Suite | Définir les profils de contexte et les priorités, implémenter puis valider le générateur et point d'entrée IA ; ensuite D17. |

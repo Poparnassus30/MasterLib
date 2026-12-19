@@ -8,3 +8,7 @@
 - [MasterIhm](../masterihm/MASTERIHM.md).
 
 Les futurs dossiers par composant seront créés quand des documents réellement utiles seront disponibles.
+
+## 2026-12-19 — Cartographie des composants
+
+Le [niveau global](../../analyse_code/ARCHITECTURE.md) décrit les frontières et le [niveau chantier](../../analyse_code/INDEX_CHANTIERS.md) pointe vers les sources et tests utiles. Nouveaux dossiers de navigation : [MasterBoot](../masterboot/MASTERBOOT.md), [MasterKernel](../masterkernel/MASTERKERNEL.md), [MasterService](../masterservice/MASTERSERVICE.md), [MasterModule](../mastermodule/MASTERMODULE.md), [MasterStruct](../masterstruct/MASTERSTRUCT.md). [MasterDoc](../mastermodule/MASTERDOC.md) est une extension future, pas une fonction active. Les contrats spécialisés existants de MasterBus et MasterIhm restent les références.

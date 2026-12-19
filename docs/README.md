@@ -10,6 +10,8 @@
 
 2026-12-19 — P0002 publié et vérifié ; P0003 propose la consolidation des méthodes et règles. Aucun changement de code. La cartographie et le générateur de contexte restent les prochaines étapes.
 
+2026-12-19 — P0003 publié et vérifié, P0004 propose une carte des composants et un index de lecture par Dxx. Le contexte IA sera la prochaine étape.
+
 ## Méthodes
 
 > ["
@@ -51,8 +53,14 @@
 
 **2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue du 18 décembre intégrée : parcours actifs, contrats, points de pression D17, tests et limites aux SHA vérifiés.
 
-**2026-12-18 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Cartographie globale et distinction entre fonctionnement réel et architecture cible ; à compléter.
+> ["
+> **2026-12-18 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Cartographie globale et distinction entre fonctionnement réel et architecture cible ; à compléter.
+> "]
 
+**2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Carte globale des composants actifs, frontières et références vers les fiches et le code ; distingue l’architecture future.
+
+
+**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Table de navigation D01–D18 : fiche technique, chemins sources, tests et limites, sans dupliquer l’état du chantier.
 
 ## Analyse des erreurs
 
@@ -73,7 +81,11 @@
 > **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Référence générale des états D01 à D18 et priorités, critères de reprise et horizon.
 > "]
 
-**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État D01–D18 inchangé ; P0002 vérifié et méthode P0003 proposée, périmètre documentaire avant D17.
+> ["
+> **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État D01–D18 inchangé ; P0002 vérifié et méthode P0003 proposée, périmètre documentaire avant D17.
+> "]
+
+**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — État D01–D18 inchangé ; P0003 vérifié, P0004 proposé, puis générateur avant D17.
 
 > ["
 > **2026-12-18 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique détaillé de la supervision jusqu’à D05d : chantiers, preuves, journal des commits et idées. Référence pendant le reclassement.
@@ -89,7 +101,11 @@
 > **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001 publié et vérifié, proposition P0002, bases exactes et modèle de suivi.
 > "]
 
-**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001/P0002 publiés et vérifiés, P0003 proposé, bases exactes et contrôles.
+> ["
+> **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001/P0002 publiés et vérifiés, P0003 proposé, bases exactes et contrôles.
+> "]
+
+**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Journal P0001 à P0003 publiés et vérifiés, P0004 proposé, preuves et bases exactes.
 
 > ["
 > **2026-12-18 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Registre des versions, commits, périmètres et archives ; à consolider.
@@ -100,21 +116,49 @@
 
 ## Documentation technique
 
-**2026-12-18 — [technique/masterbus/MASTERBUS.md](technique/masterbus/MASTERBUS.md)** — Description générale de MasterBus et index de ses sous-parties.
+**2026-12-19 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, workspace, cycle de démarrage et arrêt, ressources et installation.
+
+**2026-12-19 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Noyau, System, gestionnaires, identité, contrôle local, supervision et registre.
+
+**2026-12-19 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routeur MasterService, contrats publics de jobs et compatibilité bus historique.
+
+**2026-12-19 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Catalogue, manifestes, contrôleur, runtime, Pyreverse et cycle des jobs.
+
+**2026-12-19 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire et horizon de génération du contexte ; non implémenté.
+
+**2026-12-19 — [technique/masterstruct/MASTERSTRUCT.md](technique/masterstruct/MASTERSTRUCT.md)** — Inventaire des structures existantes et limites de leur intégration non auditée.
+
+> ["
+> **2026-12-18 — [technique/masterbus/MASTERBUS.md](technique/masterbus/MASTERBUS.md)** — Description générale de MasterBus et index de ses sous-parties.
+> "]
+
+**2026-12-19 — [technique/masterbus/MASTERBUS.md](technique/masterbus/MASTERBUS.md)** — Présentation du bus, repères sources, dépendances, trace et sécurité.
 
 **2026-12-18 — [technique/masterbus/MASTERBUS_SECURITE.md](technique/masterbus/MASTERBUS_SECURITE.md)** — Profils de sécurité, droits et limites du transport local.
 
 **2026-12-18 — [technique/masterbus/MASTERBUS_TRACE.md](technique/masterbus/MASTERBUS_TRACE.md)** — Contrat de trace des échanges et traitements, rétention, limites et sécurité.
 
-**2026-12-18 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — Description générale de MasterIhm et index des sous-parties.
+> ["
+> **2026-12-18 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — Description générale de MasterIhm et index des sous-parties.
+> "]
+
+**2026-12-19 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — Présentation de ServiceIhm, Rich et web ; sources, flux et tests associés.
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_SYNCHRONISATION.md](technique/masterihm/MASTERIHM_SYNCHRONISATION.md)** — Contrat de synchronisation des snapshots, révisions et reprise.
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — Supervision web : usage, architecture, navigation, UML, trace et limites.
 
-**2026-12-18 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Présentation du socle MasterLib et index des composants documentés.
+> ["
+> **2026-12-18 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Présentation du socle MasterLib et index des composants documentés.
+> "]
 
-**2026-12-18 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide d’intégration de MasterLib dans une application métier.
+**2026-12-19 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Index des composants MasterLib et des nouvelles fiches techniques.
+
+> ["
+> **2026-12-18 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide d’intégration de MasterLib dans une application métier.
+> "]
+
+**2026-12-19 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide d’intégration actualisé (web, métriques, parcours de jobs et supervision), avec descriptions historiques conservées.
 
 
 ## Archives

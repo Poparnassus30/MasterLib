@@ -22,10 +22,14 @@ Le paquet `masterbus` porte le bus interprocessus; `masterservice.bus` reste
 disponible comme ancien chemin d’import. Le MasterBus actuel communique entre
 processus locaux, pas entre nœuds réseau.
 
-Le paquet `masterihm` regroupe le service de snapshot et ses adaptateurs
-d’affichage. Le service reste hébergé dans le noyau; le moniteur Rich est un
-processus client lancé par `master monitor`. Le serveur web n’est pas encore
-implémenté.
+2026-12-19 — Le paquet `masterihm` regroupe ServiceIhm (hébergé dans le noyau), Rich (client externe lancé par `master monitor`) et le serveur web local supervisé, en lecture seule. D05a à D05d sont publiés et validés visuellement dans le périmètre du [contrat web](../masterihm/MASTERIHM_WEB.md). Rich et le web consomment l'état et les métriques via MasterBus. Ancienne description désormais dépassée :
+
+> ["
+> Le paquet `masterihm` regroupe le service de snapshot et ses adaptateurs
+> d’affichage. Le service reste hébergé dans le noyau; le moniteur Rich est un
+> processus client lancé par `master monitor`. Le serveur web n’est pas encore
+> implémenté.
+> "]
 
 Le registre représente l’état observé et conserve une dernière erreur sur les
 entrées supervisées. Il ne lance pas les tâches et ne remplace pas les
@@ -33,10 +37,20 @@ gestionnaires runtime.
 
 ## Démarrer du travail supervisé
 
-Tout thread créé par MasterLib doit être lancé par `system.thread_manager.run`.
+2026-12-19 — Pour un worker du noyau, utiliser `system.thread_manager.run` avec son propriétaire et un cycle de vie explicite. Les threads internes à un processus enfant (par exemple broker ou app_core) sont sous responsabilité de ce processus supervisé ; ne pas prétendre que le registre recense automatiquement tous les threads.
+
+Ancienne formulation générale, désormais précisée :
+
+> ["
+> Tout thread créé par MasterLib doit être lancé par `system.thread_manager.run`.
+> "]
+
+Tout thread opérationnel géré dans le noyau doit être lancé par `system.thread_manager.run`.
 Le gestionnaire crée l’entrée de registre avant le démarrage, attribue le PID
 hôte et le TID natif, puis suit l’état. Une exception non interceptée dans la
 fonction est enregistrée comme `CRASHED` avec un code et un `error_id`.
+
+2026-12-19 — Exemple historique illustrant l’API du gestionnaire uniquement : la boucle ci-dessous ne prévoit pas l’arrêt et ne doit pas être utilisée telle quelle dans un nouveau service. Le worker réel doit disposer d’un signal de fin et d’un réveil borné. Ne jamais remplacer pour autant la réception bloquante MasterBus par une boucle de polling.
 
 ```python
 def traiter_evenements(queue_evenements):
@@ -61,16 +75,24 @@ la capturer localement puis la signaler explicitement avec
 la laisser remonter jusqu'au wrapper géré. Ne la signale pas puis ne la relance
 pas : cela créerait deux incidents pour la même panne.
 
-Les sous-processus de modules passent par `system.process_manager.run(...)`,
-puis `stop(...)` ou `stop_all()`. Cette API cherche un script
-`<chemin_module>/<nom>.py` (par défaut le répertoire configuré `modules`).
+2026-12-19 — L'API `system.process_manager.run(...)` existe pour la résolution historique d'un script de module, mais le parcours actif de jobs passe par MasterService puis `ModuleController`, qui utilise `system.process_manager.run_script(...)` pour le runtime déclaré. Ne pas démarrer un job métier directement avec ces gestionnaires. Voir [MasterModule](../mastermodule/MASTERMODULE.md). Ancienne description du mécanisme :
+
+> ["
+> Les sous-processus de modules passent par `system.process_manager.run(...)`,
+> puis `stop(...)` ou `stop_all()`. Cette API cherche un script
+> `<chemin_module>/<nom>.py` (par défaut le répertoire configuré `modules`).
+> "]
 
 La boucle du Kernel rafraîchit périodiquement les processus enregistrés.
 `ManagerSubprocess` constate leurs sorties, met à jour leur état et enregistre
 au plus un incident pour chaque lancement de processus. Le Kernel applique la
 politique de relance à partir de cet état et ne signale pas une seconde fois
-la même sortie. `masterihm.ServiceIhm` et le client Rich ne font que lire le snapshot : leur
-rafraîchissement ne déclenche ni sondage ni incident.
+la même sortie. 2026-12-19 — ServiceIhm construit et publie le snapshot d'état et collecte les métriques via un worker séparé ; les clients Rich/web consomment ces flux sans provoquer eux-mêmes un sondage du processus à chaque rendu. Description précédente à nuancer :
+
+> ["
+> la même sortie. `masterihm.ServiceIhm` et le client Rich ne font que lire le snapshot : leur
+> rafraîchissement ne déclenche ni sondage ni incident.
+> "]
 
 Le processus métier principal est déclaré par le point d'entrée
 `<racine_du_projet>/src/app.py`. Lorsqu'il existe, `master start` le transmet au
@@ -163,9 +185,12 @@ pas tout l'historique. Pour enquêter, cherche le même `error_id` dans le log.
 - Le gestionnaire observe les tâches qui lui sont confiées. Il ne peut pas
   inventorier automatiquement un thread ou un processus créé directement avec
   `threading.Thread` ou `subprocess.Popen` ailleurs dans le code.
-- Les métriques CPU et mémoire ne sont pas encore renseignées dans le snapshot
-  des entrées. L'affichage peut réserver ces colonnes, mais ne constitue pas
-  encore une mesure exploitable de charge.
+- 2026-12-19 — ServiceIhm calcule les mesures CPU/RAM système et CPU/RSS des processus connus, via le flux autonome `ihm.metrics`, avec sa propre séquence et les références d'état. Ce ne sont pas des champs métier du snapshot ni des métriques par thread ; certaines valeurs sont indisponibles ou nulles. Rich et l'IHM web utilisent les mesures séparées. D17 doit mesurer la charge réelle ; l'existence des métriques n'est pas un benchmark. Ancienne description devenue obsolète :
 
-Ce document est un guide des API observées à cette révision. Il ne signifie pas
-que les limites ci-dessus ont déjà été levées.
+> ["
+> - Les métriques CPU et mémoire ne sont pas encore renseignées dans le snapshot
+>   des entrées. L'affichage peut réserver ces colonnes, mais ne constitue pas
+>   encore une mesure exploitable de charge.
+> "]
+
+Ce document reste un guide des API : les notes datées ci-dessus précisent les évolutions observées ; les passages historiques encadrés ne sont plus des consignes actives. Vérifier le [code analysé](../../analyse_code/ANALYSE_CODE.md) et les contrats de la brique concernée.
