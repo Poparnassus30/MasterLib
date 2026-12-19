@@ -2,12 +2,12 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0009 publiés ; P0010 proposé |
+| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0010 publiés ; P0011 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Cible en discussion | `v0.1.0-alpha-5` ; périmètre à confirmer après les essais |
-| Base MasterLib vérifiée | [bcbe6e8c22e18ef5551b70e2bf5178ecb1139f9f](https://github.com/Poparnassus30/MasterLib/commit/bcbe6e8c22e18ef5551b70e2bf5178ecb1139f9f) |
+| Base MasterLib vérifiée | [3952eb09910732663601140d26f041a835c184fa](https://github.com/Poparnassus30/MasterLib/commit/3952eb09910732663601140d26f041a835c184fa) |
 | Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
-| Chantier fonctionnel suivant | **D17 / P0010** : admission Benchmark via D09a, valider sur ThinkPad puis campagne de référence. |
+| Chantier fonctionnel suivant | **D17** : campagne de référence après P0010 validé ; P0011 améliore uniquement la présentation de l’aide. |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
 2026-12-19 — Carnet propriétaire des Dxx MasterLib ; les états historiques d’intégration sont conservés. Depuis P0008-r2, les chantiers métier (notamment D16) relèvent du [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Les preuves historiques et l’archive alpha-4 restent inchangées.
@@ -30,7 +30,7 @@ Les statuts et preuves historiques sont repris du carnet de supervision et de la
 | D06 | Validé sur le parcours observé | Projection du job, modes, identifiants, provenance d'origine et artefacts filtrés ; UUID commun au job et à son processus (`7f4e34e`). Retester lors d'un changement du modèle ou du runtime. |
 | D07 | Validé sur la reconnexion locale | Générations, révisions stables, reprise sur rupture/saut et métriques séparées (`3fc5885`). Aucun rejeu durable garanti. |
 | D08 | Ouvert | Définir et appliquer AUTO/MANUAL/OFF aux services éligibles, refus, transitions et sort des jobs actifs. Ne pas confondre modes de service et exécution job/service ; politique distribuée séparée. |
-| D09 | D09a socle validé et publié ; Benchmark P0010 à valider | P0009 : Pyreverse autonome et manuel ThinkPad, programmatique testé isolément. P0010 : second module réel sans retouche centrale. D09b : déclenchements automatiques après D08. |
+| D09 | D09a validé et publié | Pyreverse (P0009) et Benchmark (P0010) autonomes/manuels sur ThinkPad ; programmatique testé isolément. P0011 : tableau CLI à valider visuellement. D09b : déclenchements automatiques après D08. |
 | D10 | Ouvert | Relire et valider dans un nouvel objet de configuration, appliquer/remplacer la dernière version valide de façon cohérente ; tester ajout, suppression, erreur et correction. |
 | D11 | Correctif publié, essai isolé réussi | Ressources du paquet, roue installée hors dépôt, démarrage et job full validés historiquement (`28f6efd`). Vérifier lors de changements d'emballage ; dépendances de modules historiques à examiner lors de leur activation. |
 | D12 | Partiel — transversal | Intégration reproductible des pannes, reconnexions, droits, annulation et charge ; capitaliser les tests D17/D01/D02/D18. La revue a recensé 55 tests, 52 exécutés et réussis, trois non exécutés faute de Pylint. |
@@ -38,7 +38,7 @@ Les statuts et preuves historiques sont repris du carnet de supervision et de la
 | D14 | Job full publié vérifié | Manifeste v2, deux sources, empreintes, état Git et versions (`310e8bb`). Provenance historique des sources modifiées au moment du job ; retester lors de changements Pyreverse. |
 | D15 | Exclusions publiées, job validé | Les fichiers générés ciblés ne sont plus suivis dans ReineRouge (`ceb321d`, carnet MasterLib `96af7d5`). Les anciennes données restent dans Git ; examiner les données sensibles, sauvegarder l'identité par nœud avant changement de clone. Aucune purge automatique décidée. |
 | D16 | Renvoi — métier ReineRouge | Propriétaire : [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). MasterLib préserve les interfaces et traces du socle. |
-| D17 | En cours — instrument autonome validé, admission P0010 proposée | P0007 publié ; P0010 ajoute le mode intégré, à valider sur ThinkPad. Puis campagne de référence, trace, charge/jobs et durée de mesure ; aucune optimisation préalable. |
+| D17 | En cours — instrument autonome et intégré validé | P0010 publié. Campagne de référence, trace, charge/jobs et durée de mesure ; aucune optimisation préalable. |
 | D18 | Partiel — consultation et fin normale validées | Tester arrêt/annulation en cours et course avec fin de job, état terminal et libération des ressources ; consultation sur registre de l'instance active (`adaf433`). |
 | D19 | Ouvert, différé après D09 | Intégrer AIContext en job ; définir récupération programmatique du contexte app_core selon version et droits. Gestionnaire/service seulement si besoin établi. |
 
@@ -55,7 +55,7 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 | 0e | P0005 — contexte IA | Publié et vérifié ; reprise inter-LLM validée avec Gemini. |
 | 0f | P0006 — protocole documentaire | Publié et vérifié ; reprise vierge sur contexte D17 réussie. |
 | 0g | P0007/P0008-r2 | Instrument D17 autonome, séparation documentaire et contrat app_core/modules publiés et vérifiés. |
-| 0h | **D09a** | P0009 publié et vérifié ; P0010 applique le contrat à Benchmark sans changement central. |
+| 0h | **D09a** | P0009 et P0010 publiés et vérifiés ; deux modules réels. P0011 : présentation du catalogue uniquement. |
 | 1 | D17 | Campagne de référence reproductible et décision sur les optimisations après D09a. |
 | 2 | D01 | Arrêt dégradé et registre terminal vérifiés avec un job actif, sans processus orphelin et avec délais constatés. |
 | 3 | D02 | Panne réelle d'un worker ServiceIhm et reprise vérifiées ; absence de duplication ou état trompeur. |
@@ -101,7 +101,7 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 - [x] Vérifier P0006 et valider la reprise depuis un contexte IA généré (Gemini, compréhension documentaire).
 - [x] Vérifier P0007 et le test autonome Benchmark sur ThinkPad.
 - [x] Valider le socle D09a (catalogue, aide et commande manuelle Pyreverse), P0009 publié.
-- [ ] Valider le second module réel Benchmark, P0010, avant la campagne D17.
+- [x] Valider le second module réel Benchmark, P0010, avant la campagne D17.
 - [ ] Mesurer D17 et décider du périmètre de ses éventuels correctifs.
 - [ ] Compléter ou accepter explicitement les limites des scénarios dégradés D01/D02/D18 avec D12.
 - [ ] Confirmer le périmètre exact de l'alpha suivante, notamment D08 à D10 et les reports.
@@ -110,7 +110,7 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 
 ## 7. Point de reprise
 
-19 décembre 2026 — P0009 publié et vérifié, tests Pyreverse ThinkPad réussis. P0010 propose Benchmark intégré en job et conserve le mode autonome ; terrain à valider. D17 : préparer ensuite la campagne sur instance dédiée, en privilégiant la mesure externe pour le repos pur. E0008 reste à traiter séparément ; D09b après D08.
+19 décembre 2026 — P0010 publié et vérifié ; modes autonome et manuel Benchmark validés ThinkPad, copie identique, arrêt propre de l’instance de test. P0011 rend le catalogue CLI lisible, sans modifier le pilotage. Prochain chantier de fond : campagne D17 sur instance dédiée, mesure externe pour le repos pur. E0008 reste ouvert, D09b après D08.
 
 ## Historique de l’ouverture du document
 
@@ -252,4 +252,24 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 > - [ ] Valider D09a (catalogue, aide et commande manuelle génériques) avant la campagne D17.
 >
 > 19 décembre 2026 — P0008-r2 publié et vérifié. P0009 propose D09a (catalogue/CLI/admission génériques, Pyreverse autonome et intégré). Benchmark reste autonome jusqu’au patch suivant ; D17 attend la campagne. E0008 : lecture UML web en échec déjà sur la base, à diagnostiquer/corriger séparément.
+> "]
+
+## Historique avant P0011 (non actif)
+
+> ["
+> | Ouverture du carnet général | 19 décembre 2026 — P0001 à P0009 publiés ; P0010 proposé |
+>
+> | Base MasterLib vérifiée | [bcbe6e8c22e18ef5551b70e2bf5178ecb1139f9f](https://github.com/Poparnassus30/MasterLib/commit/bcbe6e8c22e18ef5551b70e2bf5178ecb1139f9f) |
+>
+> | Chantier fonctionnel suivant | **D17 / P0010** : admission Benchmark via D09a, valider sur ThinkPad puis campagne de référence. |
+>
+> | D09 | D09a socle validé et publié ; Benchmark P0010 à valider | P0009 : Pyreverse autonome et manuel ThinkPad, programmatique testé isolément. P0010 : second module réel sans retouche centrale. D09b : déclenchements automatiques après D08. |
+>
+> | D17 | En cours — instrument autonome validé, admission P0010 proposée | P0007 publié ; P0010 ajoute le mode intégré, à valider sur ThinkPad. Puis campagne de référence, trace, charge/jobs et durée de mesure ; aucune optimisation préalable. |
+>
+> | 0h | **D09a** | P0009 publié et vérifié ; P0010 applique le contrat à Benchmark sans changement central. |
+>
+> - [ ] Valider le second module réel Benchmark, P0010, avant la campagne D17.
+>
+> 19 décembre 2026 — P0009 publié et vérifié, tests Pyreverse ThinkPad réussis. P0010 propose Benchmark intégré en job et conserve le mode autonome ; terrain à valider. D17 : préparer ensuite la campagne sur instance dédiée, en privilégiant la mesure externe pour le repos pur. E0008 reste à traiter séparément ; D09b après D08.
 > "]

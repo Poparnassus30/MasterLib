@@ -88,6 +88,42 @@ class ModuleContractTests(unittest.TestCase):
         self.assertIn("--count", out.getvalue())
         self.assertIn("--tag", out.getvalue())
 
+    def test_catalog_table_keeps_commands_states_and_literal_text(self):
+        manifest = declaration("alpha", name="Alpha [literal]")
+        manifest["version"] = "2.3"
+        manifest["commands"].append({"name": "count.other", "description": "Autre commande",
+                                     "arguments": []})
+        write_module(self.root, "alpha", manifest)
+        service = declaration("service_demo")
+        service["execution_mode"] = "service"
+        write_module(self.root, "service_demo", service)
+        write_module(self.root, "invalid", manifest={"module_id": "invalid"})
+        for width, heading in ((100, "Mode / admission"), (65, "Détails")):
+            with self.subTest(width=width), patch.dict(os.environ, {"COLUMNS": str(width)}), patch.object(
+                    ModuleCatalog, "installed", return_value=ModuleCatalog(self.root)):
+                output = cli._module_help_epilog()
+                for item in (heading, "alpha", "[literal]", "v2.3", "count.run", "count.other",
+                             "(défaut)", "service_demo", "non admis", "Manifeste refusé",
+                             "master help <module_id>", "Admission déclarative"):
+                    self.assertIn(item, output)
+                self.assertLess(output.index("alpha"), output.index("counter"))
+                self.assertIn("╭", output)
+                self.assertNotIn("\x1b", output)
+                self.assertTrue(all(len(line) <= width for line in output.splitlines()
+                                    if line.startswith(("╭", "│", "├", "╰"))))
+
+    def test_general_help_alias_and_empty_catalog(self):
+        empty = self.root / "empty"
+        empty.mkdir()
+        with patch.object(ModuleCatalog, "installed", return_value=ModuleCatalog(empty)):
+            with contextlib.redirect_stdout(io.StringIO()) as command_output:
+                self.assertEqual(cli.main(["help"]), 0)
+            with contextlib.redirect_stdout(io.StringIO()) as argparse_output, self.assertRaises(SystemExit) as exc:
+                cli.main(["--help"])
+            self.assertEqual(exc.exception.code, 0)
+            self.assertEqual(command_output.getvalue(), argparse_output.getvalue())
+            self.assertIn("Aucun module déclaré.", command_output.getvalue())
+
     def test_admission_refuses_bad_params_before_allocating_slot(self):
         controller = ModuleController.__new__(ModuleController)
         controller.modules = ModuleCatalog(self.root).discover()

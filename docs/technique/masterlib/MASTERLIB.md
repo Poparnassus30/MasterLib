@@ -15,7 +15,7 @@ Le [niveau global](../../analyse_code/ARCHITECTURE.md) décrit les frontières e
 
 2026-12-19 — [MasterContext](../mastercontext/MASTERCONTEXT.md) : bibliothèque autonome de contexte technique proposée par P0005, hors runtime ; D19 pour l’adaptateur job.
 
-2026-12-19 — [Benchmark](../mastermodule/benchmark/BENCHMARK.md) : instrument autonome D17 publié ; admission job proposée dans P0010 via D09a, sans retouche centrale.
+2026-12-19 — [Benchmark](../mastermodule/benchmark/BENCHMARK.md) : instrument autonome D17 publié ; admission job publiée et validée dans P0010 via D09a, sans retouche centrale.
 
 ## 2026-12-19 — Validation spécifique MasterLib
 
@@ -46,4 +46,10 @@ Sélectionner les parcours touchés et leurs consommateurs ; relever la référe
 
 > ["
 > 2026-12-19 — [Benchmark](../mastermodule/benchmark/BENCHMARK.md) : instrument autonome D17 destiné à MasterModule après D09, sans inscription au catalogue.
+> "]
+
+## Historique avant P0011 (non actif)
+
+> ["
+> 2026-12-19 — [Benchmark](../mastermodule/benchmark/BENCHMARK.md) : instrument autonome D17 publié ; admission job proposée dans P0010 via D09a, sans retouche centrale.
 > "]

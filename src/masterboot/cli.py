@@ -70,18 +70,52 @@ def _discover_module_catalog():
 
 
 def _module_help_epilog() -> str:
+    """Présente le catalogue déclaré, sans modifier l'admission des jobs."""
+    from io import StringIO
+    from rich import box
+    from rich.console import Console
+    from rich.table import Table
+    from rich.text import Text
+
     lines = ["Jobs module : master <module_id> [commande] [options]",
              "Modules déclarés dans les manifestes :"]
     modules, errors = _discover_module_catalog()
-    for module_id, (manifest, _) in sorted(modules.items()):
-        state = "job disponible" if manifest.job_available else "non admis"
-        lines.append(f"  {module_id} ({manifest.execution_mode}, {state}) — {manifest.name} : {manifest.description}")
-        if manifest.job_available:
-            for command in manifest.commands:
-                default = " (par défaut)" if command.name == manifest.default_command else ""
-                lines.append(f"    Commande routée : {command.name}{default}")
-            lines.append(f"    Aide : master help {module_id}")
-    if not modules:
+    if modules:
+        # Argparse attend un epilog texte : rendu sans couleur, compatible
+        # avec une redirection et adapté à la largeur du terminal.
+        buffer = StringIO()
+        width = shutil.get_terminal_size(fallback=(100, 24)).columns
+        compact = width < 76
+        console = Console(file=buffer, width=width, color_system=None, force_terminal=False)
+        table = Table(box=box.ROUNDED, show_lines=True, padding=(0, 1))
+        table.add_column("Module")
+        if compact:
+            table.add_column("Détails")
+        else:
+            table.add_column("Mode / admission")
+            table.add_column("Commande(s)")
+            table.add_column("Description")
+        for module_id, (manifest, _) in sorted(modules.items()):
+            state = "disponible" if manifest.job_available else "non admis"
+            identity = module_id
+            if manifest.name.casefold() != module_id.casefold():
+                identity += f"\n{manifest.name}"
+            identity += f"\nv{manifest.version}"
+            mode = f"{manifest.execution_mode}\n{state}"
+            commands = "\n".join(
+                command.name + (" (défaut)" if command.name == manifest.default_command else "")
+                for command in manifest.commands
+            ) if manifest.job_available else "—"
+            cells = (identity, mode, commands, manifest.description)
+            if compact:
+                cells = (identity, f"{mode}\n{commands}\n{manifest.description}")
+            # Les chaînes d'un manifeste sont du texte, jamais du balisage Rich.
+            table.add_row(*(Text(cell) for cell in cells))
+        console.print(table)
+        lines.append(buffer.getvalue().rstrip("\n"))
+        lines.append("Aide détaillée : master help <module_id>")
+        lines.append("Admission déclarative ; état et droits de l’instance non vérifiés.")
+    else:
         lines.append("  Aucun module déclaré.")
     for error in errors:
         lines.append(f"  Manifeste refusé : {error}")

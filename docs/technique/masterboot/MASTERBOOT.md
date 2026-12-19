@@ -15,3 +15,10 @@ Le lanceur historique `src/masterboot/kernel_launcher.py` ne doit pas être conf
 ## 2026-12-19 — P0009 : aide et routage déclaratifs
 
 Le catalogue installé génère `master help`, `master help <module>` et les options de commande. Les commandes de cycle de vie restent inchangées ; aucune exécution à la découverte. Le CLI valide le manifeste/arguments puis utilise le même service de demande que les clients programmatiques ; le contrôleur revalide. Le noyau actif conserve son catalogue chargé au démarrage : redémarrer après installation d'un nouveau manifeste. Voir [MasterModule](../mastermodule/MASTERMODULE.md).
+
+
+## 2026-12-19 — P0011 : présentation du catalogue CLI
+
+`master help` et `master --help` rendent le catalogue des manifestes en tableau Rich statique (dépendance existante). Les lignes, triées par identifiant, présentent identifiant, nom distinct éventuel, version, mode job/service, admission **déclarative** du job, commandes routées avec repère de la commande par défaut, et description. Sous 76 colonnes, l'affichage passe à deux colonnes (module et détails), sans supprimer de donnée. Le texte des manifestes n'est pas interprété comme du balisage Rich ; la sortie ne contient pas de séquence de couleur ANSI. Un catalogue vide et les erreurs de manifestes restent explicitement signalés. `master help <module_id>` et les arguments des commandes ne changent pas.
+
+Ce tableau ne consulte pas l'instance active : « disponible » signifie que le manifeste satisfait le contrat job, non qu'un processus est en cours, qu'un utilisateur est autorisé ou qu'une politique permet l'exécution. Les services non admis et modules historiques déclarés non admis restent distingués ; aucune commande de service ou démarrage automatique n'est ajouté. Les futurs états AUTO/MANUAL/OFF et états runtime restent du ressort de D08/D09b et des interfaces de supervision, pas de valeurs inventées dans l'aide. Tests ciblés : `tests/test_module_commands.py` (largeurs, commande par défaut, états, manifestes refusés, catalogue vide et alias) ; validation visuelle ThinkPad attendue.

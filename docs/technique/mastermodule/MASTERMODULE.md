@@ -11,7 +11,7 @@
 | `src/mastermodule/module/module_pyreverse/manifest.json`, `src/mastermodule/module/module_pyreverse/main.py`, `src/mastermodule/module/module_pyreverse/provenance.py` | Module de référence Pyreverse, modes quick/full et provenance v2. |
 | `src/mastermodule/masterdoc.py` | Squelette [MasterDoc](MASTERDOC.md), non actif dans le runtime. |
 
-2026-12-19 — Pyreverse est accepté depuis P0009 publié ; P0010 propose Benchmark comme second module déclaré. Les modules historiques ne deviennent pas disponibles implicitement. D08/D09b/D18 restent ouverts ; D14 couvre la provenance publiée. Tests : `tests/test_job_terminal.py`, `tests/test_pyreverse_modes.py`, `tests/test_pyreverse_provenance.py`, `tests/test_packaged_resources.py`, `tests/test_benchmark.py`. Voir [MasterService](../masterservice/MASTERSERVICE.md).
+2026-12-19 — Pyreverse est accepté depuis P0009 publié ; P0010 a publié Benchmark comme second module déclaré. Les modules historiques ne deviennent pas disponibles implicitement. D08/D09b/D18 restent ouverts ; D14 couvre la provenance publiée. Tests : `tests/test_job_terminal.py`, `tests/test_pyreverse_modes.py`, `tests/test_pyreverse_provenance.py`, `tests/test_packaged_resources.py`, `tests/test_benchmark.py`. Voir [MasterService](../masterservice/MASTERSERVICE.md).
 
 ## 2026-12-19 — D09, contrat cible et réalisation partielle P0009
 
@@ -25,9 +25,9 @@ Un module est un outil autonome, avec trois modes d'utilisation du même moteur 
 
 Job/service décrit la durée de vie du module, pas l'origine du déclenchement. AUTO/MANUAL/OFF est une politique distincte de l'état réel et du catalogue. Un module non autorisé/non activable ne démarre pas, même s'il est découvert.
 
-### D09a — P0009 publié ; admission Benchmark P0010 proposée
+### D09a — P0009 et P0010 publiés, présentation CLI P0011
 
-Dans P0009, `ModuleCatalog.installed().discover()` lit les manifestes installés sans exécuter les modules. Les entrées invalides/dupliquées/réservées sont exclues et signalées ; les modules service et manifestes historiques sans schéma de commande restent non admis. Le catalogue est lu au démarrage du contrôleur et par le CLI : redémarrer l’instance après actualisation de l’installation ; pas de rechargement à chaud. La découverte locale ne garantit pas les droits ou l’état du runtime. P0009 est publié et vérifié, avec Pyreverse validé sur ThinkPad. P0010 ajoute [Benchmark](benchmark/BENCHMARK.md) avec son manifeste et adaptateur, sans modifier CLI, catalogue, contrôleur, runtime, Kernel ou bus. Tests manuels et programmatiques sur noyau isolé ; la validation terrain de Benchmark reste attendue.
+Dans P0009, `ModuleCatalog.installed().discover()` lit les manifestes installés sans exécuter les modules. Les entrées invalides/dupliquées/réservées sont exclues et signalées ; les modules service et manifestes historiques sans schéma de commande restent non admis. Le catalogue est lu au démarrage du contrôleur et par le CLI : redémarrer l’instance après actualisation de l’installation ; pas de rechargement à chaud. La découverte locale ne garantit pas les droits ou l’état du runtime. P0009 est publié et vérifié, avec Pyreverse validé sur ThinkPad. P0010 a ajouté [Benchmark](benchmark/BENCHMARK.md) avec son manifeste et adaptateur, sans modifier CLI, catalogue, contrôleur, runtime, Kernel ou bus. Tests manuels et programmatiques sur noyau isolé ; la validation terrain autonome et manuelle de Benchmark est acquise. P0011 présente le catalogue en tableau (voir [MasterBoot](../masterboot/MASTERBOOT.md)), sans modifier l’admission.
 
 **Schéma 1** (`manifest.json`) : `schema_version`, `module_id`, `name`, `version`, `execution_mode`, `entrypoint` Python interne au dossier, `description`, `capabilities`, `commands`, `default_command` facultative. Chaque commande déclare `name`, `description`, `arguments` et `copy_artifacts` facultatif. Argument : `name`, `type` (`string`, `integer`, `number`, `boolean`, `directory`, `file`), `help`, `flags` facultatives, `required`, `repeatable`, `default`, `choices`, `minimum`, `maximum`, `pattern` ou `lowercase` selon le type. Pas de code/shell dans le manifeste. Contrôles de type JSON stricts, paramètres inconnus refusés ; `timeout_seconds` est réservé au framework (entier 1–1800, défaut 300). Les chemins existants sont résolus ; les arguments internes (job_id, module_id, output_directory, etc.) sont réservés et construits par le contrôleur. Le runtime revalide le contrat déclaré, sans élargir les profils MasterBus.
 
@@ -77,4 +77,14 @@ La soumission programmatique par le client public est distincte du déclenchemen
 > ### D09a — P0009 : contrat déclaratif proposé, admission Benchmark différée
 >
 > Dans P0009, `ModuleCatalog.installed().discover()` lit les manifestes installés sans exécuter les modules. Les entrées invalides/dupliquées/réservées sont exclues et signalées ; les modules service et manifestes historiques sans schéma de commande restent non admis. Le catalogue est lu au démarrage du contrôleur et par le CLI : redémarrer l’instance après actualisation de l'installation ; pas de rechargement à chaud. La découverte locale ne garantit pas les droits ou l’état du runtime. Pyreverse est le seul module déclaré dans la livraison ; un module supplémentaire a été réellement testé dans une copie isolée.
+> "]
+
+## Historique avant P0011 (non actif)
+
+> ["
+> 2026-12-19 — Pyreverse est accepté depuis P0009 publié ; P0010 propose Benchmark comme second module déclaré. Les modules historiques ne deviennent pas disponibles implicitement. D08/D09b/D18 restent ouverts ; D14 couvre la provenance publiée. Tests : `tests/test_job_terminal.py`, `tests/test_pyreverse_modes.py`, `tests/test_pyreverse_provenance.py`, `tests/test_packaged_resources.py`, `tests/test_benchmark.py`. Voir [MasterService](../masterservice/MASTERSERVICE.md).
+>
+> ### D09a — P0009 publié ; admission Benchmark P0010 proposée
+>
+> Dans P0009, `ModuleCatalog.installed().discover()` lit les manifestes installés sans exécuter les modules. Les entrées invalides/dupliquées/réservées sont exclues et signalées ; les modules service et manifestes historiques sans schéma de commande restent non admis. Le catalogue est lu au démarrage du contrôleur et par le CLI : redémarrer l’instance après actualisation de l’installation ; pas de rechargement à chaud. La découverte locale ne garantit pas les droits ou l’état du runtime. P0009 est publié et vérifié, avec Pyreverse validé sur ThinkPad. P0010 ajoute [Benchmark](benchmark/BENCHMARK.md) avec son manifeste et adaptateur, sans modifier CLI, catalogue, contrôleur, runtime, Kernel ou bus. Tests manuels et programmatiques sur noyau isolé ; la validation terrain de Benchmark reste attendue.
 > "]
