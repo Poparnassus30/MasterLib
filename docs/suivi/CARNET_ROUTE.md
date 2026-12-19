@@ -2,12 +2,12 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0011 publiés ; P0012 documentaire proposé |
+| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0012 publiés et vérifiés ; P0013 documentaire proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
-| Cible en discussion | `v0.1.0-alpha-5` ; périmètre à confirmer après les essais |
-| Base MasterLib vérifiée | [7b5f2b0c1f2fae6ea10d9050006042c2791fcdec](https://github.com/Poparnassus30/MasterLib/commit/7b5f2b0c1f2fae6ea10d9050006042c2791fcdec) |
+| Tag cible courant | `v0.1.0-alpha-5` — supervision web opérationnelle et socle local stabilisé ; publication conditionnée aux critères §6 |
+| Base MasterLib vérifiée | [54bf71fb92c5b7a14436de9f238a4d8a710e91a7](https://github.com/Poparnassus30/MasterLib/commit/54bf71fb92c5b7a14436de9f238a4d8a710e91a7) |
 | Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
-| Chantier fonctionnel suivant | **D17** : référence nominale mesurée ; corriger E0009 et décider des compléments avant D01. |
+| Chantier fonctionnel suivant | **E0009 / D17** : correctif de mesure Benchmark, puis arbitrage des compléments D17. Voir ordre §2–3. |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
 2026-12-19 — Carnet propriétaire des Dxx MasterLib ; les états historiques d’intégration sont conservés. Depuis P0008-r2, les chantiers métier (notamment D16) relèvent du [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Les preuves historiques et l’archive alpha-4 restent inchangées.
@@ -16,57 +16,51 @@
 
 Stabiliser d'abord MasterLib comme socle générique : cycle de vie, communication, configuration, modules, observation, tests et installation. ReineRouge reste son application métier de référence. La suite doit permettre de développer les traitements métier, puis les instances distribuées, sans casser les contrats déjà validés. La première alpha de supervision web n'est pas une distribution v1.0.0 ni une architecture multi-nœuds achevée.
 
-## 2. État de référence — D01 à D19
+## 2. État et planification par tag — tableau de référence
 
-Les statuts et preuves historiques sont repris du carnet de supervision et de la revue du 18 décembre 2026. « Validé » ne signifie que le périmètre indiqué ; les scénarios encore ouverts restent visibles.
+2026-12-19 — Décision de planification : l'objectif alpha-5 est la supervision web opérationnelle et le socle local stabilisé. D05e entre dans le périmètre. MasterData précède le premier essai LLM intégré. Les numéros alpha-6/7 et leur périmètre sont des prévisions, non des publications ni un contrat technique approuvé.
 
-| Point | État actuel | Reste à faire / critère de validation |
-| --- | --- | --- |
-| D01 | Partiel — arrêt normal validé | Tester arrêt avec job actif, dépassements des délais et nettoyage réel ; état terminal exact du noyau, des threads et des enfants. Base code `5ad687f`. |
-| D02 | Partiel — fonctionnement normal validé | Provoquer la perte d'un worker sur instance isolée et vérifier la reprise sans double génération ; distinguer simulations historiques et panne réelle. Base `a656dd9`. |
-| D03 | Validé sur trace locale | Conserver causalité, étapes de traitement, signalement des pertes et limites de lecture. ReineRouge reste non instrumentée pour le traitement métier. Base `580622a`. Coût à mesurer en D17. |
-| D04 | Validé en local ; distant différé | Préserver droits locaux, refus, isolation des profils et corrélation (`29c965f`). L'authentification distante, le transport chiffré, l'identité des nœuds et le filtrage nécessitent un lot dédié. |
-| D05 | D05a à D05d validés visuellement et publiés | Serveur local `94c0e6f`, registre `7a3aca0`, UML `cd5a235`, trace `39f7408`. Conserver Rich. Mesurer D17 ; les améliorations futures ne font pas partie de cette validation. |
-| D06 | Validé sur le parcours observé | Projection du job, modes, identifiants, provenance d'origine et artefacts filtrés ; UUID commun au job et à son processus (`7f4e34e`). Retester lors d'un changement du modèle ou du runtime. |
-| D07 | Validé sur la reconnexion locale | Générations, révisions stables, reprise sur rupture/saut et métriques séparées (`3fc5885`). Aucun rejeu durable garanti. |
-| D08 | Ouvert | Définir et appliquer AUTO/MANUAL/OFF aux services éligibles, refus, transitions et sort des jobs actifs. Ne pas confondre modes de service et exécution job/service ; politique distribuée séparée. |
-| D09 | D09a validé et publié | Pyreverse (P0009) et Benchmark (P0010) autonomes/manuels sur ThinkPad ; programmatique testé isolément. P0011 : tableau CLI validé visuellement par Nicolas et publié. D09b : déclenchements automatiques après D08. |
-| D10 | Ouvert | Relire et valider dans un nouvel objet de configuration, appliquer/remplacer la dernière version valide de façon cohérente ; tester ajout, suppression, erreur et correction. |
-| D11 | Correctif publié, essai isolé réussi | Ressources du paquet, roue installée hors dépôt, démarrage et job full validés historiquement (`28f6efd`). Vérifier lors de changements d'emballage ; dépendances de modules historiques à examiner lors de leur activation. |
-| D12 | Partiel — transversal | Intégration reproductible des pannes, reconnexions, droits, annulation et charge ; capitaliser les tests D17/D01/D02/D18. La revue a recensé 55 tests, 52 exécutés et réussis, trois non exécutés faute de Pylint. |
-| D13 | Ouvert, différé | Observation ciblée d'instances et liens vivants, identifiants, durée de vie et représentation explicite de l'inconnu. Ne pas faire passer un DOT statique pour une vue runtime. |
-| D14 | Job full publié vérifié | Manifeste v2, deux sources, empreintes, état Git et versions (`310e8bb`). Provenance historique des sources modifiées au moment du job ; retester lors de changements Pyreverse. |
-| D15 | Exclusions publiées, job validé | Les fichiers générés ciblés ne sont plus suivis dans ReineRouge (`ceb321d`, carnet MasterLib `96af7d5`). Les anciennes données restent dans Git ; examiner les données sensibles, sauvegarder l'identité par nœud avant changement de clone. Aucune purge automatique décidée. |
-| D16 | Renvoi — métier ReineRouge | Propriétaire : [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). MasterLib préserve les interfaces et traces du socle. |
-| D17 | Partiel — référence nominale mesurée | D17.1–D17.7b : 1000 relevés, 5 jobs COMPLETED, 240/240 HTTP. [preuves D17](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026). E0009 ouvert ; trace/registre, multi-navigateurs, saturation et suivi long à compléter ou reporter explicitement. Aucun correctif runtime justifié à ce stade. |
-| D18 | Partiel — consultation et fin normale validées | Tester arrêt/annulation en cours et course avec fin de job, état terminal et libération des ressources ; consultation sur registre de l'instance active (`adaf433`). |
-| D19 | Ouvert, différé après D09 | Intégrer AIContext en job ; définir récupération programmatique du contexte app_core selon version et droits. Gestionnaire/service seulement si besoin établi. |
+Tag cible ≠ tag publié ; alpha-5/6/7 abrègent `v0.1.0-alpha-5`, `v0.1.0-alpha-6`, `v0.1.0-alpha-7` (MasterLib). Acquis = régression, pas reprise intégrale. Le carnet est la référence active ; SUIVI_VERSIONS recense les tags publiés. D16 relève de ReineRouge.
 
-Pour le détail des commits, preuves déjà transmises, exceptions, parcours, limites et idées historiques, consulter le [carnet de supervision](CARNET_ROUTE_SUPERVISION_WEB.md#journal-des-commits) et son [diagnostic initial](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md#4-diagnostic-et-points-à-valider). Le [suivi des patchs](SUIVI_PATCHS.md) enregistre les changements depuis P0001 ; le [registre des erreurs](../analyse_erreur/ANALYSE_ERREUR.md) distingue les anomalies observées des risques, et le [suivi des versions](SUIVI_VERSIONS.md) recense les tags vérifiés.
+| Ordre | Chantier | Description | État | Tag cible | Objectif du tag | Critère de validation / reste à faire |
+| --- | --- | --- | --- | --- | --- | --- |
+| Acquis | D05a–D05d | Supervision web, registre, UML, trace MasterBus | D05a à D05d validés visuellement et publiés | alpha-5 | Web opérationnel / socle stable | Serveur local, registre, UML, trace validés ; conserver Rich. |
+| Acquis | D09a | Contrat générique des modules | Validé et publié | alpha-5 | Web opérationnel / socle stable | P0009–P0011 : Pyreverse et Benchmark autonomes/manuels ; pilotage programmatique isolé ; aide dynamique validée. |
+| 1 | E0009 | Comptage du registre par Benchmark | Ouvert — à corriger | alpha-5 | Web opérationnel / socle stable | Lire snapshot.registry ; vérifier sur réponse réelle et par tests. |
+| 2 | D17 | Campagne de performance | Partiel — référence nominale mesurée | alpha-5 | Web opérationnel / socle stable | 1000 relevés, 5 jobs COMPLETED, 240/240 HTTP. [Preuves](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026). Trace/registre, multi-navigateurs, saturation, durée longue à compléter/arbitrer. |
+| 3 | E0008 | Anomalie de lecture UML | Ouvert — à corriger | alpha-5 | Web opérationnel / socle stable | Corriger lecteur DOT ; contrôler vrai job full et non-régression UML. |
+| 4 | D01 | Arrêt et nettoyage | Partiel — arrêt normal validé | alpha-5 | Web opérationnel / socle stable | Arrêt avec job actif, délais, threads/enfants, zéro orphelin et registre terminal exact. |
+| 5 | D02 | Reprise sur incident | Partiel — fonctionnement normal validé | alpha-5 | Web opérationnel / socle stable | Panne réelle du worker ServiceIhm et reprise sans double génération ni état trompeur. |
+| 6 | D18 | Cycle de vie des jobs | Partiel — consultation et fin normale validées | alpha-5 | Web opérationnel / socle stable | Annulation et course avec fin normale ; état terminal, artefacts et ressources. |
+| 7 | D05e | Actualiser l’UML depuis l’IHM web | À réaliser — contrat à valider | alpha-5 | Web opérationnel / socle stable | Bouton : soumission autorisée via MasterService/Bus/Kernel, périmètre serveur, anti-doublon, état/erreur, ancien graphe conservé. Lecture seule par défaut ; pas de pilotage général. |
+| 8 | D08 | Modes AUTO / MANUAL / OFF | Ouvert | alpha-5 | Web opérationnel / socle stable | Services éligibles, refus, transitions et sort des jobs actifs ; distinguer mode service/job. |
+| 9 | D09b | Pilotage automatique des modules | À réaliser — après D08 | alpha-5 | Web opérationnel / socle stable | Déclenchements autorisés après D08 ; politique et états, pas de démarrage implicite ; D09 clos après a+b. |
+| 10 | D10 | Rechargement transactionnel de la configuration | Ouvert | alpha-5 | Web opérationnel / socle stable | Nouvelle config validée avant remplacement ; ajout/retrait, erreur et correction. |
+| Transversal | D12 | Essais d’intégration et non-régression | Partiel — transversal | alpha-5 | Web opérationnel / socle stable | Tests pannes, droits, annulation et charge ; preuves D17/D01/D02/D18. |
+| Régression | D03 | Trace locale | Validé sur trace locale | alpha-5 | Web opérationnel / socle stable | Causalité, étapes, pertes et bornes de trace ; coût D17 et instrumentation métier séparée. |
+| Régression | D04 | Droits locaux | Validé en local ; distant différé | alpha-5 | Web opérationnel / socle stable | Droits locaux, refus, profils isolés et corrélation ; distant différé. |
+| Régression | D06 | Projection des jobs | Validé sur le parcours observé | alpha-5 | Web opérationnel / socle stable | Projection job, provenance, artefacts filtrés, UUID commun job/processus. |
+| Régression | D07 | Reconnexion locale | Validé sur la reconnexion locale | alpha-5 | Web opérationnel / socle stable | Révisions/générations, reprise rupture/saut, métriques séparées ; pas de rejeu durable garanti. |
+| Régression | D11 | Installation et packaging | Correctif publié, essai isolé réussi | alpha-5 | Web opérationnel / socle stable | Roue installée hors dépôt, démarrage et job full ; vérifier packaging lors des changements. |
+| Régression | D14 | Provenance du job full | Job full publié vérifié | alpha-5 | Web opérationnel / socle stable | Manifeste v2, deux sources, empreintes, Git et versions ; vérifier si Pyreverse change. |
+| Régression | D15 | Exclusions et identité persistante | Exclusions publiées, job validé | alpha-5 | Web opérationnel / socle stable | Exclusions RR ; historique Git conservé, données sensibles et identité à contrôler ; pas de purge automatique. |
+| 11 | D20 | MasterData — stockage générique | Proposé — conception non engagée | alpha-6 (prévision) | Stockage générique fiable | Contrat générique, recherche, persistance, provenance/version, transactions/concurrence, droits, sauvegarde/restauration ; backend à choisir. Pas de politique mémoire métier. |
+| 12 | LLM générique (ID à définir) | Premier moteur LLM testable | Proposé — après D20 | alpha-7 (prévision) | Premier LLM avec mémoire | Moteur générique ; autonomie/manuel/programmatique si job ; supervision et droits. Modèle/runtime à décider après D20. |
+| 13 | D16 (ReineRouge) | App core et politique de mémoire | Renvoi — métier ReineRouge | alpha-7 (prévision, MasterLib) | Première intelligence intégrée ; tag ReineRouge distinct à définir | [Propriétaire ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Mémoire métier, contexte, provenance et validation avant canonisation. |
+| Différé | D19 | AIContext — module générique | Ouvert, différé après D09 | À arbitrer après D09 | Contextes IA techniques réutilisables | AIContext en job après D09, accès programmatique par version/droits ; gestionnaire continu seulement si besoin. |
+| Différé | D13 | Observation runtime ciblée | Ouvert, différé | Non affecté | Observation dynamique ciblée | Identité, durée de vie et liens runtime ; DOT statique distinct du runtime. |
+| Différé | D04 distant | Authentification et communication distante | Différé | Non affecté | Sécurité inter-nœuds | Identité, authentification, chiffrement et filtrage ; lot séparé. |
+| Horizon | À identifier | Maintenance, nœuds, MasterChaine, cortex | Orientations — non engagées | Non affecté | Distribution et orchestration | Maintenance, identité maître/esclave, mémoire distribuée et orchestration multi-LLM ; lots à définir. |
+
+Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPERVISION_WEB.md#journal-des-commits), [archive alpha-4](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md#4-diagnostic-et-points-à-valider), [suivi des patchs](SUIVI_PATCHS.md), [erreurs](../analyse_erreur/ANALYSE_ERREUR.md) et [versions](SUIVI_VERSIONS.md).
 
 ## 3. Ordre de travail retenu pour la reprise
 
-| Ordre | Chantier | Résultat attendu avant de passer au suivant |
-| --- | --- | --- |
-| 0a | P0001 — organisation | Publié et vérifié dans les deux dépôts ; documents historiques préservés. |
-| 0b | P0002 — consolidation | Publié et vérifié : état des Dxx, erreurs, analyse, journal et tags. |
-| 0c | P0003 — méthodes | Publié et vérifié : consolidation des règles et méthodes. |
-| 0d | P0004 — architecture | Publié et vérifié : cartographie et index technique D01–D18. |
-| 0e | P0005 — contexte IA | Publié et vérifié ; reprise inter-LLM validée avec Gemini. |
-| 0f | P0006 — protocole documentaire | Publié et vérifié ; reprise vierge sur contexte D17 réussie. |
-| 0g | P0007/P0008-r2 | Instrument D17 autonome, séparation documentaire et contrat app_core/modules publiés et vérifiés. |
-| 0h | **D09a** | P0009–P0011 publiés et vérifiés ; deux modules réels et catalogue CLI validé sur ThinkPad. |
-| 1 | D17 | Campagne nominale consignée par P0012 ; E0009 et compléments à arbitrer avant D01. Ne pas traiter une hausse RSS comme une fuite démontrée. |
-| 2 | D01 | Arrêt dégradé et registre terminal vérifiés avec un job actif, sans processus orphelin et avec délais constatés. |
-| 3 | D02 | Panne réelle d'un worker ServiceIhm et reprise vérifiées ; absence de duplication ou état trompeur. |
-| 4 | D18 | Annulation pendant un job et course avec fin normale ; résultat/état terminal cohérent et ressources libérées. |
-| Transversal | D12 | Ajouter les essais d'intégration pendant D17/D01/D02/D18, consolider les preuves avant D08. |
-| 5 | D08 | Politique de services AUTO/MANUAL/OFF explicitement définie et validée localement. |
-| 6 | D09b | Déclenchement automatique autorisé ; politique et états, pas de démarrage implicite ; D09 clos seulement après a et b. |
-| 7 | D10 | Rechargement de configuration transactionnel et fiable, état précédent conservé en cas d'erreur, changement et retrait de clés vérifiés. |
-| Différé | D19 | Intégration du générateur AIContext en job MasterModule après validation de D09 ; à planifier sans modifier l’ordre actuel. |
-
-2026-12-19 — Nicolas accepte de cadrer D09a en amont : D09a → D17 → D01 → D02 → D18 → D08 → D09b → D10. D12 reste transversal, D19 après D09 complet. D09a/b sont des sous-lots de D09 ; générer le contexte avec `--diagnostic D09`. Aucun autre déplacement sans accord.
+- **Prochain patch fonctionnel : E0009 / D17.** Terminer ou arbitrer explicitement les compléments de mesure D17 ; aucune fuite ou optimisation non démontrée.
+- Ordre de référence proposé pour alpha-5 : E0009 → D17 (compléments) → E0008 → D01 → D02 → D18 → D05e → D08 → D09b → D10. D12 transversal. D05e après D18 pour disposer d'un cycle de vie fiable avant d'exposer une nouvelle action ; ce placement précis est à confirmer avant l'implémentation. D09a et D05a–d acquis ; ne pas les refaire.
+- La publication alpha-5 exige validation ou arbitrage explicite des limites §6, régression des acquis, puis archive et tag signé par Nicolas. Aucun chantier simplement différé n'est considéré résolu ; toute modification du tag cible ou de l'ordre doit être datée et motivée avec Nicolas.
+- Ensuite : D20 MasterData (cadre et stockage minimal), puis moteur LLM et intégration D16 ReineRouge ; aucun LLM intégré avant le stockage validé. D19 reste après D09, tag à arbitrer. Les autres horizons restent identifiables, non affectés.
+- À chaque nouveau contexte IA : reprendre le tag cible, son objectif, le tableau §2 et le point §7 avant de choisir un patch. Actualiser le tableau au fil des validations ; ne déplacer ou alléger les éléments entièrement résolus qu'après archive vérifiée. Le journal Pxxxx consigne preuves et publications, pas une deuxième feuille de route.
 
 ## 4. D17 — cadrage proposé, avant tout patch de performance
 
@@ -90,7 +84,7 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 
 - **D19 — Module AIContext (nouveau chantier, différé après D09)** : adapter le moteur autonome `AIContext` / `AIContextBuilder` à un job déclaré, pilotable via `master`, MasterService et MasterBus, supervisé par MasterKernel. Définir entrées, artefacts Markdown/JSON, accès, état terminal et tests, sans cas particulier supplémentaire dans ModuleController. Le futur `AIContextManager` ou service continu sera étudié seulement si plusieurs contextes, un cache ou une actualisation permanente le justifient. Ne pas confondre ce chantier avec P0005 (générateur autonome hors runtime).
 
-- Améliorer la supervision web, notamment « Actualiser UML » depuis la page : conserver la consultation des rapports antérieurs, afficher le périmètre de l'analyse, soumettre un job explicitement autorisé via MasterService, empêcher les doublons, afficher état et erreurs, et charger les nouveaux DOT. Aucun droit de commande web n'est encore défini ; voir l'[idée détaillée du carnet précédent](CARNET_ROUTE_SUPERVISION_WEB.md#actualiser-le-graphe-uml-depuis-la-page). Évaluer le coût avec D17.
+- D05e relève désormais du tableau §2 (alpha-5) ; le cadrage historique reste accessible. Aucun nouveau droit web n’est implémenté par P0013.
 - D04 distant, D13 (instrumentation ciblée), D16 (contrats métier/instrumentation de l'app) : planification séparée avec leurs limites initiales.
 - Fondations à architecturer après le socle local : exploitation hors environnement de développement, packaging/versionnement et mise à jour contrôlée (`master update`/`upgrade` restent des points d'entrée non implémentés), identité et communication inter-nœuds, politique maître/esclave avec clef d'identité, puis MasterChaine et orchestration LLM/cortex. Ce sont des orientations du projet, pas des fonctions actuelles ni des Dxx déjà attribués. MasterLib doit rester générique ; décider et diagnostiquer chaque lot avant de lui affecter de nouveaux identifiants.
 - Les idées non retenues dans la prochaine alpha restent dans les documents spécialisés, le carnet historique et cette section. Ne pas effacer l'horizon pour réduire un lot.
@@ -109,13 +103,14 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 - [x] Mesurer la référence nominale D17.1–D17.7b.
 - [ ] Corriger E0009 et réaliser ou accepter explicitement les limites des compléments D17 ; décider du périmètre des correctifs après mesures.
 - [ ] Compléter ou accepter explicitement les limites des scénarios dégradés D01/D02/D18 avec D12.
-- [ ] Confirmer le périmètre exact de l'alpha suivante, notamment D08 à D10 et les reports.
+- [ ] Corriger E0008 et valider D05e : UML actualisable, accès restreint, jobs et erreurs cohérents, consultation et Rich non régressifs.
+- [ ] Valider D08, D09b et D10 ; consolider les preuves D12. Toute exclusion du périmètre alpha-5 nécessite un report daté et accepté par Nicolas.
 - [ ] Vérifier les contrats et la supervision validés, l'installation, les droits locaux, les artefacts et fichiers générés à publier.
 - [ ] Contrôler les deux têtes `dev`, les documents communs et leurs liens, figer les archives de publication et renseigner les messages des tags signés croisés.
 
 ## 7. Point de reprise
 
-19 décembre 2026 — P0011 publié/vérifié. P0012 proposé : référence nominale D17.1–7b mesurée ; E0009 ouvert, progression CLI à cadrer, compléments à arbitrer avant D01. E0008 reste ouvert, D09b après D08.
+19 décembre 2026 — P0012 publié/vérifié. P0013 documentaire proposé : tableau par tag et horizon D20 avant LLM ; aucun changement fonctionnel. Reprendre E0009 / D17, puis la séquence alpha-5 du §3 ; E0008 et D05e ouverts. Les étapes alpha-6/7 sont prévisionnelles.
 
 ## Historique de l’ouverture du document
 
@@ -292,4 +287,77 @@ Pour le détail des commits, preuves déjà transmises, exceptions, parcours, li
 > | 1 | D17 | Campagne de référence reproductible et décision sur les optimisations après D09a. |
 > - [ ] Mesurer D17 et décider du périmètre de ses éventuels correctifs.
 > 19 décembre 2026 — P0010 publié et vérifié ; modes autonome et manuel Benchmark validés ThinkPad, copie identique, arrêt propre de l’instance de test. P0011 rend le catalogue CLI lisible, sans modifier le pilotage. Prochain chantier de fond : campagne D17 sur instance dédiée, mesure externe pour le repos pur. E0008 reste ouvert, D09b après D08.
+> "]
+
+## Historique avant P0013 — planification remplacée (non actif)
+
+> ["
+> | Référence | Valeur |
+> | --- | --- |
+> | Ouverture du carnet général | 19 décembre 2026 — P0001 à P0011 publiés ; P0012 documentaire proposé |
+> | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
+> | Cible en discussion | `v0.1.0-alpha-5` ; périmètre à confirmer après les essais |
+> | Base MasterLib vérifiée | [7b5f2b0c1f2fae6ea10d9050006042c2791fcdec](https://github.com/Poparnassus30/MasterLib/commit/7b5f2b0c1f2fae6ea10d9050006042c2791fcdec) |
+> | Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
+> | Chantier fonctionnel suivant | **D17** : référence nominale mesurée ; corriger E0009 et décider des compléments avant D01. |
+> | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
+>
+> ## 2. État de référence — D01 à D19
+>
+> Les statuts et preuves historiques sont repris du carnet de supervision et de la revue du 18 décembre 2026. « Validé » ne signifie que le périmètre indiqué ; les scénarios encore ouverts restent visibles.
+>
+> | Point | État actuel | Reste à faire / critère de validation |
+> | --- | --- | --- |
+> | D01 | Partiel — arrêt normal validé | Tester arrêt avec job actif, dépassements des délais et nettoyage réel ; état terminal exact du noyau, des threads et des enfants. Base code `5ad687f`. |
+> | D02 | Partiel — fonctionnement normal validé | Provoquer la perte d'un worker sur instance isolée et vérifier la reprise sans double génération ; distinguer simulations historiques et panne réelle. Base `a656dd9`. |
+> | D03 | Validé sur trace locale | Conserver causalité, étapes de traitement, signalement des pertes et limites de lecture. ReineRouge reste non instrumentée pour le traitement métier. Base `580622a`. Coût à mesurer en D17. |
+> | D04 | Validé en local ; distant différé | Préserver droits locaux, refus, isolation des profils et corrélation (`29c965f`). L'authentification distante, le transport chiffré, l'identité des nœuds et le filtrage nécessitent un lot dédié. |
+> | D05 | D05a à D05d validés visuellement et publiés | Serveur local `94c0e6f`, registre `7a3aca0`, UML `cd5a235`, trace `39f7408`. Conserver Rich. Mesurer D17 ; les améliorations futures ne font pas partie de cette validation. |
+> | D06 | Validé sur le parcours observé | Projection du job, modes, identifiants, provenance d'origine et artefacts filtrés ; UUID commun au job et à son processus (`7f4e34e`). Retester lors d'un changement du modèle ou du runtime. |
+> | D07 | Validé sur la reconnexion locale | Générations, révisions stables, reprise sur rupture/saut et métriques séparées (`3fc5885`). Aucun rejeu durable garanti. |
+> | D08 | Ouvert | Définir et appliquer AUTO/MANUAL/OFF aux services éligibles, refus, transitions et sort des jobs actifs. Ne pas confondre modes de service et exécution job/service ; politique distribuée séparée. |
+> | D09 | D09a validé et publié | Pyreverse (P0009) et Benchmark (P0010) autonomes/manuels sur ThinkPad ; programmatique testé isolément. P0011 : tableau CLI validé visuellement par Nicolas et publié. D09b : déclenchements automatiques après D08. |
+> | D10 | Ouvert | Relire et valider dans un nouvel objet de configuration, appliquer/remplacer la dernière version valide de façon cohérente ; tester ajout, suppression, erreur et correction. |
+> | D11 | Correctif publié, essai isolé réussi | Ressources du paquet, roue installée hors dépôt, démarrage et job full validés historiquement (`28f6efd`). Vérifier lors de changements d'emballage ; dépendances de modules historiques à examiner lors de leur activation. |
+> | D12 | Partiel — transversal | Intégration reproductible des pannes, reconnexions, droits, annulation et charge ; capitaliser les tests D17/D01/D02/D18. La revue a recensé 55 tests, 52 exécutés et réussis, trois non exécutés faute de Pylint. |
+> | D13 | Ouvert, différé | Observation ciblée d'instances et liens vivants, identifiants, durée de vie et représentation explicite de l'inconnu. Ne pas faire passer un DOT statique pour une vue runtime. |
+> | D14 | Job full publié vérifié | Manifeste v2, deux sources, empreintes, état Git et versions (`310e8bb`). Provenance historique des sources modifiées au moment du job ; retester lors de changements Pyreverse. |
+> | D15 | Exclusions publiées, job validé | Les fichiers générés ciblés ne sont plus suivis dans ReineRouge (`ceb321d`, carnet MasterLib `96af7d5`). Les anciennes données restent dans Git ; examiner les données sensibles, sauvegarder l'identité par nœud avant changement de clone. Aucune purge automatique décidée. |
+> | D16 | Renvoi — métier ReineRouge | Propriétaire : [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). MasterLib préserve les interfaces et traces du socle. |
+> | D17 | Partiel — référence nominale mesurée | D17.1–D17.7b : 1000 relevés, 5 jobs COMPLETED, 240/240 HTTP. [preuves D17](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026). E0009 ouvert ; trace/registre, multi-navigateurs, saturation et suivi long à compléter ou reporter explicitement. Aucun correctif runtime justifié à ce stade. |
+> | D18 | Partiel — consultation et fin normale validées | Tester arrêt/annulation en cours et course avec fin de job, état terminal et libération des ressources ; consultation sur registre de l'instance active (`adaf433`). |
+> | D19 | Ouvert, différé après D09 | Intégrer AIContext en job ; définir récupération programmatique du contexte app_core selon version et droits. Gestionnaire/service seulement si besoin établi. |
+>
+> Pour le détail des commits, preuves déjà transmises, exceptions, parcours, limites et idées historiques, consulter le [carnet de supervision](CARNET_ROUTE_SUPERVISION_WEB.md#journal-des-commits) et son [diagnostic initial](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md#4-diagnostic-et-points-à-valider). Le [suivi des patchs](SUIVI_PATCHS.md) enregistre les changements depuis P0001 ; le [registre des erreurs](../analyse_erreur/ANALYSE_ERREUR.md) distingue les anomalies observées des risques, et le [suivi des versions](SUIVI_VERSIONS.md) recense les tags vérifiés.
+>
+> ## 3. Ordre de travail retenu pour la reprise
+>
+> | Ordre | Chantier | Résultat attendu avant de passer au suivant |
+> | --- | --- | --- |
+> | 0a | P0001 — organisation | Publié et vérifié dans les deux dépôts ; documents historiques préservés. |
+> | 0b | P0002 — consolidation | Publié et vérifié : état des Dxx, erreurs, analyse, journal et tags. |
+> | 0c | P0003 — méthodes | Publié et vérifié : consolidation des règles et méthodes. |
+> | 0d | P0004 — architecture | Publié et vérifié : cartographie et index technique D01–D18. |
+> | 0e | P0005 — contexte IA | Publié et vérifié ; reprise inter-LLM validée avec Gemini. |
+> | 0f | P0006 — protocole documentaire | Publié et vérifié ; reprise vierge sur contexte D17 réussie. |
+> | 0g | P0007/P0008-r2 | Instrument D17 autonome, séparation documentaire et contrat app_core/modules publiés et vérifiés. |
+> | 0h | **D09a** | P0009–P0011 publiés et vérifiés ; deux modules réels et catalogue CLI validé sur ThinkPad. |
+> | 1 | D17 | Campagne nominale consignée par P0012 ; E0009 et compléments à arbitrer avant D01. Ne pas traiter une hausse RSS comme une fuite démontrée. |
+> | 2 | D01 | Arrêt dégradé et registre terminal vérifiés avec un job actif, sans processus orphelin et avec délais constatés. |
+> | 3 | D02 | Panne réelle d'un worker ServiceIhm et reprise vérifiées ; absence de duplication ou état trompeur. |
+> | 4 | D18 | Annulation pendant un job et course avec fin normale ; résultat/état terminal cohérent et ressources libérées. |
+> | Transversal | D12 | Ajouter les essais d'intégration pendant D17/D01/D02/D18, consolider les preuves avant D08. |
+> | 5 | D08 | Politique de services AUTO/MANUAL/OFF explicitement définie et validée localement. |
+> | 6 | D09b | Déclenchement automatique autorisé ; politique et états, pas de démarrage implicite ; D09 clos seulement après a et b. |
+> | 7 | D10 | Rechargement de configuration transactionnel et fiable, état précédent conservé en cas d'erreur, changement et retrait de clés vérifiés. |
+> | Différé | D19 | Intégration du générateur AIContext en job MasterModule après validation de D09 ; à planifier sans modifier l’ordre actuel. |
+>
+> 2026-12-19 — Nicolas accepte de cadrer D09a en amont : D09a → D17 → D01 → D02 → D18 → D08 → D09b → D10. D12 reste transversal, D19 après D09 complet. D09a/b sont des sous-lots de D09 ; générer le contexte avec `--diagnostic D09`. Aucun autre déplacement sans accord.
+>
+>
+> - Améliorer la supervision web, notamment « Actualiser UML » depuis la page : conserver la consultation des rapports antérieurs, afficher le périmètre de l'analyse, soumettre un job explicitement autorisé via MasterService, empêcher les doublons, afficher état et erreurs, et charger les nouveaux DOT. Aucun droit de commande web n'est encore défini ; voir l'[idée détaillée du carnet précédent](CARNET_ROUTE_SUPERVISION_WEB.md#actualiser-le-graphe-uml-depuis-la-page). Évaluer le coût avec D17.
+>
+> - [ ] Confirmer le périmètre exact de l'alpha suivante, notamment D08 à D10 et les reports.
+>
+> 19 décembre 2026 — P0011 publié/vérifié. P0012 proposé : référence nominale D17.1–7b mesurée ; E0009 ouvert, progression CLI à cadrer, compléments à arbitrer avant D01. E0008 reste ouvert, D09b après D08.
 > "]

@@ -46,17 +46,17 @@
 
 **2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et contrat D09a publié, Benchmark P0010 publié.
 
-**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation Dxx, sources/tests D09a et Benchmark.
+**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D20, D05e et points d’entrée de l’étude MasterData ; aucun statut en double.
 
 **2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Erreurs du socle ; E0008 UML web, E0009 compteur registre Benchmark ouvert.
 
 ### Suivi
 
-**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0011 publié ; référence D17 mesurée, compléments et décisions avant D01.
+**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Tableau de référence ordonné, état, tag cible, objectif et critère ; alpha-5 supervision, MasterData avant LLM.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0011 et proposition documentaire P0012, preuves D17.
+**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0012 vérifiée, proposition P0013 et bilan documentaire.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
@@ -96,7 +96,7 @@
 
 ### Configuration, archives et compatibilité
 
-**2026-12-19 — [context.json](context.json)** — Sélection locale ; seules quatre méthodes/règles générales dédupliquées.
+**2026-12-19 — [context.json](context.json)** — Sélection locale ; carnet obligatoire, navigation D20 et quatre références générales partagées.
 
 **2026-12-18 — [archives/README.md](archives/README.md)** — Index des archives par tag et règles de conservation.
 
@@ -484,4 +484,16 @@
 > **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0010 publié ; ajustement CLI P0011 puis campagne D17.
 > **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0010 et preuves P0011.
 > **2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Modes autonome/intégré validés sur ThinkPad ; campagne D17 et limites.
+> "]
+
+## Historique avant P0013 (non actif)
+
+> ["
+> **2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation Dxx, sources/tests D09a et Benchmark.
+>
+> **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0011 publié ; référence D17 mesurée, compléments et décisions avant D01.
+>
+> **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0011 et proposition documentaire P0012, preuves D17.
+>
+> **2026-12-19 — [context.json](context.json)** — Sélection locale ; seules quatre méthodes/règles générales dédupliquées.
 > "]

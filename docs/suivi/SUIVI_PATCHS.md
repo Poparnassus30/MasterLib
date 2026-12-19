@@ -247,3 +247,18 @@ Signature GitHub et arbre de P0011 vérifiés après push ; Nicolas confirme l'a
 - Terrain : 8 rapports, 1000 relevés complets, 5 jobs COMPLETED, 240/240 HTTP, retour 7b même instance sans Rich. [BENCHMARK](../technique/mastermodule/benchmark/BENCHMARK.md#campagne-de-référence-du-19-décembre-2026) conserve mesures, empreintes et limites ; ANALYSE_CODE constats, ANALYSE_ERREUR E0009, CARNET_ROUTE statut partiel/suite, SUIVI_PATCHS journal, README index daté et ancien texte conservé. Autres références inchangées (index D17 existant, context.json, méthodes, règles, architecture, versions/archives).
 - Contrôles isolés : application/réversion, diff, liens, contexte général et D17 seul/conjoint dans le budget 65 000 caractères avec omissions facultatives explicites. Pas de tests runtime rejoués (documentation seule). E0008 inchangé.
 - Suite à arbitrer : E0009, progression et compléments D17 ; ordre D01/D02/D18 puis D08/D09b/D10 maintenu. Validation, commit signé et push Nicolas à confirmer ; aucun tag.
+
+## 2026-12-19 — P0012 publié et vérifié
+
+| Dépôt | Commit publié | Parent exact | Arbre Git | Date UTC |
+| --- | --- | --- | --- | --- |
+| MasterLib | [`54bf71f`](https://github.com/Poparnassus30/MasterLib/commit/54bf71fb92c5b7a14436de9f238a4d8a710e91a7) | `7b5f2b0c1f2fae6ea10d9050006042c2791fcdec` | `766ed7a5361e1a5a7bd511d841f54006cca4e63a` | 2026-12-19 17:10:55 |
+
+Signature et arbre comparés au patch P0012 lors de la vérification GitHub ; tête dev à nouveau confirmée avant P0013. La campagne nominale est consignée, pas l'intégralité de D17 validée.
+
+## 2026-12-19 — P0013 / DOC, planification par tag
+
+- Base MasterLib `54bf71fb92c5b7a14436de9f238a4d8a710e91a7`. Demande Nicolas : suivre les chantiers par état, ordre, tag et objectif, disponibles au changement de contexte ; supervision web opérationnelle pour alpha-5, MasterData avant l'essai LLM intégré.
+- Périmètre : `CARNET_ROUTE` tableau de référence et conditions de publication, D05e et D20, E0008/E0009, projection alpha-6/7 (prévision), D19 à arbitrer ; `INDEX_CHANTIERS` navigation D05/D20, `context.json` profil D20, `README` descriptions datées, `SUIVI_PATCHS` preuves. Séquence proposée : D05e après D18 pour limiter les risques de cycle de vie ; confirmation avant implémentation. Aucune clôture de chantier ni décision backend/LLM.
+- Méthodes/règles communes, suivi des versions (aucun nouveau tag), analyses, fiches techniques existantes, archives et code inchangés ; aucun patch ReineRouge, D16 reste chez son propriétaire. Les états et textes remplacés sont conservés en historique.
+- Contrôles isolés : diff, application indexée et réversion sur arbre P0012 ; contextes général/D17/D05/D20 seul et conjoint, budget 65 000 caractères, tableau et point de reprise présents, omissions facultatives explicites. Aucun test runtime rejoué, documentation uniquement. Validation, commit signé et push Nicolas à confirmer. Prochain patch fonctionnel E0009/D17.
