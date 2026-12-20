@@ -304,3 +304,14 @@ MasterLib `f2fdfe7c098aae99309675fc83206bcc46c80093`, parent `8d763a5ec61caeb2b2
 - Après : 47/47 tests ciblés (8 arrêt, 2 CLI, 5 jobs, 4 web, 5 santé, 7 Benchmark, 6 contexte, 10 commandes). 4 vrais arrêts dégradés, 6 processus suivis, 8,73–9,25 s ; preuve SIGKILL, registre et nettoyage. Rejeu Pyreverse full réel 2,18 s. [D01 et limites](../technique/masterkernel/MASTERKERNEL.md#d01--arrêt-dégradé). E0011 résultat client interrompu, distinct, à D18.
 - Bilan : deux consommateurs, tests arrêt ; MASTERKERNEL preuve, MASTERSERVICE/MASTERMODULE contrat interne et limites, ANALYSE_CODE/ERREUR, INDEX_CHANTIERS, CARNET_ROUTE, README, journal. Aucun fichier nouveau, méthodes/règles, context.json, architecture, autres fiches, versions/archives inchangés ; aucun patch ReineRouge.
 - Contrôles application/réversion, diff, contexte général/D01/D17/D18/D21 seul et conjoint 65 000 caractères, omissions explicites. Validation ThinkPad et publication signée attendues ; aucun tag.
+
+## 2026-12-20 — P0017 publié et vérifié
+
+MasterLib `2bc23ecff5f1a98682e68634c30ee84b54b35d17`, parent `f2fdfe7c098aae99309675fc83206bcc46c80093`, arbre `775e0058343e4df55c1c6363373540f60d971b18`, 13:22:06 UTC, signature GitHub valide. ThinkPad 19/19, 6 processus suivis, 8,67 s, job cancelled, zéro processus actif résiduel ; E0007 avertissement préexistant. RR `43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df` inchangé.
+
+## 2026-12-20 — P0018 / D02-E0012
+
+- Base P0017. Faute contrôlée dans attente du vrai worker métriques : reprise réelle mais ancien CRASHED désiré RUNNING ; deux sous-cas ManagerThread reproduits (CRASHED/ERROR). Correctif : retirer l'état désiré de l'ancien handle terminé avant remplacement, sans écrasement terminal. Aucun changement de relance, bus, droits ou schéma.
+- 33/33 tests ciblés (2 reprise/manager, 5 santé, 1 retry, 3 resynchronisation, 3 projection, 8 arrêt, 4 web, 1 trace, 6 contexte) ; répétitions reprise fraîche ~1,5–1,7 s, 3 workers natifs maximum observés. [Preuves et limites](../technique/masterihm/MASTERIHM.md#20122026--d02--perte-contrôlée-dun-worker-réel). Deux fois endpoint broker résiduel après arrêt (E0013), dont une escalade SIGKILL confirmée au journal ; aucune activité résiduelle suivie. Écart de nettoyage à traiter séparément avant alpha-5.
+- Bilan : ManagerThread + nouveau test, MASTERIHM preuve, MASTERKERNEL, ANALYSE_CODE/ERREUR, INDEX_CHANTIERS, CARNET_ROUTE, README, journal. Méthodes/règles, context.json, architecture, autres fiches, versions/archives inchangés ; aucun patch ReineRouge.
+- Contrôles application/réversion, diff, contexte général/D02/D17/D18/D21 seul et conjoint 65 000 caractères, omissions explicites. Validation ThinkPad/publication Nicolas attendues ; aucun tag.

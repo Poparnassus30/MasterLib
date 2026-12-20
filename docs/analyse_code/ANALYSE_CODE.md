@@ -169,3 +169,7 @@ Sur P0015-r2, vrai rapport Pyreverse full RR + ML : quatre déclarations distinc
 ## 2026-12-20 — D01 / E0010
 
 Sur P0016, la répétition réelle d'arrêt dégradé laisse masterkernel.modules STOPPING après sortie du consommateur. stop() signale et réveille avant de publier STOPPING ; _serve() écrit STOPPED dans finally. Même course déterministe dans MasterService. P0017 ordonne et sérialise ces transitions sans modifier le routage, la supervision ni l'admission. [Preuves D01](../technique/masterkernel/MASTERKERNEL.md#d01--arrêt-dégradé). E0011 communication du résultat pendant l'arrêt global à traiter D18, distinct du nettoyage PID/registre.
+
+## 2026-12-20 — D02 / E0012
+
+Le vrai worker métriques quitte sur faute injectée ; la génération repart, mais P0017 conserve l'ancien désir RUNNING. ManagerThread.run remplace l'entrée courante sans actualiser son historique. P0018 retire le désir d'activité avant remplacement en conservant état et erreur. [Preuves D02](../technique/masterihm/MASTERIHM.md#20122026--d02--perte-contrôlée-dun-worker-réel). E0013 : fichier endpoint broker résiduel intermittent après arrêt, aucun processus suivi actif ; à qualifier D01 séparément.

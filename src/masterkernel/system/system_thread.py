@@ -67,6 +67,14 @@ class ManagerThread:
                     managed_name = f"{base_name}#{suffix}"
                     suffix += 1
 
+            # Le handle associé à ce nom va être remplacé. L'ancienne
+            # génération reste dans l'historique du registre mais elle n'est
+            # plus désirée active, même si sa sortie était un CRASHED/ERROR.
+            previous = self.threads.get(managed_name)
+            previous_entry = self.entries.get(managed_name)
+            if previous is not None and not previous.is_alive() and previous_entry is not None:
+                previous_entry.set_desired(DesiredState.STOPPED)
+
             entry = ThreadEntry(managed_name)
             entry.source = owner_name
             # Le PID est celui du processus hôte; le TID est celui du nouveau thread.

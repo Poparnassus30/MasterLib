@@ -5,7 +5,7 @@
 | Diagnostic | Fiche technique | Sources à lire en premier | Tests de référence / travail restant |
 | --- | --- | --- | --- |
 | D01 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterkernel/MASTERKERNEL.md) | `src/masterkernel/kernel/masterkernel.py`, `src/masterkernel/system/system_subprocess.py`, `src/masterkernel/system/system_thread.py`, `src/masterkernel/system/system_registre.py`, `src/masterboot/controller.py`, `src/mastermodule/controller.py`, `src/masterservice/masterservice.py` | `tests/test_shutdown_registry.py`, `tests/test_reboot_cli.py`. Arrêt avec job actif, délais, état final réel. |
-| D02 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterihm/MASTERIHM.md) | `src/masterihm/service_ihm.py`, `src/masterkernel/kernel/masterkernel.py`, `src/masterkernel/system/system_thread.py` | `tests/test_ihm_health.py`, `tests/test_ihm_publish_retry.py`. Panne réelle et reprise sans duplication. |
+| D02 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterihm/MASTERIHM.md) | `src/masterihm/service_ihm.py`, `src/masterkernel/kernel/masterkernel.py`, `src/masterkernel/system/system_thread.py` | `tests/test_ihm_health.py`, `tests/test_ihm_publish_retry.py`, `tests/test_ihm_worker_recovery.py`. Panne réelle et reprise sans duplication. |
 | D03 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterbus/MASTERBUS_TRACE.md) | `src/masterbus/trace.py`, `src/masterbus/broker.py`, `src/masterbus/client.py`, `src/masterservice/masterservice.py` | `tests/test_masterbus_trace.py`. Observation et causalité ; coût D17. |
 | D04 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterbus/MASTERBUS_SECURITE.md) | `src/masterbus/security.py`, `src/masterbus/broker.py`, `src/masterbus/client.py`, `src/masterkernel/kernel/masterkernel.py` | `tests/test_bus_security.py`. Droits locaux ; distant séparé, non actif. |
 | D05 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterihm/MASTERIHM_WEB.md) | `src/masterihm/web/`, `src/masterihm/service_ihm.py` | `tests/test_web_ihm_local.py`, `tests/test_web_uml.py`, `tests/test_web_trace.py`. D05a–d : registre, UML, trace, lecture seule ; E0008 lecteur DOT. D05f proposé : registre + trace, identité app_core, carte et panneaux. Pour D05e : lire aussi `src/masterservice/masterservice.py`, `src/mastermodule/controller.py`, les profils de droits et les tests d’admission, avant de définir le contrat. |
@@ -82,5 +82,13 @@ Après avoir choisi un chantier, vérifier son SHA, lire les contrats et suivre 
 > ["
 >
 > | D01 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterkernel/MASTERKERNEL.md) | `src/masterkernel/kernel/masterkernel.py`, `src/masterkernel/system/system_subprocess.py`, `src/masterkernel/system/system_thread.py`, `src/masterkernel/system/system_registre.py`, `src/masterboot/controller.py` | `tests/test_shutdown_registry.py`, `tests/test_reboot_cli.py`. Arrêt avec job actif, délais, état final réel. |
+>
+> "]
+
+## Historique avant P0018
+
+> ["
+>
+> | D02 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterihm/MASTERIHM.md) | `src/masterihm/service_ihm.py`, `src/masterkernel/kernel/masterkernel.py`, `src/masterkernel/system/system_thread.py` | `tests/test_ihm_health.py`, `tests/test_ihm_publish_retry.py`. Panne réelle et reprise sans duplication. |
 >
 > "]

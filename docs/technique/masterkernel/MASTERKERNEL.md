@@ -12,7 +12,7 @@
 | `src/masterkernel/system/system_config.py` | `ManagerConfig`, détection et relecture ; reste à traiter D10. |
 | `src/masterservice/errors/` | Codes, exceptions normalisées et ErrorManager. |
 
-D01 : P0017 testé isolément, validation terrain attendue ; D02/D18 restent partiels, D08/D10 ouverts. Le ModuleScanner historique n'est pas le chemin de job actif.
+D01 : P0017 publié et validé sur périmètre terrain (19/19, 8,67 s) ; E0013 endpoint résiduel intermittent relevé après D02. D02 P0018 proposé ; D18, D08 et D10 ouverts. Le ModuleScanner historique n'est pas le chemin de job actif.
 
 ## D01 — arrêt dégradé
 
@@ -29,5 +29,15 @@ Critères bornés au scénario observé, pas une preuve pour tous les descendant
 > ["
 >
 > D01/D02/D18 restent partiels pour les scénarios dégradés, D08/D10 ouverts. Le `ModuleScanner` historique (`src/masterkernel/kernel/kernel_module.py`) n'est pas le chemin de job actif. Préserver les tests de registre, reboot, visibilité Rich, santé et les invariants de [REGLES_MASTERLIB.md](../../methodes/REGLES_MASTERLIB.md).
+>
+> "]
+
+20/12/2026 — D02/E0012 : ManagerThread.run retire le désir d'activité de l'ancien handle terminé avant son remplacement, préserve sa preuve d'échec. [Validation vraie reprise ServiceIhm](../masterihm/MASTERIHM.md#20122026--d02--perte-contrôlée-dun-worker-réel). E0013 : endpoint broker résiduel distinct de processus orphelin, à arbitrer avant alpha-5.
+
+## Historique avant P0018
+
+> ["
+>
+> D01 : P0017 testé isolément, validation terrain attendue ; D02/D18 restent partiels, D08/D10 ouverts. Le ModuleScanner historique n'est pas le chemin de job actif.
 >
 > "]

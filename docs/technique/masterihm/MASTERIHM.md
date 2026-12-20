@@ -21,3 +21,34 @@ Description issue du [guide d’intégration](../masterlib/UTILISER_MASTERLIB.md
 | `src/masterihm/web/app.js`, `src/masterihm/web/trace.js`, `src/masterihm/web/uml.js` | Rendu et navigation ; distinction entre trace observée et UML statique. |
 
 Le détail des protocoles reste dans [synchronisation](MASTERIHM_SYNCHRONISATION.md) et [web](MASTERIHM_WEB.md). Le flux `ihm.metrics` est distinct de `ihm.snapshot` et `ihm.snapshot.changed`. D02, D05, D06, D07, D13 et D17 ; tests via [INDEX_CHANTIERS.md](../../analyse_code/INDEX_CHANTIERS.md).
+
+## 20/12/2026 — D02 : perte contrôlée d'un worker réel
+
+Base P0017 publiée. Le test `tests/test_ihm_worker_recovery.py` lance le vrai
+Kernel dans un projet temporaire, avec MasterBus et serveur web réels. Seule
+injection : exception unique dans l'attente du vrai worker métriques (Event
+réel avec faute déclenchée par fichier de test, aucune API de panne en production).
+La santé KernelBus est observée, le worker quitte réellement ; le noyau détecte
+la génération partielle, retire les listeners, attend la fin des anciens workers
+et démarre une nouvelle génération. Le serveur web se resynchronise.
+
+Avant P0018 : reprise réussie, mais l'ancienne entrée CRASHED conserve
+desired_state RUNNING (E0012). Correction sous verrou de ManagerThread.run :
+lors du remplacement d'un handle déjà terminé, retirer son état désiré RUNNING
+sans altérer CRASHED/ERROR, l'erreur ou l'identité historique. Pas de modification
+du protocole, de la logique de relance ou de son budget.
+
+Après : nouvelle génération fraîche en ~1,5–1,7 s sur les répétitions mesurées ;
+6 entrées historiques au total (3 anciennes terminées, 3 nouvelles RUNNING),
+au maximum 3 workers natifs observés par échantillonnage, disponibilité dégradée
+observée, compte de relance +1 et métriques nouvelles. Noyau, broker, PID et
+endpoint web inchangés durant reprise ; ancien flux et nouvelle génération
+distincts. Les snapshots projetés conservent les états terminaux des anciens.
+Contrôles supplémentaires : saturation/retry, resynchronisation, projection,
+santé et arrêt. La panne persistante et l'échec simultané de plusieurs workers ne
+sont pas démontrés ; le test injecte une faute unique, ne définit pas de politique
+de relance en boucle. Terrain ThinkPad attendu.
+
+Après reprise, l'arrêt global a parfois laissé le seul fichier endpoint du
+broker malgré aucun processus suivi actif (E0013, D01) ; le test l'indique
+explicitement, ne le transforme pas en succès de nettoyage universel.
