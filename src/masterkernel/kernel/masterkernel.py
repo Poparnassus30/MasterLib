@@ -811,6 +811,9 @@ class Kernel:
         self.running = False
         self._shutdown_event.set()
         self.web_ihm.stop()
+        # Garder le routeur et le broker disponibles pour annoncer/consulter
+        # les résultats des jobs annulés avant de fermer leurs consommateurs.
+        self.module_controller.drain_jobs()
         self.logger.info("Arrêt Kernel : avant MasterService.stop().")
         self.master_service.stop()
         self.logger.info("Arrêt Kernel : après MasterService.stop().")

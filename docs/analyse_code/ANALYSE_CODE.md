@@ -173,3 +173,7 @@ Sur P0016, la répétition réelle d'arrêt dégradé laisse masterkernel.module
 ## 2026-12-20 — D02 / E0012
 
 Le vrai worker métriques quitte sur faute injectée ; la génération repart, mais P0017 conserve l'ancien désir RUNNING. ManagerThread.run remplace l'entrée courante sans actualiser son historique. P0018 retire le désir d'activité avant remplacement en conservant état et erreur. [Preuves D02](../technique/masterihm/MASTERIHM.md#20122026--d02--perte-contrôlée-dun-worker-réel). E0013 : fichier endpoint broker résiduel intermittent après arrêt, aucun processus suivi actif ; à qualifier D01 séparément.
+
+## 2026-12-20 — D18 / E0011
+
+Sur P0018, un Benchmark accepté puis interrompu par `master stop` ne rend pas le JSON terminal au CLI : IPC fermé avant finalisation. ModuleController fermait son consommateur/publiant dès stop ; le routeur était déjà arrêté. La phase de finalisation P0019 conserve le canal pendant l'annulation des jobs admis, ferme l'admission sur le même verrou que l'acquisition des slots, réveille les attentes READY et de réponse et attend les slots avec échéance. Une réponse reçue ne devient pas un autre résultat à cause d'une erreur de fermeture IPC. CLI/client public consultent après rupture ; ne déduisent pas FAILED/CANCELLED sans confirmation. Voir [preuves D18](../technique/mastermodule/MASTERMODULE.md#d18--annulation-et-résultat-terminal).

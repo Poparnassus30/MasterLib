@@ -94,6 +94,9 @@ class ServiceShutdownOrderingTests(unittest.TestCase):
         service.entry = ServiceEntry(cls.__name__)
         service.entry.set_state(EntryState.RUNNING)
         service._stop_event = threading.Event()
+        service._cancel_event = threading.Event()
+        service._ready_lock = threading.Lock()
+        service._ready_events = {}
         service._state_lock = threading.Lock()
         service._thread = Mock()
         service._thread.is_alive.return_value = running
@@ -189,7 +192,7 @@ class RealShutdownTests(unittest.TestCase):
                     conn.close()
 
             kernel = None
-            client = None
+            client = queued = None
             observed = {}
             try:
                 cli("start")
@@ -206,6 +209,19 @@ class RealShutdownTests(unittest.TestCase):
                     time.sleep(.1)
                 else:
                     self.fail("IHM web indisponible.")
+                # Un vrai résultat parvenu avant l'arrêt reste COMPLETED,
+                # avec ses artefacts physiques et sa copie utilisateur.
+                completed_stdout = cli("benchmark", "--pid", str(kernel.pid),
+                                       "--phase", "D18-completed", "--duration", "0.5",
+                                       "--interval", "0.25")
+                completed = json.loads(completed_stdout[completed_stdout.index("{"):])
+                self.assertEqual(completed["state"], "COMPLETED")
+                report_dir = Path(completed["output_directory"])
+                copied_dir = Path(completed["workspace_copy_directory"])
+                report_files = {p.name: p.read_bytes() for p in report_dir.glob("*.json")}
+                copied_files = {p.name: p.read_bytes() for p in copied_dir.glob("*.json")}
+                self.assertTrue(report_files)
+                self.assertTrue(copied_files)
                 client = subprocess.Popen(
                     command + ["benchmark", "--pid", str(kernel.pid),
                                "--phase", "D01-active", "--duration", "90", "--interval", ".5"],
@@ -241,13 +257,37 @@ class RealShutdownTests(unittest.TestCase):
                 else:
                     self.fail("Le job, le worker et l'enfant réfractaire ne sont pas actifs.")
                 job_id = jobs[0]["job_id"]
+                queued = subprocess.Popen(
+                    command + ["benchmark", "--pid", str(kernel.pid),
+                               "--phase", "D18-queued", "--duration", "90", "--interval", ".5"],
+                    cwd=project, env=env, stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT, text=True,
+                )
+                deadline = time.monotonic() + 10
+                while time.monotonic() < deadline:
+                    entries = snapshot(url)
+                    waiting = [e for e in entries.values() if e.get("type") == "job"
+                               and e.get("module_id") == "benchmark"
+                               and e.get("status") == "accepted"]
+                    if waiting:
+                        break
+                    time.sleep(.1)
+                else:
+                    self.fail("Le second job n'est pas admis en attente.")
+                queued_id = waiting[0]["job_id"]
                 started = time.monotonic()
                 cli("stop")
                 duration = time.monotonic() - started
                 self.assertLess(duration, 30, "Le CLI a atteint son délai d'arrêt de secours.")
-                # Le client attendant un résultat doit lui aussi quitter ; D18
-                # traitera la notification terminale lorsque le bus s'arrête.
-                client.communicate(timeout=10)
+                for requester, expected_id in ((client, job_id), (queued, queued_id)):
+                    stdout, _ = requester.communicate(timeout=10)
+                    self.assertEqual(requester.returncode, 1, stdout)
+                    self.assertIn("{", stdout, stdout)
+                    result = json.loads(stdout[stdout.index("{"):])
+                    self.assertEqual(result["job_id"], expected_id)
+                    self.assertEqual(result["state"], "CANCELLED")
+                    self.assertEqual(result["error"]["type"], "Cancelled")
+                    self.assertNotIn("result", result)
                 deadline = time.monotonic() + 5
                 while any(active(p) for p in observed.values()) and time.monotonic() < deadline:
                     time.sleep(.05)
@@ -267,6 +307,15 @@ class RealShutdownTests(unittest.TestCase):
                 final_job = next(e for e in final.values() if e.get("meta", {}).get("job_id") == job_id
                                  and e["type"] == "job")
                 self.assertEqual(final_job["status"], "cancelled")
+                jobs_by_id = {e["meta"]["job_id"]: e for e in final.values() if e["type"] == "job"}
+                self.assertEqual(jobs_by_id[queued_id]["status"], "cancelled")
+                self.assertNotIn("output_directory", jobs_by_id[queued_id]["meta"])
+                self.assertFalse(any(e.get("meta", {}).get("job_id") == queued_id
+                                     and e["type"] == "subprocess" for e in final.values()))
+                self.assertEqual(jobs_by_id[completed["job_id"]]["status"], "completed")
+                self.assertEqual(jobs_by_id[completed["job_id"]]["result"], completed["result"])
+                self.assertEqual({p.name: p.read_bytes() for p in report_dir.glob("*.json")}, report_files)
+                self.assertEqual({p.name: p.read_bytes() for p in copied_dir.glob("*.json")}, copied_files)
                 app_entry = next(e for e in final.values()
                                  if e["type"] == "subprocess" and e["pid"] == app.pid)
                 self.assertFalse(app_entry["en_cours"])
@@ -277,11 +326,14 @@ class RealShutdownTests(unittest.TestCase):
                                  (project / "data/logs/masterboot.log").read_text())
                 print(f"D01 : {len(observed)} processus observés, arrêt {duration:.2f} s, "
                       f"job {final_job['status']}, aucun processus actif restant", flush=True)
+                print("D18 : 2 clients CANCELLED (actif + attente), 1 COMPLETED et artefacts conservés",
+                      flush=True)
             finally:
                 # Ne jamais signaler un PID seul : psutil mémorise l'identité.
-                if client is not None and client.poll() is None:
-                    client.terminate()
-                    client.communicate(timeout=5)
+                for requester in (client, queued):
+                    if requester is not None and requester.poll() is None:
+                        requester.terminate()
+                        requester.communicate(timeout=5)
                 if kernel is not None and active(kernel):
                     for process in kernel.children(recursive=True):
                         observed[process.pid] = process

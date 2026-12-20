@@ -315,3 +315,15 @@ MasterLib `2bc23ecff5f1a98682e68634c30ee84b54b35d17`, parent `f2fdfe7c098aae9930
 - 33/33 tests ciblés (2 reprise/manager, 5 santé, 1 retry, 3 resynchronisation, 3 projection, 8 arrêt, 4 web, 1 trace, 6 contexte) ; répétitions reprise fraîche ~1,5–1,7 s, 3 workers natifs maximum observés. [Preuves et limites](../technique/masterihm/MASTERIHM.md#20122026--d02--perte-contrôlée-dun-worker-réel). Deux fois endpoint broker résiduel après arrêt (E0013), dont une escalade SIGKILL confirmée au journal ; aucune activité résiduelle suivie. Écart de nettoyage à traiter séparément avant alpha-5.
 - Bilan : ManagerThread + nouveau test, MASTERIHM preuve, MASTERKERNEL, ANALYSE_CODE/ERREUR, INDEX_CHANTIERS, CARNET_ROUTE, README, journal. Méthodes/règles, context.json, architecture, autres fiches, versions/archives inchangés ; aucun patch ReineRouge.
 - Contrôles application/réversion, diff, contexte général/D02/D17/D18/D21 seul et conjoint 65 000 caractères, omissions explicites. Validation ThinkPad/publication Nicolas attendues ; aucun tag.
+
+## 2026-12-20 — P0018 publié et vérifié
+
+MasterLib `bfca6f4060bb268fd2c17efa9ebea29471105925`, parent `2bc23ecff5f1a98682e68634c30ee84b54b35d17`, arbre `98e231b6fc4fe4d5a9f33cdda71c93bd7db7b5fb`, 13:48:06 UTC, signature GitHub valide. ThinkPad 19/19 ; reprise 1,68 s, maximum 3 workers, même broker et web, D01 8,68 s et aucun actif restant. ReineRouge `43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df` inchangé.
+
+## 2026-12-20 — P0019 / D18-E0011
+
+- Base P0018. Reproduction avec test réel enrichi : CLI accepté puis IPC fermé, aucun JSON. Correctif ciblé : phase de finalisation avant fermeture du routeur/broker, admission fermée, réveil READY/IPC, attente bornée des slots ; réception perdue → consultation, pas de résultat inventé ; réponse acquise préservée malgré erreur de fermeture.
+- Preuve : test réel D01/D18, deux clients locaux CANCELLED (actif et en attente), un COMPLETED et artefacts conservés, registre final concordant, aucun processus actif suivi. [Preuves et limites](../technique/mastermodule/MASTERMODULE.md#d18--annulation-et-résultat-terminal).
+- Bilan : code ModuleController, Kernel, CLI et client public ; tests jobs/arrêt. Fiches MASTERKERNEL, MASTERMODULE, MASTERBOOT, MASTERSERVICE (cycle de vie), MASTERIHM (preuve terrain P0018), analyse/erreurs/index, carnet, README et journal actualisés. Méthodes/règles, context.json, architecture logique, autres fiches, versions/archives inchangés. Aucun patch ReineRouge. E0013 et rétention à arbitrer avant alpha-5, D21 séparé. Aucun changement de droits, topics, schéma, module ou commande publique.
+- Validation ThinkPad et publication signée Nicolas attendues ; aucun tag.
+- Régressions isolées : 46/46 (8 jobs, 8 arrêt, 7 Benchmark, 10 commandes, 4 web, 2 reprise, 2 reboot, 5 UML) ; contrôle documentaire et réapplication/réversion sur copie exacte, contextes général et profils D18/D02/D17/D21 avec budget 65 000 caractères.

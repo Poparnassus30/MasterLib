@@ -7,6 +7,7 @@ import uuid
 from typing import Any
 
 from masterbus import MasterBusClient
+from masterservice.errors import MasterLibError
 
 
 def query_job_status(bus: MasterBusClient, job_id: str, *, timeout: float = 5.0) -> dict:
@@ -71,7 +72,12 @@ class MasterModuleClient:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             remaining = deadline - time.monotonic()
-            message = self.bus.receive(timeout=remaining)
+            try:
+                message = self.bus.receive(timeout=remaining)
+            except (MasterLibError, OSError):
+                # La rupture du transport n'est pas un verdict sur le job.
+                # La consultation peut réussir si le broker est revenu.
+                break
             if message is None:
                 break
             if (message.topic in {self.COMPLETED_TOPIC, self.FAILED_TOPIC}

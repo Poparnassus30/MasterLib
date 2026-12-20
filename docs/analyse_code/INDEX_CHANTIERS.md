@@ -21,7 +21,7 @@
 | D15 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterboot/MASTERBOOT.md) | `RR:.gitignore`, `src/masterkernel/paths.py` | Exclusions et identité persistante ; contrôler Git et artefacts, pas de purge automatique. |
 | D16 | [Index ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/analyse_code/INDEX_CHANTIERS.md) | RR: `src/app.py` | Chantier métier, voir dépôt propriétaire ; conserver contrats publics MasterLib. |
 | D17 | [Benchmark](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/benchmark/BENCHMARK.md) · [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterlib/MASTERLIB.md) | `src/mastermodule/module/module_benchmark/`, `src/masterbus/broker.py`, `src/masterbus/trace.py`, `src/masterbus/client.py`, `src/masterihm/service_ihm.py`, `src/masterihm/web/snapshot_feed.py`, `src/masterihm/web/trace_feed.py`, `src/masterihm/web/server.py`, `src/masterihm/web/app.js`, `src/masterihm/web/trace.js`, `src/masterihm/web/uml.py`, `src/masterihm/web/uml.js`, `src/mastermodule/controller.py`, `src/mastermodule/module/module_pyreverse/main.py`, `RR:src/app.py` | `tests/test_benchmark.py`, `tests/test_masterbus_trace.py`, `tests/test_web_trace.py`, `tests/test_web_ihm_local.py`, `tests/test_web_uml.py`. Mesurer avant de modifier ; tests existants ne sont pas un benchmark. Voir cadrage D17 dans le carnet. |
-| D18 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERMODULE.md) | `src/mastermodule/controller.py`, `src/mastermodule/runtime.py`, `src/mastermodule/client.py`, `src/masterservice/masterservice.py`, `src/masterkernel/kernel/masterkernel.py` | `tests/test_job_terminal.py`, `tests/test_shutdown_registry.py`. Annulation en cours et course avec fin, résultat terminal consultable. |
+| D18 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERMODULE.md) | `src/mastermodule/controller.py`, `src/mastermodule/runtime.py`, `src/mastermodule/client.py`, `src/masterboot/cli.py`, `src/masterservice/masterservice.py`, `src/masterkernel/kernel/masterkernel.py` | `tests/test_job_terminal.py`, `tests/test_shutdown_registry.py`. Annulation en cours et en attente, course avec fin, résultat terminal consultable ; rétention à cadrer. |
 | D19 | [MasterContext](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastercontext/MASTERCONTEXT.md) | `src/mastercontext/`, `src/mastermodule/controller.py`, `src/mastermodule/catalog.py` | Différé après D09 : adapter le moteur autonome en job générique, droits, entrée/sortie, annulation et tests dédiés ; aucun module actif ajouté. |
 | D20 | [Cadrage dans le carnet](../suivi/CARNET_ROUTE.md#2-état-et-planification-par-tag--tableau-de-référence) | `src/masterkernel/paths.py`, `src/masterstruct/`, `src/masterstruct/schemas/knowledge.py` | Inventorier stockages existants et contrats ; aucun package MasterData ni test spécifique existant. Définir les preuves avant implémentation. |
 | D21 | [MasterBus — étude de livraison](../technique/masterbus/MASTERBUS.md#d21--étude-de-fiabilité-et-de-livraison-proposée) | `src/masterbus/broker.py`, `client.py`, `envelope.py`, `security.py`, `trace.py` ; producteurs ServiceIhm/ModuleController et consommateurs | `tests/test_masterbus_trace.py`, `tests/test_ihm_publish_retry.py`, `tests/test_bus_security.py`, `tests/test_job_terminal.py`. Inventorier contrats/retry, saturation, fan-out, reprise, idempotence et persistance éventuelle ; nouveaux tests à définir. |
@@ -90,5 +90,13 @@ Après avoir choisi un chantier, vérifier son SHA, lire les contrats et suivre 
 > ["
 >
 > | D02 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterihm/MASTERIHM.md) | `src/masterihm/service_ihm.py`, `src/masterkernel/kernel/masterkernel.py`, `src/masterkernel/system/system_thread.py` | `tests/test_ihm_health.py`, `tests/test_ihm_publish_retry.py`. Panne réelle et reprise sans duplication. |
+>
+> "]
+
+## Historique avant P0019
+
+> ["
+>
+> | D18 | [Fiche](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERMODULE.md) | `src/mastermodule/controller.py`, `src/mastermodule/runtime.py`, `src/mastermodule/client.py`, `src/masterservice/masterservice.py`, `src/masterkernel/kernel/masterkernel.py` | `tests/test_job_terminal.py`, `tests/test_shutdown_registry.py`. Annulation en cours et course avec fin, résultat terminal consultable. |
 >
 > "]

@@ -12,7 +12,7 @@
 | `src/masterkernel/system/system_config.py` | `ManagerConfig`, détection et relecture ; reste à traiter D10. |
 | `src/masterservice/errors/` | Codes, exceptions normalisées et ErrorManager. |
 
-D01 : P0017 publié et validé sur périmètre terrain (19/19, 8,67 s) ; E0013 endpoint résiduel intermittent relevé après D02. D02 P0018 proposé ; D18, D08 et D10 ouverts. Le ModuleScanner historique n'est pas le chemin de job actif.
+D01 : P0017 publié et validé sur périmètre terrain (19/19, 8,67 s) ; E0013 endpoint résiduel intermittent relevé après D02. D02 P0018 publié et validé (19/19, 1,68 s). D18 P0019 proposé ; D08/D10 ouverts. Le ModuleScanner historique n'est pas le chemin de job actif.
 
 ## D01 — arrêt dégradé
 
@@ -39,5 +39,15 @@ Critères bornés au scénario observé, pas une preuve pour tous les descendant
 > ["
 >
 > D01 : P0017 testé isolément, validation terrain attendue ; D02/D18 restent partiels, D08/D10 ouverts. Le ModuleScanner historique n'est pas le chemin de job actif.
+>
+> "]
+
+20/12/2026 — D18/P0019 : après arrêt de l'IHM web, Kernel demande la finalisation des jobs avant de fermer MasterService, ServiceIhm, ModuleController puis les processus. Le contrôleur ferme l'admission et réveille les jobs ; attente des slots jusqu'à échéance de 8 s, appels IPC de réveil bornés (2 s par client de job). En cas de délai, avertissement et poursuite de l'arrêt géré ; pas d'attente infinie ni nouveau processus de supervision. La borne d'attente des slots n'est pas un SLA d'arrêt global. [Résultats et limites](../mastermodule/MASTERMODULE.md#d18--annulation-et-résultat-terminal). E0013 non corrigé dans ce lot.
+
+## Historique avant P0019
+
+> ["
+>
+> D01 : P0017 publié et validé sur périmètre terrain (19/19, 8,67 s) ; E0013 endpoint résiduel intermittent relevé après D02. D02 P0018 proposé ; D18, D08 et D10 ouverts. Le ModuleScanner historique n'est pas le chemin de job actif.
 >
 > "]

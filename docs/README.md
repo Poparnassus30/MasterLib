@@ -42,21 +42,21 @@
 
 ### Analyse du code et erreurs
 
-**2026-12-20 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D17, E0008, D01/E0010, D02/E0012.
+**2026-12-20 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D18/E0011 : ordre d'annulation et résultat client.
 
 **2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et contrat D09a publié, Benchmark P0010 publié.
 
-**2026-12-20 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; test de reprise réelle D02.
+**2026-12-20 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; CLI et tests D18.
 
-**2026-12-20 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — E0010 publié ; E0012 reprise et E0013 endpoint résiduel.
+**2026-12-20 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — E0012 publié ; E0011 corrigé isolément ; E0013 ouvert.
 
 ### Suivi
 
-**2026-12-20 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0017 publié ; D02 P0018 puis D18.
+**2026-12-20 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0018 publié ; D18/P0019 puis D05e.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-20 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0017, preuves et bilan P0018.
+**2026-12-20 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0018, preuves et bilan P0019.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
@@ -64,13 +64,13 @@
 
 **2026-12-19 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Contexte autonome, sources propres aux dépôts et horizon contexte app_core.
 
-**2026-12-19 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, workspace, cycle de vie, catalogue déclaratif tabulaire.
+**2026-12-20 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, catalogue et résultat confirmé D18.
 
-**2026-12-20 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Noyau, D01 terrain, retrait génération D02.
+**2026-12-20 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Noyau, D02 terrain, finalisation D18.
 
-**2026-12-20 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routeur, contrat et ordre d'arrêt P0017.
+**2026-12-20 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routeur, contrat et arrêt D18.
 
-**2026-12-20 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Modules, contrat v1, arrêt P0017 et limite D18.
+**2026-12-20 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Modules, contrat v1, annulation et résultat D18.
 
 **2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Contrats autonome/intégré ; campagne D17.1–D17.12, E0009, référence et limites.
 
@@ -84,7 +84,7 @@
 
 **2026-12-18 — [technique/masterbus/MASTERBUS_TRACE.md](technique/masterbus/MASTERBUS_TRACE.md)** — Contrat de trace des échanges et traitements, rétention, limites et sécurité.
 
-**2026-12-20 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — ServiceIhm, trois workers et preuve D02 réelle.
+**2026-12-20 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — ServiceIhm, trois workers et D02 terrain.
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_SYNCHRONISATION.md](technique/masterihm/MASTERIHM_SYNCHRONISATION.md)** — Contrat de synchronisation des snapshots, révisions et reprise.
 
@@ -590,5 +590,31 @@
 > **2026-12-20 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Noyau, registre et preuves D01 arrêt réel dégradé.
 >
 > **2026-12-19 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — Présentation de ServiceIhm, Rich et web ; sources, flux et tests associés.
+>
+> "]
+
+## Historique avant P0019
+
+> ["
+>
+> **2026-12-20 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D17, E0008, D01/E0010, D02/E0012.
+>
+> **2026-12-20 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; test de reprise réelle D02.
+>
+> **2026-12-20 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — E0010 publié ; E0012 reprise et E0013 endpoint résiduel.
+>
+> **2026-12-20 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0017 publié ; D02 P0018 puis D18.
+>
+> **2026-12-20 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0017, preuves et bilan P0018.
+>
+> **2026-12-19 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, workspace, cycle de vie, catalogue déclaratif tabulaire.
+>
+> **2026-12-20 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Noyau, D01 terrain, retrait génération D02.
+>
+> **2026-12-20 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routeur, contrat et ordre d'arrêt P0017.
+>
+> **2026-12-20 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Modules, contrat v1, arrêt P0017 et limite D18.
+>
+> **2026-12-20 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — ServiceIhm, trois workers et preuve D02 réelle.
 >
 > "]

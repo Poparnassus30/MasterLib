@@ -10,3 +10,5 @@
 Les dossiers historiques `network`, `node`, `storage`, `service` et `framework` ne prouvent pas que leurs fonctions sont activées par ce routeur. Voir [MasterBus](../masterbus/MASTERBUS.md) et [MasterModule](../mastermodule/MASTERMODULE.md). D04/D09/D18 : droits, contrat générique, état terminal et consultation.
 
 20/12/2026 — D01/E0010 : P0017 sérialise demande/fin d'arrêt et publie STOPPING avant réveil ; le consommateur fixe l'état terminal. Voir [preuves D01](../masterkernel/MASTERKERNEL.md#d01--arrêt-dégradé). Contrat de routage inchangé. D18/E0011 reste ouvert.
+
+20/12/2026 — D18/P0019 : le noyau conserve le routeur disponible durant la phase de finalisation des jobs, pour permettre la consultation des états jusqu'à l'arrêt du service. Routes, forwarding, profils de droits et schéma de réponse inchangés. [D18](../mastermodule/MASTERMODULE.md#d18--annulation-et-résultat-terminal).

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import threading
+import time
 import uuid
 
 from masterbus import MasterBusClient
@@ -45,6 +46,7 @@ class ModuleController:
         self.module_entries: dict[str, ModuleEntry] = {}
         self._register_catalog()
         self._stop_event = threading.Event()
+        self._cancel_event = threading.Event()
         self._state_lock = threading.Lock()
         self._thread = None
         self._ready_lock = threading.Lock()
@@ -111,6 +113,7 @@ class ModuleController:
         self.client = client
         self._thread_manager = thread_manager
         self._stop_event.clear()
+        self._cancel_event.clear()
         self.entry.set_desired(DesiredState.RUNNING)
         self.entry.set_state(EntryState.RUNNING)
         try:
@@ -145,6 +148,17 @@ class ModuleController:
                 client.wake()
             except Exception:
                 pass
+        self._cancel_jobs()
+
+    def _cancel_jobs(self) -> None:
+        """Ferme l'admission et réveille les jobs, sans fermer leur canal de résultat."""
+        with self._state_lock:
+            if self._cancel_event.is_set():
+                return
+            self._cancel_event.set()
+        with self._ready_lock:
+            for ready in self._ready_events.values():
+                ready.set()
         with self._job_clients_lock:
             job_clients = tuple(self._job_clients.values())
         for job_client in job_clients:
@@ -152,6 +166,24 @@ class ModuleController:
                 job_client.wake()
             except Exception:
                 pass
+
+    def drain_jobs(self, timeout: float = 8.0) -> bool:
+        """Annule les jobs admis et attend leur sortie, avec MasterBus encore actif."""
+        deadline = time.monotonic() + timeout
+        self._cancel_jobs()
+        acquired = 0
+        try:
+            # L'admission est désormais fermée. Chaque slot libéré correspond
+            # à un job finalisé et nettoyé (ou à une admission abandonnée).
+            for _ in range(self.MAX_CONCURRENT_JOBS):
+                if not self._slots.acquire(timeout=max(0.0, deadline - time.monotonic())):
+                    self.system.logger.warning("Délai de finalisation des jobs atteint; arrêt supervisé poursuivi.")
+                    return False
+                acquired += 1
+            return True
+        finally:
+            for _ in range(acquired):
+                self._slots.release()
 
     def _serve(self) -> None:
         """Attend les commandes et notifications de préparation sans polling à vide."""
@@ -291,8 +323,15 @@ class ModuleController:
             "actor_id": actor_id,
             "requester_component_id": requester_component_id or None,
         }
-        if not self._slots.acquire(blocking=False):
-            client.reply(message, {"accepted": False, "error": "La file de jobs MasterModule est pleine."})
+        with self._state_lock:
+            if self._cancel_event.is_set() or self._stop_event.is_set():
+                refusal = "Arrêt du contrôleur en cours."
+            elif not self._slots.acquire(blocking=False):
+                refusal = "La file de jobs MasterModule est pleine."
+            else:
+                refusal = None
+        if refusal:
+            client.reply(message, {"accepted": False, "error": refusal})
             return
 
         job_id = str(uuid.uuid4())
@@ -349,7 +388,7 @@ class ModuleController:
         ready = threading.Event()
         module_entry = self.module_entries[module_id]
         try:
-            if self._stop_event.is_set():
+            if self._cancel_event.is_set():
                 error = {"type": "Cancelled", "message": "Arrêt demandé avant le démarrage du job."}
                 job_entry.status = "cancelled"
                 job_entry.result = {"error": error}
@@ -364,6 +403,8 @@ class ModuleController:
             _manifest, module_root = self.modules[module_id]
             component_id = f"{self.system.app_name}.{process_key}"
             with self._ready_lock:
+                if self._cancel_event.is_set():
+                    raise RuntimeError("Arrêt demandé avant le lancement du processus module.")
                 self._ready_events[job_id] = ready
             job_entry.status = "starting"
             job_entry.set_state(EntryState.STARTING)
@@ -403,6 +444,8 @@ class ModuleController:
             process_entry.meta.update({"module_id": module_id, "job_id": job_id})
             if not ready.wait(timeout=10.0):
                 raise TimeoutError("Le processus module ne s'est pas inscrit auprès de MasterBus.")
+            if self._cancel_event.is_set():
+                raise RuntimeError("Arrêt demandé pendant l'inscription du module.")
             if process.poll() is not None:
                 raise RuntimeError(f"Le processus module a quitté avant la commande (code {process.returncode}).")
 
@@ -414,12 +457,14 @@ class ModuleController:
             requester = MasterBusClient(
                 self.bus_endpoint, requester_id,
                 credential=self.system.bus_authority.issue(requester_id, "job"),
-                node_id=str(self.system.uuid_noeud), timeout=min(max(timeout + 30, 30), 1860),
+                node_id=str(self.system.uuid_noeud), timeout=2.0,
             )
-            requester.connect()
-            with self._job_clients_lock:
-                self._job_clients[job_id] = requester
             try:
+                requester.connect()
+                with self._job_clients_lock:
+                    if self._cancel_event.is_set():
+                        raise RuntimeError("Arrêt demandé avant l'envoi du job.")
+                    self._job_clients[job_id] = requester
                 response = requester.request(
                     component_id,
                     self.EXECUTE_TOPIC,
@@ -436,7 +481,11 @@ class ModuleController:
             finally:
                 with self._job_clients_lock:
                     self._job_clients.pop(job_id, None)
-                requester.close()
+                try:
+                    requester.close()
+                except Exception:
+                    # La réponse, si elle a été reçue, reste le résultat du job.
+                    self.system.logger.exception("Échec de fermeture du client du job %s.", job_id)
 
             if response.get("ok"):
                 job_entry.status = "completed"
@@ -483,8 +532,9 @@ class ModuleController:
                 # pas transformer un job terminé en second événement final.
                 self.system.logger.exception("Échec du nettoyage du processus %s.", process_key)
         except Exception as exc:
-            cancelled = self._stop_event.is_set()
-            error = {"type": type(exc).__name__, "message": str(exc)}
+            cancelled = self._cancel_event.is_set()
+            error = ({"type": "Cancelled", "message": "Arrêt demandé pendant le job."}
+                     if cancelled else {"type": type(exc).__name__, "message": str(exc)})
             job_entry.result = {"error": error}
             job_entry.status = "cancelled" if cancelled else "failed"
             job_entry.set_desired(DesiredState.STOPPED)
@@ -500,12 +550,15 @@ class ModuleController:
                     entry=job_entry, state=EntryState.ERROR.value,
                     context={"job_id": job_id, "module_id": module_id},
                 )
-            self._publish_final(self.FAILED_TOPIC, {
+            event = {
                 "job_id": job_id, "module_id": module_id,
                 "state": "CANCELLED" if cancelled else "FAILED",
                 "request_context": request_context,
                 "error": error,
-            }, parent=parent_message)
+            }
+            if job_entry.meta.get("output_directory"):
+                event["output_directory"] = job_entry.meta["output_directory"]
+            self._publish_final(self.FAILED_TOPIC, event, parent=parent_message)
             try:
                 self.system.process_manager.stop(process_key)
             except Exception:

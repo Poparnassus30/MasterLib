@@ -593,6 +593,7 @@ def _cmd_module(argv: list[str]) -> int:
     try:
         from masterbus import MasterBusClient
         from masterbus.security import load_local_credential
+        from masterservice.errors import MasterLibError
         from masterkernel.paths import build_paths
 
         paths = build_paths(project_name, app_root=str(project_root), mode="local")
@@ -637,7 +638,10 @@ def _cmd_module(argv: list[str]) -> int:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
-            message = client.receive(timeout=remaining)
+            try:
+                message = client.receive(timeout=remaining)
+            except (MasterLibError, OSError):
+                break
             if message is None:
                 break
             if message.kind != "event" or message.topic not in {
@@ -700,7 +704,11 @@ def _cmd_module(argv: list[str]) -> int:
         )
         return 130
     except Exception as exc:
-        print(f"[MASTER] Échec de la demande de job : {exc}", file=sys.stderr)
+        if job_id:
+            print(f"[MASTER] Job {job_id} accepté ; résultat final non confirmé : {exc}",
+                  file=sys.stderr)
+        else:
+            print(f"[MASTER] Échec de la demande de job : {exc}", file=sys.stderr)
         return 1
     finally:
         if client is not None:

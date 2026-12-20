@@ -52,3 +52,5 @@ de relance en boucle. Terrain ThinkPad attendu.
 Après reprise, l'arrêt global a parfois laissé le seul fichier endpoint du
 broker malgré aucun processus suivi actif (E0013, D01) ; le test l'indique
 explicitement, ne le transforme pas en succès de nettoyage universel.
+
+20/12/2026 — P0018 publié et vérifié : validation ThinkPad 19/19, reprise métriques en 1,68 s, 3 workers actifs maximum, même broker et web. Régression D01 8,68 s, aucun processus suivi actif restant. E0013 reste ouvert séparément.
