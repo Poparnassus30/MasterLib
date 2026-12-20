@@ -189,3 +189,7 @@ Les sources actives établissent que Pyreverse full ajoute la MasterLib utilisé
 > | IHM web | `src/masterihm/web/supervisor.py`, `runtime.py`, `server.py`, `endpoint.py`, `snapshot_feed.py`, `trace_feed.py`, `uml.py`, `app.js`, `trace.js`, `uml.js` | Serveur local supervisé, profil web lecture seule, jeton trace dédié. Un abonnement permanent de supervision partagé et lecture trace à la demande ; cache conditionnel ETag ; UML depuis les rapports full validés ; lecture et observation, pas de commande de job. |
 >
 > "]
+
+## 2026-12-20 — D05f.1 / P0021
+
+La vue trace.js précédente sélectionnait jusqu'à une quinzaine de destinataires récents ; vide au repos, elle ne décrit pas l'architecture. Le mode full Pyreverse actuel fixe sept paquets et n'inclut notamment pas MasterContext. Le nouvel inventaire model.py parcourt les sources actives indépendamment de Pyreverse, sans import des modules, y compris les historiques et les définitions lexicales. D05f.2 projettera les mêmes états que Rich, pas de nouvelle table d'états ; D05f.3 contrôlera la source du traçage, qui reste actuellement distincte de la lecture web. Voir [fiche D05](../technique/masterihm/MASTERIHM_WEB.md#d05f1--p0021--inventaire-statique-et-navigation-20122026).

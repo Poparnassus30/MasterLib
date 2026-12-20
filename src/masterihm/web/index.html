@@ -7,12 +7,13 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/uml.js" defer></script>
   <script src="/trace.js" defer></script>
+  <script src="/model.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
   <main>
     <header>
-      <h1>MasterLib · Supervision</h1>
+      <h1 id="app-title">MasterLib · Supervision</h1>
       <p>Supervision locale de l’instance. Les actions sont validées par MasterKernel.</p>
       <div class="controls">
         <button id="refresh" type="button">Actualiser l’état</button>
@@ -37,8 +38,50 @@
         </table>
       </div>
     </section>
-    <section aria-labelledby="uml-title">
-      <h2 id="uml-title">UML du code · Pyreverse full</h2>
+    <details class="panel" id="model-panel" open>
+      <summary><h2 id="model-title">Modélisation de l’application</h2></summary>
+      <div class="controls">
+        <button id="model-refresh" type="button">Actualiser la structure</button>
+        <label>Rechercher <input id="model-search" type="search" maxlength="160" placeholder="Composant, fichier, classe…"></label>
+      </div>
+      <p id="model-status" role="status">Inventaire en attente…</p>
+      <nav id="model-breadcrumb" aria-label="Chemin dans la structure"></nav>
+      <div id="model-map" class="model-map" aria-label="Carte hiérarchique du code"></div>
+      <p id="model-detail"></p>
+      <p class="model-legend"><span class="model-key directory">Brique / dossier</span>
+        <span class="model-key module">Module</span>
+        <span class="model-key file">Fichier</span>
+        <span class="model-key symbol">Classe / fonction / méthode</span>
+        <span>Traits : appartenance dans le code, pas communication.</span></p>
+      <p class="uml-legend">Présence dans les sources, indépendamment du registre.
+        Un manifeste présent n’est pas une preuve d’admission.
+        Les états réels restent dans le registre ; leur association aux briques est la prochaine étape.</p>
+    <div class="model-trace">
+      <h3 id="trace-title">Échanges MasterBus observés (vue actuelle)</h3>
+      <div class="controls">
+        <label><input id="trace-enabled" type="checkbox"> Observer les échanges</label>
+        <label><input id="trace-supervision" type="checkbox"> Afficher la supervision</label>
+        <label><input id="trace-latest" type="checkbox" checked> Dernier état par destinataire</label>
+        <button id="trace-clear-filter" type="button" disabled>Effacer le filtre</button>
+      </div>
+      <p id="trace-status" role="status">Observation désactivée.</p>
+      <p id="trace-filter"></p>
+      <div id="trace-canvas" class="trace-canvas" hidden>
+        <svg id="trace-graph" xmlns="http://www.w3.org/2000/svg" aria-label="Échanges observés"></svg>
+      </div>
+      <p id="trace-legend" class="uml-legend" hidden>Une impulsion représente une mise en boîte observée.
+        Cliquer sur un composant ou une trace pour filtrer les événements.</p>
+      <div id="trace-results" class="table-wrap" hidden>
+        <table id="trace-table">
+          <thead><tr><th>Heure</th><th>Séquence</th><th>Source</th><th>Destinataire</th>
+            <th>Sujet</th><th>État</th><th>Trace</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    </details>
+    <details class="panel" id="uml-panel" open>
+      <summary><h2 id="uml-title">UML du code · Pyreverse full</h2></summary>
       <p>Actualiser analyse l’application active et MasterLib. Les bulles ouvrent les paquets et les classes.</p>
       <div class="controls">
         <button id="uml-refresh" type="button" disabled>Actualiser</button>
@@ -65,30 +108,7 @@
         Les liens entre pages restent consultables dans le détail d’une classe.
         Les relations sont estimées par Pyreverse.</p>
       <div id="uml-detail"></div>
-    </section>
-    <section aria-labelledby="trace-title">
-      <h2 id="trace-title">Échanges MasterBus</h2>
-      <div class="controls">
-        <label><input id="trace-enabled" type="checkbox"> Animer les échanges</label>
-        <label><input id="trace-supervision" type="checkbox"> Afficher la supervision</label>
-        <label><input id="trace-latest" type="checkbox" checked> Dernier état par destinataire</label>
-        <button id="trace-clear-filter" type="button" disabled>Effacer le filtre</button>
-      </div>
-      <p id="trace-status" role="status">Observation désactivée.</p>
-      <p id="trace-filter"></p>
-      <div id="trace-canvas" class="trace-canvas" hidden>
-        <svg id="trace-graph" xmlns="http://www.w3.org/2000/svg" aria-label="Échanges observés"></svg>
-      </div>
-      <p id="trace-legend" class="uml-legend" hidden>Une impulsion représente une mise en boîte observée.
-        Cliquer sur un composant ou une trace pour filtrer les événements.</p>
-      <div id="trace-results" class="table-wrap" hidden>
-        <table id="trace-table">
-          <thead><tr><th>Heure</th><th>Séquence</th><th>Source</th><th>Destinataire</th>
-            <th>Sujet</th><th>État</th><th>Trace</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
+    </details>
     <section aria-labelledby="incidents-title">
       <h2 id="incidents-title">Incidents récents</h2>
       <div class="table-wrap">

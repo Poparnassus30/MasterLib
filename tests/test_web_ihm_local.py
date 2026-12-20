@@ -103,6 +103,42 @@ class WebIhmLocalTests(unittest.TestCase):
         self.assertFalse(self.endpoint.exists())
 
     @unittest.skipUnless(os.name == "posix", "Supervision des processus POSIX")
+    def test_structure_real_http(self):
+        (self.project / "src").mkdir()
+        (self.project / "src" / "brain.py").write_text(
+            "raise RuntimeError('DO_NOT_IMPORT')\nclass Cortex:\n    def think(self): pass\n"
+        )
+        try:
+            self.cli("start")
+            data = self.wait_endpoint()
+            headers = {"Authorization": "Bearer " + data["token"]}
+            self.assertEqual(self.get(data, "/api/model")[0], 401)
+            self.assertEqual(self.get(data, "/api/model", {**headers, "Origin": "https://example.org"})[0], 403)
+            self.assertEqual(self.get(data, "/api/model?path=/etc", headers)[0], 400)
+            self.assertEqual(self.get(data, "/api/model", headers, method="POST")[0], 405)
+            self.assertEqual(self.get(data, "/model.js")[0], 200)
+            status, body = self.get(data, "/api/model", headers)
+            self.assertEqual(status, 200, body)
+            model = json.loads(body)
+            self.assertEqual(model["app_name"], "webtest")
+            def names(nodes):
+                for node in nodes:
+                    yield node["name"]
+                    yield from names(node["children"])
+            found = set(names(model["roots"]))
+            for name in ("mastercontext", "masterbus", "module_pyreverse", "module_benchmark", "Cortex", "think"):
+                self.assertIn(name, found)
+            self.assertNotIn(b"DO_NOT_IMPORT", body)
+            self.assertNotIn(str(self.project).encode(), body)
+            (self.project / "src" / "later.py").write_text("class AddedLater: pass")
+            status, body = self.get(data, "/api/model", headers)
+            self.assertEqual(status, 200)
+            self.assertIn("AddedLater", set(names(json.loads(body)["roots"])))
+            self.assertEqual(self.get(data, "/api/snapshot", headers)[0], 200)
+        finally:
+            self.cli("stop", check=False)
+
+    @unittest.skipUnless(os.name == "posix", "Supervision des processus POSIX")
     def test_supervision_access_restart_and_stop(self):
         try:
             self.cli("start")

@@ -153,6 +153,7 @@ class Kernel:
         )
         self.web_ihm = WebIhmSupervisor(
             self.system, self.masterbus_endpoint, self.kernel_entry.id, self.paths.data_dir,
+            self.paths.app_root, self.app_core_name,
         )
         self.master_service = MasterService(
             self.system, self.kernel_entry, self.masterbus_endpoint,

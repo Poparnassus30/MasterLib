@@ -42,21 +42,21 @@
 
 ### Analyse du code et erreurs
 
-**2026-12-20 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D05e : action UML, admission et observation distinctes.
+**2026-12-20 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D05f.1 : inventaire statique des briques codées.
 
 **2026-12-20 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et action UML dédiée P0020.
 
-**2026-12-20 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; sources et tests D05e.
+**2026-12-20 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; sources et tests D05f.1.
 
 **2026-12-20 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — E0011 publié ; E0013 ouvert.
 
 ### Suivi
 
-**2026-12-20 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0019 publié ; D05e/P0020 puis D05f.
+**2026-12-20 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0020 publié ; D05f.1–3.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-20 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0019, preuves et bilan P0020.
+**2026-12-20 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0020, preuves et bilan P0021.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
@@ -88,7 +88,7 @@
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_SYNCHRONISATION.md](technique/masterihm/MASTERIHM_SYNCHRONISATION.md)** — Contrat de synchronisation des snapshots, révisions et reprise.
 
-**2026-12-20 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05e : actualisation UML, droits et preuves ; D05f proposé.
+**2026-12-20 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05e validé ; D05f.1 inventaire et D05f.2/3 planifiés.
 
 **2026-12-20 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants et validation du socle, D05e.
 
@@ -657,4 +657,20 @@
 
 > ["
 > **2026-12-20 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Noyau, D02 terrain, finalisation D18.
+> "]
+
+## Historique avant P0021
+
+> ["
+>
+> **2026-12-20 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D05e : action UML, admission et observation distinctes.
+>
+> **2026-12-20 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; sources et tests D05e.
+>
+> **2026-12-20 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0019 publié ; D05e/P0020 puis D05f.
+>
+> **2026-12-20 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0019, preuves et bilan P0020.
+>
+> **2026-12-20 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05e : actualisation UML, droits et preuves ; D05f proposé.
+>
 > "]

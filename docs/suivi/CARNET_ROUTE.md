@@ -2,12 +2,12 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0019 publiés ; P0020 proposé |
+| Ouverture du carnet général | 20 décembre 2026 — P0001 à P0020 publiés ; P0021 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Tag cible courant | `v0.1.0-alpha-5` — supervision web opérationnelle et socle local stabilisé ; publication conditionnée aux critères §6 |
-| Base MasterLib vérifiée | [f54b0a73110c6cbae6ead5e9a9ca4c772b0b5dae](https://github.com/Poparnassus30/MasterLib/commit/f54b0a73110c6cbae6ead5e9a9ca4c772b0b5dae) |
+| Base MasterLib vérifiée | [2be1fbb562744564505f5570e9106e73f1289b21](https://github.com/Poparnassus30/MasterLib/commit/2be1fbb562744564505f5570e9106e73f1289b21) |
 | Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
-| Chantier fonctionnel suivant | **D05e / P0020** — valider Actualiser UML ; ensuite D05f. Rétention D18 et E0013 à arbitrer avant alpha-5. |
+| Chantier fonctionnel suivant | **D05f.1 / P0021** — inventaire structurel, puis registre/flux et réglages. Rétention D18 et E0013 à arbitrer avant alpha-5. |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
 2026-12-19 — Carnet propriétaire des Dxx MasterLib ; les états historiques d’intégration sont conservés. Depuis P0008-r2, les chantiers métier (notamment D16) relèvent du [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Les preuves historiques et l’archive alpha-4 restent inchangées.
@@ -32,8 +32,8 @@ Tag cible ≠ tag publié ; alpha-5/6/7 abrègent `v0.1.0-alpha-5`, `v0.1.0-alph
 | 4 | D01 | Arrêt et nettoyage | Validé terrain (19/19, P0017 publié) ; E0013 distinct ouvert | alpha-5 | Web opérationnel / socle stable | 6 processus arrêtés en 8,67 s ; E0010 corrigé. Après D02, endpoint broker résiduel intermittent sans processus vivant : à traiter/arbitrer. |
 | 5 | D02 | Reprise sur incident | Validé terrain (19/19, P0018 publié) | alpha-5 | Web opérationnel / socle stable | Reprise métriques en 1,68 s ; 3 workers actifs maximum, même broker et web ; E0012 corrigé. |
 | 6 | D18 | Cycle de vie des jobs | P0019 publié, validé 27/27 terrain | alpha-5 | Web opérationnel / socle stable | 9,21 s arrêt, 2 CANCELLED, 1 COMPLETED et artefacts conservés. Rétention à cadrer, livraison durable D21 distincte. |
-| 7 | D05e | Actualiser l’UML depuis l’IHM web | Contrat validé ; P0020 proposé | alpha-5 | Web opérationnel / socle stable | `master web` unique, action `uml.refresh` bornée, job full supervisé, anti-doublon, état réel, conservation du graphe ; validation terrain/visuelle attendue. |
-| 7b | D05f | Modélisation de l’application | Proposé le 20/12 — après UML | alpha-5 (proposition) | Carte du programme | Hiérarchie des composants, trace réelle, titre app_core et panneaux repliables ; [cadrage D05](../technique/masterihm/MASTERIHM_WEB.md#d05f--modélisation-de-lapplication-proposée). |
+| 7 | D05e | Actualiser l’UML depuis l’IHM web | Validé terrain ; P0020 publié | alpha-5 | Web opérationnel / socle stable | `master web` unique, action `uml.refresh` bornée, job full supervisé, anti-doublon, état réel, conservation du graphe ; validation terrain/visuelle réussie. |
+| 7b | D05f | Modélisation de l’application | D05f.1 proposé P0021 ; D05f.2/3 ensuite | alpha-5 (proposition) | Carte du programme | P0021 inventaire code (même inactifs), navigation/titre/panneaux ; P0022 registre et flux ; P0023 ON/OFF trace source et mesure ; [cadrage D05](../technique/masterihm/MASTERIHM_WEB.md#d05f--modélisation-de-lapplication-proposée). |
 | 8 | D08 | Modes AUTO / MANUAL / OFF | Ouvert | alpha-5 | Web opérationnel / socle stable | Services éligibles, refus, transitions et sort des jobs actifs ; distinguer mode service/job. |
 | 9 | D09b | Pilotage automatique des modules | À réaliser — après D08 | alpha-5 | Web opérationnel / socle stable | Déclenchements autorisés après D08 ; politique et états, pas de démarrage implicite ; D09 clos après a+b. |
 | 10 | D10 | Rechargement transactionnel de la configuration | Ouvert | alpha-5 | Web opérationnel / socle stable | Nouvelle config validée avant remplacement ; ajout/retrait, erreur et correction. |
@@ -58,8 +58,8 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 
 ## 3. Ordre de travail retenu pour la reprise
 
-- **P0020 / D05e : valider sur ThinkPad puis publier.** D01/D02/D18 acquis sur périmètre mesuré ; D05f ensuite. E0013 et rétention avant alpha-5.
-- Ordre : E0009 → D17 (acquis sur périmètre mesuré) → E0008 → D01 → D02 → D18 → D05e → D05f (proposé) → D08 → D09b → D10. D12 transversal. D05e après D18 pour fiabiliser le cycle de vie avant d’ajouter une commande web. D05a–d/D09a acquis.
+- **P0020 / D05e publié : 20/20 terrain + preuve visuelle. P0021 / D05f.1 proposé.** D01/D02/D18 acquis sur périmètre mesuré ; D05f.2 et D05f.3 ensuite. E0013 et rétention avant alpha-5.
+- Ordre : E0009 → D17 (acquis sur périmètre mesuré) → E0008 → D01 → D02 → D18 → D05e → D05f.1 → D05f.2 → D05f.3 → D08 → D09b → D10. D12 transversal. D05e après D18 pour fiabiliser le cycle de vie avant d’ajouter une commande web. D05a–d/D09a acquis.
 - La publication alpha-5 exige validation ou arbitrage explicite des limites §6, régression des acquis, puis archive et tag signé par Nicolas. Aucun chantier simplement différé n'est considéré résolu ; toute modification du tag cible ou de l'ordre doit être datée et motivée avec Nicolas.
 - Ensuite : D20 MasterData (cadre et stockage minimal), puis moteur LLM et intégration D16 ReineRouge ; aucun LLM intégré avant le stockage validé. D19 reste après D09, tag à arbitrer. Les autres horizons restent identifiables, non affectés.
 - À chaque nouveau contexte IA : reprendre le tag cible, son objectif, le tableau §2 et le point §7 avant de choisir un patch. Actualiser le tableau au fil des validations ; ne déplacer ou alléger les éléments entièrement résolus qu'après archive vérifiée. Le journal Pxxxx consigne preuves et publications, pas une deuxième feuille de route.
@@ -76,7 +76,7 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 
 - **D21 — Fiabilité des messages MasterBus** : chantier issu de D17.12 et de la demande de Nicolas. Cadrer après stabilisation locale, avant flux IA critiques et déploiement multi-nœuds ; tag à arbitrer avec lui (D20 si stockage durable nécessaire). Voir [étude proposée](../technique/masterbus/MASTERBUS.md#d21--étude-de-fiabilité-et-de-livraison-proposée). Pas de changement de l’ordre alpha-5.
 
-- D05e/D05f : actualisation UML puis carte runtime ; voir [fiche D05](../technique/masterihm/MASTERIHM_WEB.md). LLM d’analyse ultérieur : expliquer le comportement à partir d’UML, registre, trace et code versionné ; D20 reste prérequis, D13 instrumentation ciblée, aucune commande implicite.
+- D05e/D05f : UML puis inventaire statique complet du périmètre, association des états existants et traces, contrôle ON/OFF ; voir [fiche D05](../technique/masterihm/MASTERIHM_WEB.md). LLM d’analyse ultérieur : expliquer le comportement à partir d’UML, registre, trace et code versionné ; D20 reste prérequis, D13 instrumentation ciblée, aucune commande implicite.
 - D04 distant, D13 (instrumentation ciblée), D16 (contrats métier/instrumentation de l'app) : planification séparée avec leurs limites initiales. Authentification future : YubiKey opérateur, identités nœuds, droits et attribution maître distincts ; [cadrage D04 distant](../technique/masterbus/MASTERBUS_SECURITE.md#horizon-authentification-et-identités).
 - Fondations à architecturer après le socle local : exploitation hors environnement de développement, packaging/versionnement et mise à jour contrôlée (`master update`/`upgrade` restent des points d'entrée non implémentés), identité et communication inter-nœuds, politique maître/esclave avec clef d'identité, puis MasterChaine et orchestration LLM/cortex. Ce sont des orientations du projet, pas des fonctions actuelles ni des Dxx déjà attribués. MasterLib doit rester générique ; décider et diagnostiquer chaque lot avant de lui affecter de nouveaux identifiants.
 - Les idées non retenues dans la prochaine alpha restent dans les documents spécialisés, le carnet historique et cette section. Ne pas effacer l'horizon pour réduire un lot.
@@ -98,15 +98,16 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 - [x] Consigner les limites D17 et publier P0015-r2 ; pas de garantie au-delà du périmètre mesuré.
 - [ ] Compléter ou accepter explicitement les limites des scénarios dégradés D01/D02/D18 avec D12.
 - [x] Corriger E0008 (P0016 publié, 16/16 terrain).
-- [ ] Valider D05e : UML actualisable, accès restreint, jobs et erreurs cohérents, consultation et Rich non régressifs.
-- [ ] Arbitrer puis valider D05f : carte stable, provenance, flux observés et panneaux repliables.
+- [x] Valider D05e : UML actualisable, accès restreint, jobs et erreurs cohérents, consultation et Rich non régressifs.
+- [ ] Valider D05f.1 : carte stable, code même non intégré, titre, navigation, légendes et panneaux.
+- [ ] Valider D05f.2/3 : registre existant sans états inventés, flux observés, activation à la source sans perte de fonctionnement normal, réglages et coût.
 - [ ] Valider D08, D09b et D10 ; consolider les preuves D12. Toute exclusion du périmètre alpha-5 nécessite un report daté et accepté par Nicolas.
 - [ ] Vérifier les contrats et la supervision validés, l'installation, les droits locaux, les artefacts et fichiers générés à publier.
 - [ ] Contrôler les deux têtes `dev`, les documents communs et leurs liens, figer les archives de publication et renseigner les messages des tags signés croisés.
 
 ## 7. Point de reprise
 
-20 décembre 2026 — P0019 publié/vérifié. P0020 propose D05e conformément au contrat validé ; terrain attendu. Puis D05f → D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
+20 décembre 2026 — P0020 publié/vérifié, D05e validé terrain. P0021 propose D05f.1 ; puis D05f.2/P0022 et D05f.3/P0023 avant D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
 
 ## Historique de l’ouverture du document
 
@@ -540,5 +541,37 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 > 20 décembre 2026 — P0018 publié/vérifié. P0019 corrige E0011 et teste D18 ; validation terrain attendue. Puis D05e → D05f (proposé) → D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
 >
 > - D04 distant, D13 (instrumentation ciblée), D16 (contrats métier/instrumentation de l'app) : planification séparée avec leurs limites initiales.
+>
+> "]
+
+## Historique avant P0021
+
+> ["
+>
+> | Ouverture du carnet général | 19 décembre 2026 — P0001 à P0019 publiés ; P0020 proposé |
+>
+> | Base MasterLib vérifiée | [f54b0a73110c6cbae6ead5e9a9ca4c772b0b5dae](https://github.com/Poparnassus30/MasterLib/commit/f54b0a73110c6cbae6ead5e9a9ca4c772b0b5dae) |
+>
+> | Chantier fonctionnel suivant | **D05e / P0020** — valider Actualiser UML ; ensuite D05f. Rétention D18 et E0013 à arbitrer avant alpha-5. |
+>
+> | 7 | D05e | Actualiser l’UML depuis l’IHM web | Contrat validé ; P0020 proposé | alpha-5 | Web opérationnel / socle stable | `master web` unique, action `uml.refresh` bornée, job full supervisé, anti-doublon, état réel, conservation du graphe ; validation terrain/visuelle attendue. |
+>
+> | 7 | D05e | Actualiser l’UML depuis l’IHM web | Validé terrain ; P0020 publié | alpha-5 | Web opérationnel / socle stable | `master web` unique, action `uml.refresh` bornée, job full supervisé, anti-doublon, état réel, conservation du graphe ; validation terrain/visuelle attendue. |
+>
+> | 7b | D05f | Modélisation de l’application | Proposé le 20/12 — après UML | alpha-5 (proposition) | Carte du programme | Hiérarchie des composants, trace réelle, titre app_core et panneaux repliables ; [cadrage D05](../technique/masterihm/MASTERIHM_WEB.md#d05f--modélisation-de-lapplication-proposée). |
+>
+> | 7b | D05f | Modélisation de l’application | D05f.1 proposé P0021 ; D05f.2/3 ensuite | alpha-5 (proposition) | Carte du programme | Hiérarchie des composants, trace réelle, titre app_core et panneaux repliables ; [cadrage D05](../technique/masterihm/MASTERIHM_WEB.md#d05f--modélisation-de-lapplication-proposée). |
+>
+> - **P0020 / D05e : valider sur ThinkPad puis publier.** D01/D02/D18 acquis sur périmètre mesuré ; D05f ensuite. E0013 et rétention avant alpha-5.
+>
+> - Ordre : E0009 → D17 (acquis sur périmètre mesuré) → E0008 → D01 → D02 → D18 → D05e → D05f (proposé) → D08 → D09b → D10. D12 transversal. D05e après D18 pour fiabiliser le cycle de vie avant d’ajouter une commande web. D05a–d/D09a acquis.
+>
+> - D05e/D05f : actualisation UML puis carte runtime ; voir [fiche D05](../technique/masterihm/MASTERIHM_WEB.md). LLM d’analyse ultérieur : expliquer le comportement à partir d’UML, registre, trace et code versionné ; D20 reste prérequis, D13 instrumentation ciblée, aucune commande implicite.
+>
+> - [ ] Valider D05e : UML actualisable, accès restreint, jobs et erreurs cohérents, consultation et Rich non régressifs.
+>
+> - [ ] Arbitrer puis valider D05f : carte stable, provenance, flux observés et panneaux repliables.
+>
+> 20 décembre 2026 — P0019 publié/vérifié. P0020 propose D05e conformément au contrat validé ; terrain attendu. Puis D05f → D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
 >
 > "]

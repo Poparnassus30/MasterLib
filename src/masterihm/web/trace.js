@@ -5,6 +5,8 @@
   const enabled = byId("enabled"), supervision = byId("supervision"), latest = byId("latest");
   const clear = byId("clear-filter"), status = byId("status"), filter = byId("filter");
   const graph = byId("graph"), table = document.querySelector("#trace-table tbody");
+  const panel = document.getElementById("model-panel");
+  const visible = () => enabled.checked && !document.hidden && panel.open;
   const ns = "http://www.w3.org/2000/svg";
   const labels = {
     queued: "En attente", dequeued: "Retiré de la boîte", processing: "Traitement",
@@ -185,7 +187,7 @@
   }
   function animate() {
     frame = null;
-    if (!enabled.checked || document.hidden || !pulseLayer) { stopFrame(); return; }
+    if (!visible() || !pulseLayer) { stopFrame(); return; }
     const now = performance.now();
     pulses = pulses.filter(p => now - p.start < 800
       && positions.has(p.source) && positions.has(p.recipient));
@@ -231,7 +233,7 @@
     return page.has_more === true;
   }
   async function poll() {
-    if (!enabled.checked || document.hidden || controller) return;
+    if (!visible() || controller) return;
     const current = generation, request = new AbortController();
     controller = request;
     const timeout = setTimeout(() => request.abort(), 8000);
@@ -257,7 +259,7 @@
     } finally {
       clearTimeout(timeout);
       if (controller === request) controller = null;
-      if (current === generation && enabled.checked && !document.hidden) {
+      if (current === generation && visible()) {
         timer = setTimeout(poll, more ? 750 : 1000);
       }
     }
@@ -266,7 +268,7 @@
     cancelRequest();
     reset();
     for (const id of ["canvas", "legend", "results"]) byId(id).hidden = !enabled.checked;
-    if (enabled.checked && !document.hidden) {
+    if (visible()) {
       status.textContent = "Connexion au journal…";
       poll();
     } else status.textContent = enabled.checked ? "Observation en pause." : "Observation désactivée.";
@@ -279,8 +281,14 @@
   document.addEventListener("visibilitychange", () => {
     if (!enabled.checked) return;
     cancelRequest();
-    if (document.hidden) status.textContent = "Observation en pause.";
+    if (!visible()) status.textContent = "Observation en pause.";
     else { status.textContent = "Reprise de l’observation…"; poll(); }
+  });
+  panel.addEventListener("toggle", () => {
+    if (!enabled.checked) return;
+    cancelRequest();
+    if (visible()) { status.textContent = "Reprise de l’observation…"; poll(); }
+    else status.textContent = "Observation en pause (panneau replié).";
   });
   drawGraph();
 })();

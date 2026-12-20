@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 from masterihm.web.actions import WebUmlActions
 from masterihm.web.authorization import LocalWebAuthorization
 from masterihm.web.endpoint import endpoint_path, remove_endpoint, write_endpoint
+from masterihm.web.model import build_model
 from masterihm.web.snapshot_feed import WebSnapshotFeed
 from masterihm.web.trace_feed import WebTraceReader
 from masterihm.web.uml import UmlUnavailable, load_uml, valid_job_id
@@ -24,6 +25,7 @@ _ASSETS = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/uml.js": ("uml.js", "text/javascript; charset=utf-8"),
+    "/model.js": ("model.js", "text/javascript; charset=utf-8"),
     "/trace.js": ("trace.js", "text/javascript; charset=utf-8"),
 }
 _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; "
@@ -34,12 +36,14 @@ class WebServer(HTTPServer):
     """Le serveur écoute uniquement sur IPv4 loopback."""
 
     def __init__(self, feed: WebSnapshotFeed, token: str, data_dir: Path, trace: WebTraceReader,
-                 actions: WebUmlActions):
+                 actions: WebUmlActions, app_root: Path, app_name: str):
         self.feed = feed
         self.authorization = LocalWebAuthorization(token)
         self.actions = actions
         self.data_dir = data_dir
         self.trace = trace
+        self.app_root = app_root
+        self.app_name = app_name
         super().__init__(("127.0.0.1", 0), WebHandler)
         self.timeout = 0.25
 
@@ -136,12 +140,26 @@ class WebHandler(BaseHTTPRequestHandler):
             name, content_type = _ASSETS[self.path]
             self._respond(200, (Path(__file__).parent / name).read_bytes(), content_type)
             return
-        if self.path != "/api/snapshot" and target.path not in ("/api/uml", "/api/trace"):
+        if self.path != "/api/snapshot" and target.path not in ("/api/uml", "/api/trace", "/api/model"):
             self._json(404, {"error": "Ressource inconnue."})
             return
         supplied = self.headers.get("Authorization", "")
         if not self.server.authorization.permits(supplied, "supervision.read"):
             self._json(401, {"error": "Authentification locale requise."})
+            return
+        if target.path == "/api/model":
+            # Aucun chemin, paramètre ni commande transmis par le navigateur.
+            if self.path != "/api/model":
+                self._json(400, {"error": "Inventaire sans paramètre."})
+                return
+            try:
+                model = build_model(self.server.app_root, Path(__file__).resolve().parents[2],
+                                    self.server.app_name)
+                # Échapper aussi les noms de fichiers non UTF-8 (surrogateescape).
+                self._respond(200, json.dumps(model, ensure_ascii=True).encode("ascii"),
+                              "application/json; charset=utf-8")
+            except (OSError, ValueError, RecursionError, NotImplementedError):
+                self._json(503, {"error": "Inventaire indisponible."})
             return
         if target.path == "/api/trace":
             after = session_id = None
@@ -217,7 +235,9 @@ def main() -> int:
             return 1
         feed.start()
         token = secrets.token_hex(32)
-        server = WebServer(feed, token, Path(os.environ["MASTERLIB_WEB_DATA_DIR"]), trace, actions)
+        server = WebServer(feed, token, Path(os.environ["MASTERLIB_WEB_DATA_DIR"]), trace, actions,
+                           Path(os.environ["MASTERLIB_WEB_APP_ROOT"]).resolve(),
+                           os.environ["MASTERLIB_WEB_APP_NAME"])
         write_endpoint(path, port=server.server_port, token=token, pid=os.getpid())
         while not stop.is_set():
             if os.name == "posix" and os.getppid() != parent_pid:

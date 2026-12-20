@@ -16,11 +16,14 @@ class WebIhmSupervisor:
 
     PROCESS_NAME = "masterihm.web"
 
-    def __init__(self, system, bus_endpoint: Path, parent_entry_id: str, data_dir: Path):
+    def __init__(self, system, bus_endpoint: Path, parent_entry_id: str, data_dir: Path,
+                 app_root: Path, app_name: str):
         self.system = system
         self.bus_endpoint = bus_endpoint
         self.parent_entry_id = parent_entry_id
         self.data_dir = data_dir
+        self.app_root = app_root
+        self.app_name = app_name
         self.process = None
         self.started_at = 0.0
         self.retry_at = 0.0
@@ -88,6 +91,8 @@ class WebIhmSupervisor:
                     ),
                     "MASTERLIB_WEB_PARENT_PID": str(os.getpid()),
                     "MASTERLIB_WEB_DATA_DIR": str(self.data_dir),
+                    "MASTERLIB_WEB_APP_ROOT": str(self.app_root),
+                    "MASTERLIB_WEB_APP_NAME": str(self.app_name),
                 },
                 expected_exit_codes=(0,),
             )
