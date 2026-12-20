@@ -149,18 +149,73 @@ class WebUmlTests(unittest.TestCase):
                     finally:
                         conn.close()
 
-                result = cli("pyreverse", "pyreverse.analyze", "--source", str(project),
-                             "--mode", "full", "--format", "svg")
-                payload = json.loads(result.stdout[result.stdout.index("{"):])
-                self.assertEqual(payload["state"], "COMPLETED")
+                def post(payload="{}", override=None, remove=(), path="/api/uml/refresh"):
+                    headers = {"Authorization": "Bearer " + url.fragment,
+                               "Origin": f"http://{url.hostname}:{url.port}",
+                               "Content-Type": "application/json"}
+                    headers.update(override or {})
+                    for key in remove:
+                        headers.pop(key, None)
+                    conn = http.client.HTTPConnection(url.hostname, url.port, timeout=15)
+                    try:
+                        conn.request("POST", path, body=payload, headers=headers)
+                        response = conn.getresponse()
+                        return response.status, json.loads(response.read())
+                    finally:
+                        conn.close()
+
+                self.assertEqual(get("/api/uml/refresh")[0], 404)
+                self.assertEqual(post(remove=("Authorization",))[0], 401)
+                self.assertEqual(post(remove=("Origin",))[0], 403)
+                self.assertEqual(post(override={"Origin": "https://example.org"})[0], 403)
+                self.assertEqual(post(override={"Sec-Fetch-Site": "cross-site"})[0], 403)
+                self.assertEqual(post(override={"Host": "example.org"})[0], 403)
+                self.assertEqual(post('{"source_path": "/tmp"}')[0], 400)
+                self.assertEqual(post('{"module_id": "benchmark"}')[0], 400)
+                self.assertEqual(post("[]")[0], 400)
+                self.assertEqual(post(" " * 65)[0], 400)
+                self.assertEqual(post(override={"Content-Type": "text/plain"})[0], 400)
+                self.assertEqual(post(path="/api/snapshot")[0], 405)
+                status, payload = post()
+                self.assertEqual(status, 202, payload)
+                self.assertTrue(payload["accepted"])
+                self.assertFalse(payload["reused"])
                 job_id = payload["job_id"]
-                deadline = time.monotonic() + 10
+                status, repeat = post()
+                self.assertEqual(status, 202, repeat)
+                self.assertEqual(repeat["job_id"], job_id)
+                self.assertTrue(repeat["reused"])
+                # Un processus web relancé doit retrouver le job dans le
+                # registre du noyau ; le nouveau lien a un jeton différent.
+                endpoint = next(runtime.rglob("*.bus.endpoint.json.web.json"))
+                old_pid = json.loads(endpoint.read_text())["pid"]
+                os.kill(old_pid, 15)
+                deadline = time.monotonic() + 18
+                while time.monotonic() < deadline:
+                    link = cli("web", check=False)
+                    if link.returncode == 0:
+                        candidate = urlsplit(link.stdout.strip())
+                        if candidate.fragment != url.fragment:
+                            url = candidate
+                            break
+                    time.sleep(.2)
+                else:
+                    self.fail("Le serveur web n’a pas été relancé.")
+                deadline = time.monotonic() + 180
                 while time.monotonic() < deadline:
                     code, body = get("/api/snapshot")
+                    if code != 200:
+                        time.sleep(.1)
+                        continue
                     entries = json.loads(body)["snapshot"]["registry"]["entries"]
-                    if any(e.get("job_id") == job_id and e.get("status") == "completed"
-                           for e in entries.values()):
-                        break
+                    jobs = [e for e in entries.values() if e.get("action") == "uml.refresh"]
+                    if jobs:
+                        self.assertEqual(len(jobs), 1)
+                        self.assertEqual(jobs[0]["job_id"], job_id)
+                        if jobs[0]["status"] == "completed":
+                            self.assertEqual(jobs[0]["request_origin"], "user.manual")
+                            break
+                        self.assertNotIn(jobs[0]["status"], ("failed", "cancelled"))
                     time.sleep(.1)
                 else:
                     self.fail("Le job terminé n’a pas été projeté par ServiceIhm.")
@@ -194,6 +249,33 @@ class WebUmlTests(unittest.TestCase):
                 ))
                 self.assertTrue(any(e["kind"] == "import" for e in graph["relations"]))
 
+                # Une nouvelle actualisation après le terminal est un nouveau
+                # job. Collision de paquets volontaire : le moteur réel refuse,
+                # mais le rapport précédent reste consultable.
+                collision = project / "src" / "masterkernel"
+                collision.mkdir()
+                (collision / "__init__.py").write_text("")
+                try:
+                    code, failure = post()
+                    self.assertEqual(code, 202, failure)
+                    failed_id = failure["job_id"]
+                    self.assertNotEqual(failed_id, job_id)
+                    deadline = time.monotonic() + 25
+                    while time.monotonic() < deadline:
+                        code, body = get("/api/snapshot")
+                        if code == 200:
+                            entries = json.loads(body)["snapshot"]["registry"]["entries"]
+                            if any(e.get("job_id") == failed_id and e.get("status") == "failed"
+                                   for e in entries.values()):
+                                break
+                        time.sleep(.1)
+                    else:
+                        self.fail("Échec Pyreverse non projeté.")
+                    self.assertEqual(get("/api/uml?job_id=" + failed_id)[0], 404)
+                    self.assertEqual(get(route)[0], 200)
+                finally:
+                    (collision / "__init__.py").unlink()
+                    collision.rmdir()
                 report = project / "data/reports/pyreverse" / job_id
                 dot = next(report.glob("classes_*-full.dot"))
                 # Vérifier la projection HTTP indépendamment des versions Astroid.

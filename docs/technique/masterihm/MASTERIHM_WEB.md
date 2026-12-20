@@ -41,8 +41,7 @@ Un autre processus du même compte, ou root, peut accéder au secret. Ne pas
 partager le lien ni exposer ce serveur par un tunnel. L’accès distant demandera
 une authentification, un transport sécurisé et une politique de filtrage.
 
-La page affiche les données de supervision en lecture seule. Elle ne permet pas
-encore de commander les services.
+La page observe l’instance ; D05e ajoute exclusivement l’action UML autorisée. Elle ne pilote pas les services en général.
 
 ## D05b — registre et actualisation
 
@@ -58,16 +57,17 @@ L’actualisation automatique interroge le serveur toutes les cinq secondes
 lorsque l’onglet est visible. La case permet de l’arrêter et le bouton conserve
 l’actualisation manuelle. Après des erreurs HTTP, le délai augmente jusqu’à
 30 secondes. Une réponse conditionnelle évite de retransmettre un état inchangé.
-Le navigateur ne reçoit aucun droit de commande.
+Le navigateur ne reçoit aucun jeton MasterBus. L'action HTTP UML D05e est restreinte et demande au noyau (voir ci-dessous).
 
-## Étapes prévues
+## Étapes et périmètre
 
 | Étape | Affichage | État |
 | --- | --- | --- |
 | D05a | Serveur local supervisé et résumé du snapshot | Validé et publié dans 94c0e6f |
 | D05b | Registre, services, processus, incidents et mises à jour de l’état | Validé et publié dans 7a3aca0 |
 | D05c | Graphes de classes et paquets Pyreverse full, navigation repliable | Validé et publié dans cd5a235 |
-| D05d | Échanges observés sur MasterBus, horodatage et animation activable | Patch préparé, validation locale attendue |
+| D05d | Échanges observés sur MasterBus, horodatage et animation activable | Publié et validé sur le périmètre observé |
+| D05e | Actualisation UML par demande de job | P0020 proposé, validation terrain attendue |
 
 Le graphe Pyreverse décrit les relations du code analysé. Le registre décrit
 les éléments observés à l’exécution. Les traces MasterBus décrivent les échanges
@@ -82,7 +82,7 @@ restera indépendante de cet interrupteur.
 
 Après un job réel `pyreverse.analyze --mode full`, choisir son identifiant dans
 « UML du code », puis afficher le graphe. Le serveur lit les deux DOT annoncés
-par le job terminé et vérifie leur manifeste v2. Il ne lance aucune analyse.
+par le job terminé et vérifie leur manifeste v2. Cette route GET ne lance aucune analyse.
 Les fichiers sont ouverts sous `data/reports/pyreverse/<job_id>/`, sans suivre
 les liens symboliques. Le jeton HTTP local reste requis.
 
@@ -101,7 +101,7 @@ les observations d’exécution. D05d fournit la visualisation des traces.
 
 La liste est limitée aux jobs présents dans le registre du noyau courant.
 Après un redémarrage, un ancien rapport peut rester sur disque sans apparaître
-dans la liste. Relancer Pyreverse full pour obtenir un nouveau job visible.
+dans la liste. Le bouton Actualiser (D05e) demande un nouveau job full ; le parcours manuel reste disponible.
 L’interface affiche les révisions et empreintes disponibles dans le manifeste.
 Les fichiers locaux restent modifiables par le compte système.
 
@@ -148,17 +148,15 @@ Aucune exposition distante n’est activée.
 
 ## D05e — actualisation UML proposée (20/12/2026)
 
-Le bouton « Actualiser » soumet un seul job Pyreverse full pour l'app_core actif
-et la MasterLib utilisée par son instance. Le périmètre est résolu côté serveur,
-jamais fourni par le navigateur sous forme de chemin ou commande libre.
-Passer par MasterService/MasterBus et l'admission supervisée MasterKernel.
-Prévoir un droit local dédié, authentifié et distinct du profil de lecture ;
-POST explicite, refus inter-origines, anti-doublon côté serveur (y compris
-plusieurs onglets), corrélation job_id et état réel. Afficher attente, exécution,
-fin ou erreur sans pourcentage inventé. Conserver le dernier graphe valide en cas
-d'échec, sélectionner automatiquement le nouveau job terminé et conserver le choix
-manuel des jobs de l'instance. D01/D02/D18 avant cette nouvelle action.
-Aucune extension de droit par P0016.
+20/12/2026 — Contrat validé par Nicolas, P0020 proposé. Une seule commande `master web` et une seule interface évolutive. Le lien privé actuel authentifie l'opérateur du compte local (pas son identité humaine). `LocalWebAuthorization` vérifie les droits explicites `supervision.read` et `uml.refresh` ; aucune autorisation vide. Pas de compte distant ni nouvelle commande CLI.
+
+- `POST /api/uml/refresh` : Bearer local, Host et Origin exacts, refus inter-origines, JSON vide borné, aucun chemin/module/commande/argument fourni. HTTP 202 avec UUID accepté (ou réutilisé), 409 refus, 503 admission non confirmée. GET de graphe et rapports protégés inchangés.
+- Le serveur utilise un client `web_uml` distinct, avec la route unique `masterservice.uml.refresh`. MasterService vérifie la source et relaie `module.uml.refresh` ; le contrôleur vérifie le relais et l'acteur, fixe source = racine app_core, mode full, commande Pyreverse, puis utilise l'admission générale et les slots. Pyreverse full ajoute la MasterLib active. Aucun lancement direct par HTTP. Aucun droit générique ajouté au profil web.
+- Le consommateur du contrôleur sérialise les demandes ; un job `uml.refresh` admis non terminal est réutilisé (UUID commun), y compris après relance du serveur web. Les jobs manuels restent distincts et le verrou de module reste applicable. Un job terminal n'empêche pas une nouvelle demande. Pas de garantie d'idempotence durable après fin/arrêt du noyau (D21).
+- Le tag d'action contrôlé est projeté par ServiceIhm ; suivi du même snapshot partagé, y compris si l'actualisation générale est désactivée pendant un job visible. Aucun pourcentage estimé. Chargement du dernier rapport terminé à l'ouverture, sélection automatique du nouveau job full terminé, historique manuel ; l'ancien graphe reste visible si l'analyse ou la lecture suivante échoue. Erreur/bus indisponible : pas de résultat inventé ni relance POST automatique. Web relancé : nouveau lien, registre du noyau encore présent. Pas de récupération de rapports absents du registre après redémarrage du noyau.
+- Preuve : test HTTP réel (refus sans authentification/origine correcte, payload libre, double demande même UUID, relance serveur web, deux sources, échec réel et ancien rapport protégé), test des profils sur broker réel, tests du routeur et contrôleur, quatre tests du script JavaScript dans une fixture DOM. Chromium exécutable absent dans l'environnement isolé : validation visuelle ThinkPad nécessaire. `node --test tests/test_web_uml_ui.cjs` facultatif, sans dépendance npm ; aucune dépendance runtime ajoutée.
+
+La séparation des futures identités, YubiKey et autorisations est consignée dans [la fiche sécurité](../masterbus/MASTERBUS_SECURITE.md#horizon-authentification-et-identités). Le titre app_core et les panneaux relèvent de D05f.
 
 ## D05f — modélisation de l'application proposée
 
@@ -200,3 +198,34 @@ citer commit/empreinte, révision, séquence et job_id ; distinguer observations
 hypothèses et inconnues dues aux pertes. Analyse seule au départ, pas d'accès
 aux secrets/payloads non autorisés ni de commandes ou patchs automatiques.
 D20 avant premier LLM intégré ; D19 et choix du moteur restent des chantiers séparés.
+
+## Historique avant P0020
+
+> ["
+>
+> La page affiche les données de supervision en lecture seule. Elle ne permet pas
+> encore de commander les services.
+>
+> Le navigateur ne reçoit aucun droit de commande.
+>
+> par le job terminé et vérifie leur manifeste v2. Il ne lance aucune analyse.
+>
+> Relancer Pyreverse full pour obtenir un nouveau job visible.
+>
+> ## Étapes prévues
+>
+> | D05d | Échanges observés sur MasterBus, horodatage et animation activable | Patch préparé, validation locale attendue |
+>
+> Le bouton « Actualiser » soumet un seul job Pyreverse full pour l'app_core actif
+> et la MasterLib utilisée par son instance. Le périmètre est résolu côté serveur,
+> jamais fourni par le navigateur sous forme de chemin ou commande libre.
+> Passer par MasterService/MasterBus et l'admission supervisée MasterKernel.
+> Prévoir un droit local dédié, authentifié et distinct du profil de lecture ;
+> POST explicite, refus inter-origines, anti-doublon côté serveur (y compris
+> plusieurs onglets), corrélation job_id et état réel. Afficher attente, exécution,
+> fin ou erreur sans pourcentage inventé. Conserver le dernier graphe valide en cas
+> d'échec, sélectionner automatiquement le nouveau job terminé et conserver le choix
+> manuel des jobs de l'instance. D01/D02/D18 avant cette nouvelle action.
+> Aucune extension de droit par P0016.
+>
+> "]

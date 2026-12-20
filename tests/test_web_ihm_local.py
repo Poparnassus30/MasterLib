@@ -119,7 +119,7 @@ class WebIhmLocalTests(unittest.TestCase):
             self.assertEqual(self.get(data, "/api/snapshot", {**headers, "Origin": "https://example.org"})[0], 403)
             self.assertEqual(self.get(data, "/api/snapshot", {**headers, "Host": "example.org"})[0], 403)
             self.assertEqual(self.get(data, "/api/snapshot", {**headers, "Sec-Fetch-Site": "cross-site"})[0], 403)
-            self.assertEqual(self.get(data, "/api/snapshot", headers, method="POST")[0], 501)
+            self.assertEqual(self.get(data, "/api/snapshot", headers, method="POST")[0], 405)
             status, body = self.get(data, "/api/snapshot", headers)
             self.assertEqual(status, 200, body)
             state = json.loads(body)["snapshot"]

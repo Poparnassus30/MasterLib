@@ -30,7 +30,7 @@ Sélectionner les parcours touchés et leurs consommateurs ; relever la référe
 | Kernel, boot et supervision | `master start`, `status`, `stop`, `reboot` ; PID/PPID, absence de processus orphelins, états terminaux, reprise de worker ; D01/D02 en conditions dégradées. |
 | MasterBus | Requêtes/réponses corrélées, publication, destinataires isolés, refus de droit, réception/réveil, boîte pleine, perte visible, redémarrage du broker. |
 | Module / job | Admission/refus, UUID, quick/full Pyreverse avec les dépendances présentes, quatre artefacts full et provenance, fin/erreur/annulation, consultation après perte de notification ; D18. |
-| ServiceIhm / Rich / web | Snapshot initial, changements, génération/révision, métriques séparées, reprise D07, lecture seule et refus web, navigation UML et trace D05d ; essais réels du rendu si l'interface change. |
+| ServiceIhm / Rich / web | Snapshot initial, changements, génération/révision, métriques séparées, reprise D07, Rich lecture seule et refus web hors action UML D05e, navigation UML et trace D05d ; essais réels du rendu si l'interface change. |
 | Configuration / paquet | Relecture réussie et invalide, ajout/retrait de clés, maintien du dernier état valide (D10 à réaliser) ; roue installée hors dépôt, ressources et points d'entrée, compatibilité déclarée. |
 | ReineRouge | Véritable `src/app.py` sous Kernel, inscription au bus, arrêt réel, compatibilité des commandes/contrats utilisés. |
 | Performance | D17 : même charge et même environnement, CPU/RAM, volumes, latences, pertes, état des jobs et retour au repos. Faire les mesures avant de définir des seuils ou modifier le fonctionnement. |
@@ -52,4 +52,12 @@ Sélectionner les parcours touchés et leurs consommateurs ; relever la référe
 
 > ["
 > 2026-12-19 — [Benchmark](../mastermodule/benchmark/BENCHMARK.md) : instrument autonome D17 publié ; admission job proposée dans P0010 via D09a, sans retouche centrale.
+> "]
+
+## Historique avant P0020
+
+> ["
+>
+> | ServiceIhm / Rich / web | Snapshot initial, changements, génération/révision, métriques séparées, reprise D07, lecture seule et refus web, navigation UML et trace D05d ; essais réels du rendu si l'interface change. |
+>
 > "]

@@ -424,6 +424,8 @@ class ServiceIhm:
                 value = meta.get(field)
                 if isinstance(value, str) and 0 < len(value) <= 128:
                     public[field] = value
+            if entry.get("type") == "job" and meta.get("action") == "uml.refresh":
+                public["action"] = "uml.refresh"
             context = meta.get("request_context")
             if (isinstance(context, dict) and isinstance(context.get("origin"), str)
                     and context["origin"] in {

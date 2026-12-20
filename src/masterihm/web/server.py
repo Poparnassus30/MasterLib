@@ -1,8 +1,7 @@
-"""Serveur HTTP local, en lecture seule, alimenté par ServiceIhm via MasterBus."""
+"""Serveur HTTP local : supervision et actions explicitement autorisées via MasterBus."""
 
 from __future__ import annotations
 
-import hmac
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
@@ -13,10 +12,12 @@ import signal
 import threading
 from urllib.parse import parse_qs, urlsplit
 
+from masterihm.web.actions import WebUmlActions
+from masterihm.web.authorization import LocalWebAuthorization
 from masterihm.web.endpoint import endpoint_path, remove_endpoint, write_endpoint
 from masterihm.web.snapshot_feed import WebSnapshotFeed
 from masterihm.web.trace_feed import WebTraceReader
-from masterihm.web.uml import UmlUnavailable, load_uml
+from masterihm.web.uml import UmlUnavailable, load_uml, valid_job_id
 
 _ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -32,9 +33,11 @@ _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; "
 class WebServer(HTTPServer):
     """Le serveur écoute uniquement sur IPv4 loopback."""
 
-    def __init__(self, feed: WebSnapshotFeed, token: str, data_dir: Path, trace: WebTraceReader):
+    def __init__(self, feed: WebSnapshotFeed, token: str, data_dir: Path, trace: WebTraceReader,
+                 actions: WebUmlActions):
         self.feed = feed
-        self.token = token
+        self.authorization = LocalWebAuthorization(token)
+        self.actions = actions
         self.data_dir = data_dir
         self.trace = trace
         super().__init__(("127.0.0.1", 0), WebHandler)
@@ -71,6 +74,51 @@ class WebHandler(BaseHTTPRequestHandler):
         self._respond(status, json.dumps(data, ensure_ascii=False).encode("utf-8"),
                       "application/json; charset=utf-8")
 
+    def do_POST(self):
+        # Seule mutation HTTP autorisée ; aucune API de soumission générique.
+        if self.path != "/api/uml/refresh":
+            self._json(405, {"error": "Action non autorisée."})
+            return
+        host = f"127.0.0.1:{self.server.server_port}"
+        if (self.headers.get("Host") != host
+                or self.headers.get("Origin") != f"http://{host}"
+                or self.headers.get("Sec-Fetch-Site") == "cross-site"):
+            self._json(403, {"error": "Origine refusée."})
+            return
+        if not self.server.authorization.permits(self.headers.get("Authorization", ""), "uml.refresh"):
+            self._json(401, {"error": "Authentification locale requise."})
+            return
+        lengths = self.headers.get_all("Content-Length", [])
+        if (self.headers.get("Transfer-Encoding") is not None
+                or self.headers.get_content_type() != "application/json"
+                or len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,3}", lengths[0])
+                or not 2 <= int(lengths[0]) <= 64):
+            self._json(400, {"error": "Un objet JSON vide est requis."})
+            return
+        try:
+            payload = json.loads(self.rfile.read(int(lengths[0])))
+        except (ValueError, UnicodeError, OSError):
+            self._json(400, {"error": "Requête invalide."})
+            return
+        if payload != {}:
+            self._json(400, {"error": "Aucun paramètre d'exécution n'est accepté."})
+            return
+        try:
+            result = self.server.actions.refresh()
+            if result.get("uncertain"):
+                raise RuntimeError("Admission non confirmée.")
+            if result.get("accepted") and not valid_job_id(result.get("job_id")):
+                raise RuntimeError("Accusé UML invalide.")
+        except Exception:
+            self._json(503, {"error": "Admission UML non confirmée ; consulter le registre."})
+            return
+        if not result.get("accepted"):
+            # Ne pas exposer les diagnostics internes, chemins ou credentials.
+            self._json(409, {"error": "Actualisation refusée par le contrôleur."})
+            return
+        self._json(202, {"accepted": True, "job_id": result["job_id"],
+                         "reused": result.get("reused") is True})
+
     def do_GET(self):
         host = f"127.0.0.1:{self.server.server_port}"
         origin = self.headers.get("Origin")
@@ -92,7 +140,7 @@ class WebHandler(BaseHTTPRequestHandler):
             self._json(404, {"error": "Ressource inconnue."})
             return
         supplied = self.headers.get("Authorization", "")
-        if not hmac.compare_digest(supplied.encode(), ("Bearer " + self.server.token).encode()):
+        if not self.server.authorization.permits(supplied, "supervision.read"):
             self._json(401, {"error": "Authentification locale requise."})
             return
         if target.path == "/api/trace":
@@ -151,6 +199,11 @@ def main() -> int:
         os.environ["MASTERLIB_COMPONENT_ID"] + ".trace",
         os.environ.pop("MASTERLIB_WEB_TRACE_CREDENTIAL"),
     )
+    actions = WebUmlActions(
+        os.environ["MASTERLIB_BUS_ENDPOINT_FILE"],
+        os.environ["MASTERLIB_COMPONENT_ID"] + ".uml",
+        os.environ.pop("MASTERLIB_WEB_UML_CREDENTIAL"),
+    )
     parent_pid = int(os.environ["MASTERLIB_WEB_PARENT_PID"])
     stop = threading.Event()
     def request_stop(_signum, _frame):
@@ -164,7 +217,7 @@ def main() -> int:
             return 1
         feed.start()
         token = secrets.token_hex(32)
-        server = WebServer(feed, token, Path(os.environ["MASTERLIB_WEB_DATA_DIR"]), trace)
+        server = WebServer(feed, token, Path(os.environ["MASTERLIB_WEB_DATA_DIR"]), trace, actions)
         write_endpoint(path, port=server.server_port, token=token, pid=os.getpid())
         while not stop.is_set():
             if os.name == "posix" and os.getppid() != parent_pid:

@@ -22,7 +22,7 @@ Le paquet `masterbus` porte le bus interprocessus; `masterservice.bus` reste
 disponible comme ancien chemin d’import. Le MasterBus actuel communique entre
 processus locaux, pas entre nœuds réseau.
 
-2026-12-19 — Le paquet `masterihm` regroupe ServiceIhm (hébergé dans le noyau), Rich (client externe lancé par `master monitor`) et le serveur web local supervisé, en lecture seule. D05a à D05d sont publiés et validés visuellement dans le périmètre du [contrat web](../masterihm/MASTERIHM_WEB.md). Rich et le web consomment l'état et les métriques via MasterBus. Ancienne description désormais dépassée :
+2026-12-20 — Le paquet `masterihm` regroupe ServiceIhm (noyau), Rich (client externe `master monitor`, lecture seule) et le serveur web supervisé `master web`. D05a–d publiés ; P0020 propose la seule action locale dédiée Actualiser UML (D05e). Les deux IHM lisent l'état et les métriques via MasterBus. Voir [contrat web](../masterihm/MASTERIHM_WEB.md). Ancienne description désormais dépassée :
 
 > ["
 > Le paquet `masterihm` regroupe le service de snapshot et ses adaptateurs
@@ -215,4 +215,12 @@ Toute application doit appliquer [REGLES_APP_CORE.md](../../methodes/REGLES_APP_
 
 > ["
 > Toute application doit appliquer [REGLES_APP_CORE.md](../../methodes/REGLES_APP_CORE.md). L'application utilise les interfaces documentées, pas les détails de l'admission, de la création de processus et de supervision. Pour un job, le client public `MasterModuleClient.submit_job(module_id, command, arguments)` renvoie l'admission, puis `wait_job(job_id)` attend le résultat et peut consulter l'état terminal. Voir `src/mastermodule/client.py` et [MasterModule](../mastermodule/MASTERMODULE.md). P0009 fournit la découverte locale `ModuleCatalog.installed().discover()` et l’admission générique via le client public ; le catalogue local n’est pas une preuve d’autorisation ni de présence dans le noyau actif. P0010 propose le second module réel Benchmark ; son contrat `benchmark.measure` est décrit dans la [fiche Benchmark](../mastermodule/benchmark/BENCHMARK.md).
+> "]
+
+## Historique avant P0020
+
+> ["
+>
+> 2026-12-19 — Le paquet `masterihm` regroupe ServiceIhm (hébergé dans le noyau), Rich (client externe lancé par `master monitor`) et le serveur web local supervisé, en lecture seule. D05a à D05d sont publiés et validés visuellement dans le périmètre du [contrat web](../masterihm/MASTERIHM_WEB.md). Rich et le web consomment l'état et les métriques via MasterBus. Ancienne description désormais dépassée :
+>
 > "]

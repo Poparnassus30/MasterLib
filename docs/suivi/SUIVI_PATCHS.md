@@ -327,3 +327,14 @@ MasterLib `bfca6f4060bb268fd2c17efa9ebea29471105925`, parent `2bc23ecff5f1a98682
 - Bilan : code ModuleController, Kernel, CLI et client public ; tests jobs/arrêt. Fiches MASTERKERNEL, MASTERMODULE, MASTERBOOT, MASTERSERVICE (cycle de vie), MASTERIHM (preuve terrain P0018), analyse/erreurs/index, carnet, README et journal actualisés. Méthodes/règles, context.json, architecture logique, autres fiches, versions/archives inchangés. Aucun patch ReineRouge. E0013 et rétention à arbitrer avant alpha-5, D21 séparé. Aucun changement de droits, topics, schéma, module ou commande publique.
 - Validation ThinkPad et publication signée Nicolas attendues ; aucun tag.
 - Régressions isolées : 46/46 (8 jobs, 8 arrêt, 7 Benchmark, 10 commandes, 4 web, 2 reprise, 2 reboot, 5 UML) ; contrôle documentaire et réapplication/réversion sur copie exacte, contextes général et profils D18/D02/D17/D21 avec budget 65 000 caractères.
+
+## 2026-12-20 — P0019 publié et vérifié
+
+MasterLib `f54b0a73110c6cbae6ead5e9a9ca4c772b0b5dae`, parent `bfca6f4060bb268fd2c17efa9ebea29471105925`, arbre `3a0c1af05766981bed4a466bf6d7a4c627ae0853`, 14:00:13 UTC, signature GitHub valide. ThinkPad 27/27 : arrêt 9,21 s, 6 processus suivis, aucun actif, deux CANCELLED et un COMPLETED avec artefacts. ReineRouge `43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df` inchangé.
+
+## 2026-12-20 — P0020 / D05e
+
+- Base P0019. Contrat validé : `master web` unique ; action locale UML seule, autorisée et décidée au noyau, aucune soumission libre. [Contrat, preuve et limites](../technique/masterihm/MASTERIHM_WEB.md#d05e--actualisation-uml-proposée-20122026).
+- 55/55 Python ciblés et 4/4 tests du script JS en fixture DOM ; HTTP réel (job full, double demande, relance web, refus, erreur conserve le rapport). Chromium indisponible ici, rendu terrain à valider.
+- Bilan : profils, routeur, contrôleur, projection, serveur et UI, gestion des secrets, tests dédiés ; règles spécifiques validées, fiches sécurité/web/IHM/module/service/kernel/boot/lib/utilisation, architecture/analyse/index/erreurs, carnet, README et journal actualisés. Méthodes communes, context.json, versions/archives, ReineRouge inchangés. YubiKey/identités documentés, pas implémentés. D05f reste suivant ; publication signée Nicolas attendue.
+- Contextes général/D05/D04/D17/D18/D21, MasterLib seul et conjoint ReineRouge, 65 000 caractères, omissions explicites ; diff, application et réversion contrôlés sur copie exacte.

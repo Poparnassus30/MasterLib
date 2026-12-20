@@ -19,6 +19,7 @@ let position = null;
 let etag = null;
 let timer = null;
 let loading = false;
+let umlFollowing = false;
 let failures = 0;
 
 const display = value => value === null || value === undefined || value === "" ? "—" : String(value);
@@ -168,7 +169,7 @@ function showStatus(message, stale = false) {
 }
 function schedule() {
   clearTimeout(timer);
-  if (automatic.checked && !document.hidden && token) {
+  if ((automatic.checked || umlFollowing) && !document.hidden && token) {
     const delay = Math.min(30000, 5000 * (2 ** Math.min(failures, 3)));
     timer = setTimeout(loadSnapshot, delay);
   }
@@ -195,12 +196,17 @@ async function loadSnapshot() {
       const data = await response.json();
       render(data);
       etag = response.headers.get("ETag");
+    } else if (lastData) {
+      // La confirmation conditionnelle peut rétablir les commandes après
+      // une erreur HTTP même si la projection n'a pas encore changé.
+      document.dispatchEvent(new CustomEvent("masterlib:snapshot", {detail: lastData}));
     }
     failures = 0;
     const stale = lastData?.availability?.stale === true;
-    const label = automatic.checked ? "État reçu" : "Actualisation manuelle";
+    const label = automatic.checked ? "État reçu" : umlFollowing ? "Suivi UML" : "Actualisation manuelle";
     showStatus(stale ? "Connexion interrompue · dernier état conservé." : label + " · " + dateLabel(lastData?.metrics?.sampled_at), stale);
   } catch (error) {
+    document.dispatchEvent(new Event("masterlib:snapshot-unavailable"));
     failures++;
     showStatus((error.message || "Connexion indisponible.") + (lastData ? " Dernier état conservé." : ""), true);
   } finally {
@@ -210,10 +216,16 @@ async function loadSnapshot() {
     schedule();
   }
 }
+document.addEventListener("masterlib:uml-follow", event => {
+  umlFollowing = event.detail === true;
+  if (umlFollowing && !document.hidden) loadSnapshot();
+  else if (!automatic.checked) clearTimeout(timer);
+});
+document.addEventListener("masterlib:uml-request-snapshot", () => loadSnapshot());
 refresh.addEventListener("click", loadSnapshot);
 automatic.addEventListener("change", () => {
   clearTimeout(timer);
-  if (automatic.checked && !document.hidden) loadSnapshot();
+  if ((automatic.checked || umlFollowing) && !document.hidden) loadSnapshot();
   else if (!automatic.checked && lastData) {
     showStatus("Actualisation manuelle · dernier relevé " + dateLabel(lastData.metrics?.sampled_at),
       lastData.availability?.stale === true);
@@ -221,6 +233,6 @@ automatic.addEventListener("change", () => {
 });
 document.addEventListener("visibilitychange", () => {
   clearTimeout(timer);
-  if (!document.hidden && automatic.checked) loadSnapshot();
+  if (!document.hidden && (automatic.checked || umlFollowing)) loadSnapshot();
 });
 loadSnapshot();

@@ -21,6 +21,8 @@ class MasterService:
     MODULE_STATUS_TOPIC = "module.job.status"
     MODULE_CONTROLLER_ID = "masterkernel.modules"
     MODULE_SUBMIT_TOPIC = "module.job.submit"
+    UML_REFRESH_TOPIC = "masterservice.uml.refresh"
+    MODULE_UML_REFRESH_TOPIC = "module.uml.refresh"
 
     def __init__(self, system, kernel_entry, bus_endpoint) -> None:
         self.system = system
@@ -65,7 +67,7 @@ class MasterService:
             timeout=10.0,
         )
         try:
-            client.connect((self.REQUEST_TOPIC, self.STATUS_TOPIC))
+            client.connect((self.REQUEST_TOPIC, self.STATUS_TOPIC, self.UML_REFRESH_TOPIC))
             forwarder.connect()
             self.client = client
             self.forwarder = forwarder
@@ -128,7 +130,7 @@ class MasterService:
                         )
                     self._stop_event.wait(0.2)
                     try:
-                        client.connect((self.REQUEST_TOPIC, self.STATUS_TOPIC))
+                        client.connect((self.REQUEST_TOPIC, self.STATUS_TOPIC, self.UML_REFRESH_TOPIC))
                     except Exception:
                         continue
                     continue
@@ -136,7 +138,7 @@ class MasterService:
                 last_bus_error = None
                 if message is None:
                     continue
-                if message.kind != "request" or message.topic not in (self.REQUEST_TOPIC, self.STATUS_TOPIC):
+                if message.kind != "request" or message.topic not in (self.REQUEST_TOPIC, self.STATUS_TOPIC, self.UML_REFRESH_TOPIC):
                     client.ignore(message)
                     continue
                 with client.processing(message):
@@ -168,7 +170,14 @@ class MasterService:
 
         forwarded_payload = dict(payload)
         is_status = message.topic == self.STATUS_TOPIC
-        if not is_status:
+        is_uml = message.topic == self.UML_REFRESH_TOPIC
+        if is_uml:
+            # Aucun chemin, commande, acteur ou argument choisi par le navigateur.
+            if payload or message.source_component_id != f"{self.system.app_name}.masterihm.web.uml":
+                client.reply(message, {"accepted": False, "error": "Action UML non autorisée."})
+                return
+            forwarded_payload = {"actor_id": message.source_component_id}
+        elif not is_status:
             requester_id = str(
                 getattr(message, "source_component_id", "") or "unknown"
             )
@@ -191,7 +200,8 @@ class MasterService:
                 raise RuntimeError("Le client de transfert MasterService n'est pas prêt.")
             response = forwarder.request(
                 self.MODULE_CONTROLLER_ID,
-                self.MODULE_STATUS_TOPIC if is_status else self.MODULE_SUBMIT_TOPIC,
+                (self.MODULE_UML_REFRESH_TOPIC if is_uml else
+                 self.MODULE_STATUS_TOPIC if is_status else self.MODULE_SUBMIT_TOPIC),
                 forwarded_payload,
                 timeout=10.0, parent=message,
             )
@@ -203,7 +213,8 @@ class MasterService:
             try:
                 client.reply(message, {
                     "accepted": False,
-                    "error": str(exc),
+                    **({"uncertain": True} if is_uml else {}),
+                    "error": ("Admission UML non confirmée." if is_uml else str(exc)),
                 })
             except Exception:
                 self.system.logger.exception(

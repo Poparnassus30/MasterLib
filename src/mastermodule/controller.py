@@ -20,6 +20,7 @@ class ModuleController:
     READY_TOPIC = "module.runtime.ready"
     SUBMIT_TOPIC = "module.job.submit"
     STATUS_TOPIC = "module.job.status"
+    UML_REFRESH_TOPIC = "module.uml.refresh"
     EXECUTE_TOPIC = "module.job.execute"
     COMPLETED_TOPIC = "module.job.completed"
     FAILED_TOPIC = "module.job.failed"
@@ -218,6 +219,9 @@ class ModuleController:
                 if message.kind == "request" and message.topic == self.SUBMIT_TOPIC:
                     with client.processing(message):
                         self._accept_job(client, message)
+                elif message.kind == "request" and message.topic == self.UML_REFRESH_TOPIC:
+                    with client.processing(message):
+                        self._accept_uml_refresh(client, message)
                 elif message.kind == "request" and message.topic == self.STATUS_TOPIC:
                     try:
                         with client.processing(message):
@@ -266,9 +270,33 @@ class ModuleController:
             return result
         return {"found": False}
 
-    def _accept_job(self, client: MasterBusClient, message) -> None:
+    def _accept_uml_refresh(self, client: MasterBusClient, message) -> None:
+        """Adaptateur d'action fixe : admission et périmètre appartiennent au noyau."""
+        actor = f"{self.system.app_name}.masterihm.web.uml"
+        if (message.source_component_id != "masterkernel.service.manager.forwarder"
+                or message.payload != {"actor_id": actor}):
+            client.reply(message, {"accepted": False, "error": "Action UML non autorisée."})
+            return
+        # Le consommateur du contrôleur sérialise les admissions ; ni le serveur HTTP
+        # ni un onglet ne sont l'autorité de la déduplication.
+        for entry in self.system.registre.get_by_type("job"):
+            if (entry.meta.get("action") == "uml.refresh"
+                    and not (entry.status in {"completed", "failed", "cancelled"}
+                             and entry.state in {EntryState.STOPPED.value,
+                                                 EntryState.ERROR.value, EntryState.CRASHED.value})):
+                client.reply(message, {"accepted": True, "reused": True,
+                                       "job_id": entry.meta.get("job_id"),
+                                       "state": entry.status.upper()})
+                return
+        self._accept_job(client, message, action_payload={
+            "module_id": "pyreverse", "command": "pyreverse.analyze",
+            "arguments": {"source_path": str(self.paths.app_root), "mode": "full"},
+            "request_context": {"origin": "user.manual", "actor_id": actor},
+        })
+
+    def _accept_job(self, client: MasterBusClient, message, *, action_payload=None) -> None:
         """Valide le job, répond vite au demandeur puis délègue le travail."""
-        payload = message.payload
+        payload = message.payload if action_payload is None else action_payload
         if not isinstance(payload, dict):
             client.reply(message, {"accepted": False, "error": "Demande invalide."})
             return
@@ -344,6 +372,8 @@ class ModuleController:
             "module_id": module_id,
             "request_context": request_context,
         })
+        if action_payload is not None:
+            job_entry.meta["action"] = "uml.refresh"
         self.system.registre.ajouter(job_entry)
         try:
             client.reply(message, {

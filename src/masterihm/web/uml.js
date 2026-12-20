@@ -5,7 +5,12 @@
   const job = byId("job"), load = byId("load"), links = byId("links");
   const status = byId("status"), breadcrumb = byId("breadcrumb"), graph = byId("graph");
   const detail = byId("detail"), previous = byId("prev"), next = byId("next");
-  const pageLabel = byId("page");
+  const pageLabel = byId("page"), refresh = byId("refresh"), refreshStatus = byId("refresh-status");
+  let latestSnapshot = null, fresh = false, submitting = false, following = false;
+  let trackedId = null, trackedAt = 0, handledId = null, initialSelection = false;
+  let latestActionId = null, requestNotice = null, kernelPid = null;
+  const terminalStates = new Set(["completed", "failed", "cancelled"]);
+  const terminal = entry => terminalStates.has(entry.status) && ["STOPPED", "ERROR", "CRASHED"].includes(entry.state);
   const external = "@external", pageSize = 36;
   const kinds = {
     inheritance: "Héritage", composition: "Composition", aggregation: "Agrégation",
@@ -47,7 +52,7 @@
   function updateJobs(snapshot) {
     const entries = Object.values(snapshot?.registry?.entries || {});
     const found = entries.filter(e => e.type === "job" && e.module_id === "pyreverse"
-      && e.status === "completed" && typeof e.job_id === "string"
+      && e.status === "completed" && terminal(e) && typeof e.job_id === "string"
       && Array.isArray(e.artifacts)
       && e.artifacts.some(a => a.format === "dot" && /^classes_[A-Za-z0-9_.-]+-full\.dot$/.test(a.name))
       && e.artifacts.some(a => a.format === "dot" && /^packages_[A-Za-z0-9_.-]+-full\.dot$/.test(a.name)))
@@ -73,6 +78,124 @@
         "Aucun job Pyreverse full terminé dans le registre courant.";
     }
   }
+  function follow(value) {
+    if (following === value) return;
+    following = value;
+    document.dispatchEvent(new CustomEvent("masterlib:uml-follow", {detail: value}));
+  }
+  function updateRefresh(detail) {
+    latestSnapshot = detail;
+    fresh = detail.availability?.stale === false && detail.availability?.connected === true;
+    if (!fresh) {
+      refresh.disabled = true;
+      refreshStatus.textContent = "Registre indisponible · aucune nouvelle demande.";
+      return;
+    }
+    const pid = detail.snapshot?.kernel?.pid;
+    if (kernelPid !== null && pid !== kernelPid) {
+      trackedId = null; handledId = null; initialSelection = false;
+      latestActionId = null; requestNotice = null;
+    }
+    kernelPid = pid;
+    const actions = Object.values(detail.snapshot?.registry?.entries || {})
+      .filter(e => e.type === "job" && e.module_id === "pyreverse"
+        && e.action === "uml.refresh" && typeof e.job_id === "string")
+      .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+    const active = actions.find(e => !terminal(e));
+    const newest = actions[0] || null;
+    if (newest && newest.job_id !== latestActionId) {
+      latestActionId = newest.job_id;
+      requestNotice = null;
+    }
+    // À l'ouverture, choisir le dernier rapport valable même s'il est issu
+    // d'un job manuel plus récent que la dernière action web.
+    if (!initialSelection && jobs.size && !trackedId && !submitting) {
+      initialSelection = true;
+      if (newest && terminal(newest)) handledId = newest.job_id;
+      void loadGraph(job.value);
+    }
+    let entry = trackedId ? actions.find(e => e.job_id === trackedId) : (active || newest);
+    if (trackedId && !entry) {
+      // Un accusé peut arriver avant la projection ; ne pas inventer un état final.
+      if (Date.now() - trackedAt < 20000) {
+        refresh.disabled = true;
+        refreshStatus.textContent = "Demande acceptée · attente du registre…";
+        follow(true);
+        return;
+      }
+      trackedId = null;
+      requestNotice = "État de la demande non confirmé ; consulter le registre.";
+      entry = active || newest;
+    }
+    if (entry && !terminal(entry)) {
+      trackedId = entry.job_id;
+      trackedAt = Date.now();
+      refreshStatus.textContent = ({
+        accepted: "Job accepté · en attente", starting: "Démarrage de Pyreverse",
+        running: "Analyse Pyreverse en cours"
+      })[entry.status] || "Finalisation de l’analyse";
+      refreshStatus.textContent += " · " + entry.job_id.slice(0, 8);
+      follow(true);
+    } else if (entry && terminal(entry)) {
+      trackedId = null;
+      follow(false);
+      if (entry.job_id !== handledId) {
+        handledId = entry.job_id;
+        if (entry.status === "completed" && jobs.has(entry.job_id)) {
+          initialSelection = true;
+          job.value = entry.job_id;
+          void loadGraph(entry.job_id);
+        }
+      }
+      refreshStatus.textContent = requestNotice || (entry.status === "completed"
+        ? (jobs.has(entry.job_id) ? "Analyse terminée" : "Analyse terminée · graphe indisponible") : entry.status === "cancelled"
+          ? "Analyse annulée · graphe précédent conservé" : "Analyse échouée · graphe précédent conservé")
+        + " · " + entry.job_id.slice(0, 8) + (entry.last_error_code ? " · " + entry.last_error_code : "");
+    } else {
+      follow(false);
+      refreshStatus.textContent = requestNotice || "Prêt à analyser l’application et MasterLib.";
+    }
+    refresh.disabled = submitting || Boolean(trackedId) || !fresh;
+    if (!initialSelection && jobs.size) {
+      initialSelection = true;
+      void loadGraph(job.value);
+    }
+  }
+
+  refresh.addEventListener("click", async () => {
+    if (submitting || trackedId || !fresh) return;
+    submitting = true;
+    refresh.disabled = true;
+    requestNotice = null;
+    refreshStatus.textContent = "Demande d’actualisation envoyée…";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const token = sessionStorage.getItem("masterlib.web.token");
+      const response = await fetch("/api/uml/refresh", {
+        method: "POST", headers: {Authorization: "Bearer " + token, "Content-Type": "application/json"},
+        body: "{}", credentials: "omit", cache: "no-store", signal: controller.signal
+      });
+      const result = await response.json();
+      if (!response.ok || !result.accepted || typeof result.job_id !== "string")
+        throw new Error(result.error || "Admission UML non confirmée.");
+      trackedId = result.job_id;
+      trackedAt = Date.now();
+      follow(true);
+      refreshStatus.textContent = result.reused ? "Actualisation déjà active · suivi du même job."
+        : "Job accepté · attente du registre…";
+    } catch (error) {
+      requestNotice = error.name === "AbortError" ? "Admission UML non confirmée." :
+        error.message || "Admission UML non confirmée.";
+      refreshStatus.textContent = requestNotice;
+    } finally {
+      clearTimeout(timeout);
+      submitting = false;
+      if (latestSnapshot && fresh) updateRefresh(latestSnapshot);
+      document.dispatchEvent(new Event("masterlib:uml-request-snapshot"));
+    }
+  });
+
   function install(graphData) {
     reset();
     data = graphData;
@@ -307,29 +430,31 @@
     renderGraph(all.slice(page * pageSize, (page + 1) * pageSize));
     renderDetail();
   }
-  load.addEventListener("click", async () => {
-    if (!jobs.has(job.value)) return;
+  async function loadGraph(jobId) {
+    if (!jobs.has(jobId)) return;
     if (request) request.abort();
     const controller = new AbortController();
     request = controller;
     status.textContent = "Chargement du graphe…";
     try {
       const token = sessionStorage.getItem("masterlib.web.token");
-      const response = await fetch("/api/uml?job_id=" + encodeURIComponent(job.value), {
+      const response = await fetch("/api/uml?job_id=" + encodeURIComponent(jobId), {
         headers: {Authorization: "Bearer " + token}, credentials: "omit", cache: "no-store",
         signal: controller.signal
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Graphe indisponible.");
-      if (request !== controller || !jobs.has(result.job_id)) return;
+      if (request !== controller || result.job_id !== jobId || !jobs.has(result.job_id)) return;
       install(result);
       status.textContent = "Graphe statique du job " + result.job_id + ".";
     } catch (error) {
       if (request === controller && error.name !== "AbortError") {
-        status.textContent = error.message || "Graphe indisponible.";
+        status.textContent = (error.message || "Graphe indisponible.") + (data ? " Graphe précédent conservé." : "");
+        if (data && jobs.has(data.job_id)) job.value = data.job_id;
       }
     } finally { if (request === controller) request = null; }
-  });
+  }
+  load.addEventListener("click", () => loadGraph(job.value));
   links.addEventListener("change", () => {
     selected = null; page = 0; detailLimit = 100;
     if (scope === external) scope = "";
@@ -341,5 +466,14 @@
     if (request) { request.abort(); request = null; }
     status.textContent = data ? "Graphe affiché du job " + data.job_id + "." : "Job sélectionné.";
   });
-  document.addEventListener("masterlib:snapshot", event => updateJobs(event.detail.snapshot));
+  document.addEventListener("masterlib:snapshot", event => {
+    // Une projection périmée ne décide ni de la fin ni de l'admission.
+    if (event.detail.availability?.stale === false) updateJobs(event.detail.snapshot);
+    updateRefresh(event.detail);
+  });
+  document.addEventListener("masterlib:snapshot-unavailable", () => {
+    fresh = false;
+    refresh.disabled = true;
+    refreshStatus.textContent = "Registre indisponible · aucune nouvelle demande.";
+  });
 })();

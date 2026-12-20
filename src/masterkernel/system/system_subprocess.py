@@ -94,6 +94,8 @@ class ManagerSubprocess:
             # Les secrets du parent ne sont jamais transmis implicitement aux enfants.
             child_env.pop("MASTERLIB_BUS_AUTHORITY_KEY", None)
             child_env.pop("MASTERLIB_BUS_CREDENTIAL", None)
+            child_env.pop("MASTERLIB_WEB_TRACE_CREDENTIAL", None)
+            child_env.pop("MASTERLIB_WEB_UML_CREDENTIAL", None)
             bus_endpoint = getattr(self.system, "masterbus_endpoint", None)
             node_id = getattr(self.system, "uuid_noeud", None)
             app_name = getattr(self.system, "app_name", None)

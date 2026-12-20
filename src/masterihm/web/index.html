@@ -13,7 +13,7 @@
   <main>
     <header>
       <h1>MasterLib · Supervision</h1>
-      <p>État local de l’instance en lecture seule.</p>
+      <p>Supervision locale de l’instance. Les actions sont validées par MasterKernel.</p>
       <div class="controls">
         <button id="refresh" type="button">Actualiser l’état</button>
         <label><input id="automatic" type="checkbox" checked> Actualisation automatique</label>
@@ -39,8 +39,9 @@
     </section>
     <section aria-labelledby="uml-title">
       <h2 id="uml-title">UML du code · Pyreverse full</h2>
-      <p>Choisir un job terminé. Les bulles ouvrent les paquets et les classes.</p>
+      <p>Actualiser analyse l’application active et MasterLib. Les bulles ouvrent les paquets et les classes.</p>
       <div class="controls">
+        <button id="uml-refresh" type="button" disabled>Actualiser</button>
         <label>Job <select id="uml-job"></select></label>
         <button id="uml-load" type="button" disabled>Afficher le graphe</button>
         <label>Liens
@@ -50,6 +51,7 @@
           </select>
         </label>
       </div>
+      <p id="uml-refresh-status" role="status">En attente du registre…</p>
       <p id="uml-status" role="status">Aucun job sélectionné.</p>
       <nav id="uml-breadcrumb" aria-label="Chemin dans le graphe"></nav>
       <div class="controls">

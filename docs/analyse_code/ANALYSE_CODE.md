@@ -58,7 +58,7 @@ Les liens de supervision représentent le cycle de vie, les liens avec le broker
 | Catalogue / contrôleur | `src/mastermodule/catalog.py`, `manifest.py`, `controller.py`, `client.py` | Découverte sans exécuter les modules ; acceptation/refus, création UUID et entrée job, slots, lancement supervisé et attente READY, commande, résultat, état terminal et évènement. Consultation via MasterService. |
 | Runtime module | `src/mastermodule/runtime.py`, `module_logging.py`, `module/module_pyreverse/` | Charge uniquement le point d'entrée déclaré avec `execute(payload, logger=...)`, traite le job puis répond et s'arrête. Pyreverse quick/full, provenance v2 et artefacts. Aucun deuxième module historique n'est actuellement pris en charge par le contrôleur. |
 | ServiceIhm / Rich | `src/masterihm/service_ihm.py`, `synchronization.py`, `console/kernel_ihm.py` | Trois workers supervisés, notifications sur changements du registre/incidents, projection et métriques séparées. `SnapshotSync` reprend après saut, nouvelle génération ou reconnexion. Rich est un lecteur externe, enregistré par PID et heure de création. |
-| IHM web | `src/masterihm/web/supervisor.py`, `runtime.py`, `server.py`, `endpoint.py`, `snapshot_feed.py`, `trace_feed.py`, `uml.py`, `app.js`, `trace.js`, `uml.js` | Serveur local supervisé, profil web lecture seule, jeton trace dédié. Un abonnement permanent de supervision partagé et lecture trace à la demande ; cache conditionnel ETag ; UML depuis les rapports full validés ; lecture et observation, pas de commande de job. |
+| IHM web | `src/masterihm/web/`, `src/masterihm/service_ihm.py` | HTTP local supervisé, lecture `web`, trace `web_trace`, action dédiée `web_uml` (P0020) ; abonnement partagé, cache ETag, lecture DOT et demande bornée par MasterService/ModuleController. |
 | Configuration | `src/masterkernel/system/system_config.py` | Configuration locale, détection/changement, état du watcher et codes d'incident ; limites de relecture D10. |
 | Packaging | `pyproject.toml`, `src/masterboot/scripts/`, `templates/`, `tests/test_packaged_resources.py` | Points d'entrée `master` et `masterboot`, ressources et scripts packagés, installation hors dépôt, dépendances. |
 
@@ -177,3 +177,15 @@ Le vrai worker métriques quitte sur faute injectée ; la génération repart, m
 ## 2026-12-20 — D18 / E0011
 
 Sur P0018, un Benchmark accepté puis interrompu par `master stop` ne rend pas le JSON terminal au CLI : IPC fermé avant finalisation. ModuleController fermait son consommateur/publiant dès stop ; le routeur était déjà arrêté. La phase de finalisation P0019 conserve le canal pendant l'annulation des jobs admis, ferme l'admission sur le même verrou que l'acquisition des slots, réveille les attentes READY et de réponse et attend les slots avec échéance. Une réponse reçue ne devient pas un autre résultat à cause d'une erreur de fermeture IPC. CLI/client public consultent après rupture ; ne déduisent pas FAILED/CANCELLED sans confirmation. Voir [preuves D18](../technique/mastermodule/MASTERMODULE.md#d18--annulation-et-résultat-terminal).
+
+## 2026-12-20 — D05e / P0020
+
+Les sources actives établissent que Pyreverse full ajoute la MasterLib utilisée au projet demandé. D05c ne faisait que consulter les résultats terminés. D05e ajoute une demande fixe, contrôlée au noyau, sans exposer de soumission générique. [Contrat et preuves](../technique/masterihm/MASTERIHM_WEB.md#d05e--actualisation-uml-proposée-20122026).
+
+## Historique avant P0020
+
+> ["
+>
+> | IHM web | `src/masterihm/web/supervisor.py`, `runtime.py`, `server.py`, `endpoint.py`, `snapshot_feed.py`, `trace_feed.py`, `uml.py`, `app.js`, `trace.js`, `uml.js` | Serveur local supervisé, profil web lecture seule, jeton trace dédié. Un abonnement permanent de supervision partagé et lecture trace à la demande ; cache conditionnel ETag ; UML depuis les rapports full validés ; lecture et observation, pas de commande de job. |
+>
+> "]

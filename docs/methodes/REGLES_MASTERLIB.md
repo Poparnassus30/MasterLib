@@ -42,7 +42,7 @@ Une application métier connaît les interfaces publiques nécessaires (découve
 
 ## Observation et exploitation
 
-- ServiceIhm projette le registre et les incidents par génération/révision sur changement ; la mesure CPU/RAM est séparée. Préserver snapshot initial, reprise sur rupture, saut de révision, changement de génération, absence de données et pertes. Rich et l'IHM web MasterLib sont des observateurs en lecture seule ; le pilotage local relève des commandes et services autorisés, pas d'un élargissement implicite des droits web.
+- ServiceIhm projette le registre et les incidents par génération/révision sur changement ; la mesure CPU/RAM est séparée. Préserver snapshot initial, reprise sur rupture, saut de révision, changement de génération, absence de données et pertes. Rich reste en lecture seule. Décision Nicolas 20/12 : une seule IHM locale `master web` avec actions explicitement autorisées (D05e : `uml.refresh`) ; chaque action est une demande via MasterBus/MasterService, arbitrée et supervisée par MasterKernel. Pas d'exécution directe, de commande générique web, ni d'autorisation implicite. Authentification réelle locale aujourd'hui ; identité humaine, identité nœud et attribution maître distinctes à préparer.
 - Conserver l'abonnement web partagé et la lecture de trace à la demande ; distinguer activité observée, graphes UML statiques et liens inconnus. La trace broker existe même lorsqu'un onglet n'affiche pas l'animation. Ne pas déduire une instance d'une classe. Voir [MasterIhm](../technique/masterihm/MASTERIHM.md).
 - Préserver l'installation hors dépôt, les ressources packagées et les points d'entrée du logiciel. `pyproject.toml` déclare actuellement Python >=3.10 ; tout nouveau code doit respecter ce minimum ou une migration validée. Les modèles distribués, MasterChaine et la mise à jour automatique restent des chantiers futurs ; ne pas les activer implicitement.
 
@@ -73,4 +73,12 @@ Une application métier connaît les interfaces publiques nécessaires (découve
 
 > ["
 > - Distinguer un job ponctuel d'un service de longue durée, et la politique AUTO/MANUAL/OFF de son état effectif. D08/D09/D10 portent les évolutions de politique, contrat générique et relecture transactionnelle ; elles ne sont pas déclarées réalisées. Pyreverse est le module actuellement pris en charge ; ne pas activer implicitement les modules historiques.
+> "]
+
+## Historique avant P0020
+
+> ["
+>
+> - ServiceIhm projette le registre et les incidents par génération/révision sur changement ; la mesure CPU/RAM est séparée. Préserver snapshot initial, reprise sur rupture, saut de révision, changement de génération, absence de données et pertes. Rich et l'IHM web MasterLib sont des observateurs en lecture seule ; le pilotage local relève des commandes et services autorisés, pas d'un élargissement implicite des droits web.
+>
 > "]

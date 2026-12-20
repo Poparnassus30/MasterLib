@@ -90,6 +90,28 @@ class BusSecurityTests(unittest.TestCase):
                                 credential=self.authority.issue("web-subscriber", "web"))
         self.denied(lambda: other.connect(("module.job.completed",)))
 
+    def test_web_uml_only_sends_dedicated_action_to_router(self):
+        reader = self.connect("reader-web", "web")
+        action = self.connect("web-uml", "web_uml")
+        router = self.connect("masterkernel.service.manager.bus", "service")
+        for client in (reader, self.connect("cli-actor", "cli")):
+            self.denied(lambda: client.send(router.component_id, "masterservice.uml.refresh"))
+        for topic, dest in (("masterservice.module.job.submit", router.component_id),
+                            ("masterservice.module.job.status", router.component_id),
+                            ("module.uml.refresh", "masterkernel.modules"),
+                            ("masterservice.uml.refresh", "masterkernel.modules"),
+                            ("ihm.snapshot", "masterihm.service")):
+            self.denied(lambda: action.send(dest, topic))
+        self.denied(lambda: action.publish("module.job.completed"))
+        self.denied(action.read_trace)
+        bad = MasterBusClient(self.endpoint, "web-uml-sub",
+                             credential=self.authority.issue("web-uml-sub", "web_uml"))
+        self.denied(lambda: bad.connect(("module.job.completed",)))
+        action.send(router.component_id, "masterservice.uml.refresh", {})
+        msg = router.receive(timeout=2)
+        self.assertEqual(msg.topic, "masterservice.uml.refresh")
+        self.assertEqual(msg.payload, {})
+
     def test_web_trace_profile_is_read_only(self):
         trace = self.connect("web-trace", "web_trace")
         self.assertIsInstance(trace.read_trace()["events"], list)

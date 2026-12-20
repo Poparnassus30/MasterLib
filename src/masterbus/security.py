@@ -27,13 +27,15 @@ _SUBMISSIONS = (
     ("masterservice.module.job.status", _SERVICE),
 )
 _EVENTS = ("module.job.completed", "module.job.failed")
+_UML_REFRESH = ("masterservice.uml.refresh", _SERVICE)
 
 # Les sujets et destinations autorisés sont définis par MasterLib.
 # Le broker ne déduit jamais les droits du nom déclaré par un client.
 PROFILES = {
-    "service": _permissions(subscribe=(topic for topic, _ in _SUBMISSIONS), reply=True),
+    "service": _permissions(subscribe=(topic for topic, _ in (*_SUBMISSIONS, _UML_REFRESH)), reply=True),
     "forwarder": _permissions(send=(("module.job.submit", _CONTROLLER),
-                                    ("module.job.status", _CONTROLLER))),
+                                    ("module.job.status", _CONTROLLER),
+                                    ("module.uml.refresh", _CONTROLLER))),
     "controller": _permissions(subscribe=("module.runtime.ready",), publish=_EVENTS, reply=True),
     "job": _permissions(send=(("module.job.execute", "*.module.*"),)),
     "module": _permissions(publish=("module.runtime.ready",), reply=True),
@@ -45,6 +47,7 @@ PROFILES = {
     "web": _permissions(send=(("ihm.snapshot", "masterihm.service"),),
                         subscribe=("ihm.snapshot.changed", "ihm.metrics")),
     "web_trace": _permissions(trace=True),
+    "web_uml": _permissions(send=(_UML_REFRESH,)),
     "rich": _permissions(send=(("ihm.snapshot", "masterihm.service"),),
                          subscribe=("ihm.snapshot.changed", "ihm.metrics")),
     "diagnostic": _permissions(send=(("ihm.snapshot", "masterihm.service"),
