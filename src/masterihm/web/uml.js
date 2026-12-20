@@ -256,14 +256,28 @@
     const item = classes.get(selected);
     detail.append(text("h3", item.name));
     if (!item.declared) detail.append(text("p", "Type référencé sans déclaration dans ce graphe."));
-    for (const [label, values] of [["Attributs", item.attributes], ["Méthodes", item.methods]]) {
-      if (!values?.length) continue;
-      detail.append(text("h4", label));
-      const list = document.createElement("ul");
-      for (const value of values) list.append(text("li", value));
-      detail.append(list);
+    if (item.ambiguous === true && Array.isArray(item.variants)) {
+      detail.append(text("p", "Identifiant synthétique ambigu : " + item.variants.length
+        + " déclarations distinctes dans Pyreverse. Les relations ne distinguent pas les variantes."));
+      item.variants.forEach((variant, index) => {
+        const panel = document.createElement("details");
+        panel.append(text("summary", "Déclaration " + (index + 1)));
+        renderMembers(panel, variant);
+        detail.append(panel);
+      });
+    } else {
+      renderMembers(detail, item);
     }
     renderRelations(data.relations.filter(e => e.source === selected || e.target === selected));
+  }
+  function renderMembers(parent, item) {
+    for (const [label, values] of [["Attributs", item.attributes], ["Méthodes", item.methods]]) {
+      if (!values?.length) continue;
+      parent.append(text("h4", label));
+      const list = document.createElement("ul");
+      for (const value of values) list.append(text("li", value));
+      parent.append(list);
+    }
   }
   function renderRelations(edges) {
     detail.append(text("h4", "Relations · " + edges.length));

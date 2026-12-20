@@ -106,7 +106,15 @@ L’interface affiche les révisions et empreintes disponibles dans le manifeste
 Les fichiers locaux restent modifiables par le compte système.
 
 La lecture des DOT est bornée à 8 MiB par fichier, 12 000 nœuds et 60 000
-relations par graphe. Les formes DOT non reconnues sont refusées. La lecture
+relations par graphe. Les formes DOT non reconnues sont refusées.
+20/12/2026 — E0008/P0016 : une déclaration exacte répétée est dédupliquée.
+Les déclarations contradictoires ordinaires restent refusées. Pour les seuls
+types de classe `__astroid_synthetic.*`, conserver jusqu'à 32 variantes de
+déclaration distinctes, sans fusionner les membres ni attribuer les relations
+à une variante : le DOT ne les distingue pas. Le détail signale l'ambiguïté.
+Les identifiants de classe sans module de forme `.ndarray` gardent leur nom
+exact ; pas de paquet inventé. Le plafond de 12 000 inclut les déclarations
+répétées. Protections d'accès et de chemin inchangées. La lecture
 sans liens symboliques requiert les primitives POSIX utilisées sous Linux.
 Les coûts de charge et la persistance des anciens jobs restent à étudier en D17.
 
@@ -136,3 +144,59 @@ peut perdre des événements par éviction et reste indépendant de l’interrup
 La lecture est effectuée à la demande de chaque onglet visible. La charge
 avec plusieurs onglets et un bus très actif reste à mesurer en D17.
 Aucune exposition distante n’est activée.
+
+
+## D05e — actualisation UML proposée (20/12/2026)
+
+Le bouton « Actualiser » soumet un seul job Pyreverse full pour l'app_core actif
+et la MasterLib utilisée par son instance. Le périmètre est résolu côté serveur,
+jamais fourni par le navigateur sous forme de chemin ou commande libre.
+Passer par MasterService/MasterBus et l'admission supervisée MasterKernel.
+Prévoir un droit local dédié, authentifié et distinct du profil de lecture ;
+POST explicite, refus inter-origines, anti-doublon côté serveur (y compris
+plusieurs onglets), corrélation job_id et état réel. Afficher attente, exécution,
+fin ou erreur sans pourcentage inventé. Conserver le dernier graphe valide en cas
+d'échec, sélectionner automatiquement le nouveau job terminé et conserver le choix
+manuel des jobs de l'instance. D01/D02/D18 avant cette nouvelle action.
+Aucune extension de droit par P0016.
+
+## D05f — modélisation de l'application proposée
+
+20/12/2026 — Nicolas souhaite une carte de l'application, distincte de l'UML du
+code. Renommer « Échanges MasterBus » en « Modélisation de l'application » et
+placer ce panneau avant « UML du code ». Titre de page/onglet : nom réel de
+l'app_core donné par l'instance ; jamais une constante ReineRouge. Deux panneaux
+verticaux indépendants, extensibles/repliables (onglets possibles ultérieurement).
+Ne pas perdre les sélections au repli ; suspendre l'animation/les lectures
+inutiles lorsque le panneau est fermé.
+
+- **Structure** : carte stable de tous les composants et sous-composants connus
+  du registre (kernel, transport/broker, services, threads, contrôleurs, modules,
+  jobs, app_core), hiérarchisés selon liens/identifiants vérifiés, repliables,
+  y compris ceux au repos. Montrer les acteurs non inscrits séparément, sans
+  inventer leur identité ni des instances. Le DOT complète la description du
+  code, ne prouve pas une instance ou un lien vivant (D13 si nécessaire).
+- **Animation** : superposer les événements corrélés du MasterBus à la carte.
+  Exemple demandé : ReineRouge ou « UTILISATEUR / CLI master » → MasterBus →
+  traitement admis/supervisé → MasterModule → Pyreverse ; faire pulser noeuds et
+  liens réellement observés. Distinguer origine CLI vérifiée (pas preuve d'une
+  action humaine) et origine app_core vérifiée ; sinon origine inconnue. Ne pas
+  simuler les sauts absents, ni confondre mise en boîte, retrait, traitement,
+  démarrage de job et fin. Corréler trace_id/causalité et job_id lorsque présents.
+  Afficher perte/éviction, génération et fraîcheur ; distinguer vue logique et
+  processus/threads. Garder filtres et historique bornés, pas de suivi par ligne.
+- **Validation** : carte présente au repos après démarrage ; rejouer un vrai job
+  CLI puis, si autorisé, un vrai appel programmatique app_core, vérifier les
+  parcours prouvés et l'inconnu, erreurs et arrêt/reprise. Animation activable,
+  charge maîtrisée (référence D17), pas de pilotage général.
+
+### Horizon LLM — complément d'idée, non engagé
+
+Fournir au futur LLM/cortex spécialisé une vue croisée du code versionné et du
+manifeste Pyreverse (statique), du snapshot du registre (état), des traces bornées
+(échanges observés) et du contexte technique AIContext. Expliquer le comportement,
+diagnostiquer et proposer des pistes instrumentées (D13) ou des patchs à valider ;
+citer commit/empreinte, révision, séquence et job_id ; distinguer observations,
+hypothèses et inconnues dues aux pertes. Analyse seule au départ, pas d'accès
+aux secrets/payloads non autorisés ni de commandes ou patchs automatiques.
+D20 avant premier LLM intégré ; D19 et choix du moteur restent des chantiers séparés.

@@ -14,6 +14,73 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 
+from unittest.mock import patch
+from masterihm.web.uml import UmlUnavailable, parse_dot
+
+
+class DotParserTests(unittest.TestCase):
+    @staticmethod
+    def graph(*lines):
+        return 'digraph "test" {\n' + '\n'.join(lines) + '\n}'
+
+    @staticmethod
+    def node(name, field="a", method="run()"):
+        return f'"{name}" [label=<{{Type|{field}|{method}}}>, shape="record"];'
+
+    def test_identical_declarations_and_unqualified_type(self):
+        node = self.node(".ndarray")
+        nodes, edges = parse_dot(self.graph(
+            node, node, self.node("example.Worker"),
+            '"example.Worker" -> ".ndarray" [arrowhead="open"];',
+        ), "classes")
+        self.assertEqual(len(nodes), 2)
+        self.assertEqual(nodes[".ndarray"]["attributes"], ["a"])
+        self.assertEqual(edges[0]["target"], ".ndarray")
+        self.assertNotIn("ambiguous", nodes[".ndarray"])
+        package = '"example" [label="example", shape="box"];'
+        self.assertEqual(len(parse_dot(self.graph(package, package), "packages")[0]), 1)
+
+    def test_synthetic_variants_remain_distinct(self):
+        name = "__astroid_synthetic.mmap"
+        first, second = self.node(name, "a", "read()"), self.node(name, "b", "write()")
+        nodes, edges = parse_dot(self.graph(first, second, first,
+            f'"example.Worker" -> "{name}" [arrowhead="open"];',
+        ), "classes")
+        entry = nodes[name]
+        self.assertTrue(entry["ambiguous"])
+        self.assertNotIn("attributes", entry)
+        self.assertNotIn("methods", entry)
+        self.assertEqual(entry["variants"], [
+            {"attributes": ["a"], "methods": ["read()"]},
+            {"attributes": ["b"], "methods": ["write()"]},
+        ])
+        self.assertEqual(edges[0]["target"], name)
+
+    def test_invalid_or_conflicting_declarations_rejected(self):
+        for name in ("example.Worker", ".ndarray"):
+            with self.subTest(name=name), self.assertRaises(UmlUnavailable):
+                parse_dot(self.graph(self.node(name), self.node(name, "b")), "classes")
+        for name in ("../escape", "..ndarray", ".a.b", "example/Worker"):
+            with self.subTest(name=name), self.assertRaises(UmlUnavailable):
+                parse_dot(self.graph(self.node(name)), "classes")
+        with self.assertRaises(UmlUnavailable):
+            parse_dot(self.graph('".ndarray" [shape="box"];'), "packages")
+        with self.assertRaises(UmlUnavailable):
+            parse_dot(self.graph('"example" [shape="box"];',
+                                 '"example" [label="other", shape="box"];'), "packages")
+        with self.assertRaises(UmlUnavailable):
+            parse_dot(self.graph(self.node("__astroid_synthetic.A"),
+                                 '"__astroid_synthetic.A" [shape="box"];'), "classes")
+
+    def test_declaration_and_variant_bounds(self):
+        node = self.node("example.Worker")
+        with patch("masterihm.web.uml._MAX_NODES", 2), self.assertRaises(UmlUnavailable):
+            parse_dot(self.graph(node, node, node), "classes")
+        name = "__astroid_synthetic.A"
+        with patch("masterihm.web.uml._MAX_SYNTHETIC_VARIANTS", 2), self.assertRaises(UmlUnavailable):
+            parse_dot(self.graph(*(self.node(name, f"a{i}") for i in range(3))), "classes")
+
+
 @unittest.skipUnless(os.name == "posix" and shutil.which("dot"), "Linux et Graphviz requis")
 class WebUmlTests(unittest.TestCase):
     def test_full_job_and_report_protection(self):
@@ -129,6 +196,34 @@ class WebUmlTests(unittest.TestCase):
 
                 report = project / "data/reports/pyreverse" / job_id
                 dot = next(report.glob("classes_*-full.dot"))
+                # Vérifier la projection HTTP indépendamment des versions Astroid.
+                saved_dot = dot.read_bytes()
+                synthetic = "__astroid_synthetic.masterlib_test_variant"
+                unqualified = ".masterlib_test_unqualified"
+                try:
+                    extra = "\n".join((
+                        DotParserTests.node(synthetic, "one", "read()"),
+                        DotParserTests.node(synthetic, "two", "write()"),
+                        DotParserTests.node(unqualified),
+                        f'"example.worker.Worker" -> "{synthetic}" [arrowhead="open"];',
+                    ))
+                    dot.write_text(saved_dot.decode("utf-8").rstrip().removesuffix("}")
+                                   + extra + "\n}\n", encoding="utf-8")
+                    code, body = get(route)
+                    self.assertEqual(code, 200, body[:1000])
+                    projected = json.loads(body)
+                    rows = {c["name"]: c for c in projected["classes"]}
+                    self.assertEqual(len(rows), len(projected["classes"]))
+                    self.assertTrue(rows[synthetic]["ambiguous"])
+                    self.assertEqual(rows[synthetic]["attributes"], [])
+                    self.assertEqual(rows[synthetic]["methods"], [])
+                    self.assertEqual([v["attributes"] for v in rows[synthetic]["variants"]],
+                                     [["one"], ["two"]])
+                    self.assertIsNone(rows[unqualified]["module"])
+                    self.assertTrue(any(e["target"] == "c:" + synthetic
+                                        for e in projected["relations"]))
+                finally:
+                    dot.write_bytes(saved_dot)
                 original = dot.with_suffix(".backup")
                 dot.rename(original)
                 try:

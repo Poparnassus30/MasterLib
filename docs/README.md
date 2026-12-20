@@ -42,21 +42,21 @@
 
 ### Analyse du code et erreurs
 
-**2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue datée ; campagne D17.1–D17.12, points de pression et limites de la référence.
+**2026-12-20 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue datée, D17 et E0008 ; distinction DOT/trace runtime.
 
 **2026-12-19 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et contrat D09a publié, Benchmark P0010 publié.
 
-**2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; D21 fiabilité des messages, sans statut en double.
+**2026-12-20 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; D05e/f et E0008.
 
-**2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Erreurs du socle ; E0009 corrigé publié/validé, E0008 UML web ouvert.
+**2026-12-20 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — E0009 validé, E0008 P0016 proposé.
 
 ### Suivi
 
-**2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Tableau par tag ; P0014 vérifié, P0015-r2 consolidation D17 et D21 proposé, puis E0008.
+**2026-12-20 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0015-r2 publié ; E0008, actualisation UML, modélisation et horizon LLM.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0014 vérifiée ; P0015-r2 preuves terrain et D21, bilan documentaire et limites.
+**2026-12-20 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0015-r2, preuves et bilan P0016.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
@@ -88,7 +88,7 @@
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_SYNCHRONISATION.md](technique/masterihm/MASTERIHM_SYNCHRONISATION.md)** — Contrat de synchronisation des snapshots, révisions et reprise.
 
-**2026-12-18 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — Supervision web : usage, architecture, navigation, UML, trace et limites.
+**2026-12-20 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05c/D05d ; E0008, D05e/f proposés et horizon LLM.
 
 **2026-12-19 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants, Benchmark et matrice de validation spécifique.
 
@@ -530,4 +530,23 @@
 > **2026-12-19 — [technique/masterbus/MASTERBUS.md](technique/masterbus/MASTERBUS.md)** — Présentation du bus, repères sources, dépendances, trace et sécurité.
 >
 > **2026-12-19 — [context.json](context.json)** — Sélection locale ; carnet obligatoire, navigation D20 et quatre références générales partagées.
+> "]
+
+
+## Historique avant P0016
+
+> ["
+>
+> **2026-12-19 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — Revue datée ; campagne D17.1–D17.12, points de pression et limites de la référence.
+>
+> **2026-12-19 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; D21 fiabilité des messages, sans statut en double.
+>
+> **2026-12-19 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — Erreurs du socle ; E0009 corrigé publié/validé, E0008 UML web ouvert.
+>
+> **2026-12-19 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — Tableau par tag ; P0014 vérifié, P0015-r2 consolidation D17 et D21 proposé, puis E0008.
+>
+> **2026-12-19 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0014 vérifiée ; P0015-r2 preuves terrain et D21, bilan documentaire et limites.
+>
+> **2026-12-18 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — Supervision web : usage, architecture, navigation, UML, trace et limites.
+>
 > "]

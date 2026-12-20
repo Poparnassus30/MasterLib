@@ -283,3 +283,13 @@ MasterLib `b13bd6ac0a6dc6547fc1052142351009ae89bcf8`, parent `60437a081d3c0a7c14
 - Remplace P0015 non appliqué (Nicolas), même base P0014 vérifiée ; ReineRouge inchangé. 8 jobs COMPLETED, 1560/1560 HTTP snapshot frais, 90/90 lectures trace ; registre 46 ; D17.12 IPC indépendant validé. [BENCHMARK](../technique/mastermodule/benchmark/BENCHMARK.md#p0015--compléments-terrain-d178-à-d1712) : protocoles, dix fichiers privés SHA-256, résultats/limites.
 - Nicolas souhaite préparer le traitement différencié des refus à saturation : D21, étude de fiabilité avant multi-nœuds (tag à arbitrer), sans changement fonctionnel. Bilan : BENCHMARK preuves ; ANALYSE_CODE constats ; ANALYSE_ERREUR E0009, rejet/trace ; CARNET_ROUTE D17/D21 ; MASTERBUS étude ; INDEX_CHANTIERS et context.json navigation D21 ; README historique ; SUIVI_PATCHS preuves. Méthodes/règles, architecture, autres fiches, versions/archives inchangés. Ni code, ni tests, ni dépôt ReineRouge modifiés.
 - Application/réversion, diff/liens, contextes général/D17/D21 seuls et conjoints dans 65 000 caractères ; omissions facultatives explicites. Pas de nouveau test runtime. Validation : accepter limites D17 (§4 carnet), clôture sans optimisation ; D01/D02/D18/D12 ouverts, progression CLI distincte. Commit signé/push Nicolas attendus ; E0008 ensuite, aucun tag.
+
+## 2026-12-20 — P0015-r2 publié et vérifié
+
+MasterLib `8d763a5ec61caeb2b25bb45437fac694e17a1524`, parent `b13bd6ac0a6dc6547fc1052142351009ae89bcf8`, arbre `750617ff14ad34d138fc02519feb9fc96ced9f5d`, 19/12 21:31:35 UTC. Signature GitHub valide ; ReineRouge `43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df` signé, inchangé. D17 : lot mesuré consolidé, limites conservées.
+
+## 2026-12-20 — P0016 / E0008
+
+- Base : P0015-r2 ci-dessus. Avant : vrai test HTTP UML 404. Après : 5/5 UML (dont job réel, variantes, bornes et refus HTTP), 4/4 web, 1/1 trace, 6/6 contexte ; contrôle syntaxique JS. Rapport full autonome RR+ML : 156 types/161 liens, 148 paquets/142 imports lus ; 4 variantes mmap, .ndarray sans module. Python 3.12.16, Pylint 4.2.0, Astroid 4.4.1, Graphviz 2.42.4.
+- Lecteur DOT et détail JS seuls modifiés ; tests UML étendus. ANALYSE_CODE/ERREUR, INDEX_CHANTIERS, MASTERIHM_WEB, CARNET_ROUTE, README : E0008, D05e/f et idée LLM différée ; historique conservé. Méthodes/règles, context.json, architecture, autres fiches, versions/archives inchangés. Aucun document nouveau, aucun patch ReineRouge.
+- Contrôles isolés : application/réversion, diff, contexte général/D05/D17/D21 seul et conjoint (65 000 caractères, omissions explicites). Validation terrain et publication signée Nicolas attendues ; pas de nouveau droit web, ni nouvelle modélisation, ni LLM, ni tag.

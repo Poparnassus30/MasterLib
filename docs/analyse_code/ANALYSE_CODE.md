@@ -160,3 +160,8 @@ Base MasterLib `bcbe6e8c22e18ef5551b70e2bf5178ecb1139f9f`, arbre vérifié `1bde
 >
 > 2026-12-19 — P0014 : E0009 reproduit (HTTP 200, 0/21) et projection Benchmark corrigée isolément ; [preuves](../technique/mastermodule/benchmark/BENCHMARK.md#p0014--contrôle-isolé-e0009). Aucun changement runtime.
 > "]
+
+
+## 2026-12-20 — E0008 / D05
+
+Sur P0015-r2, vrai rapport Pyreverse full RR + ML : quatre déclarations distinctes du même ID synthétique et type sans module `.ndarray`. Le lecteur refusait le graphe (HTTP 404). P0016 propose une projection bornée sans fusion des variantes ni invention de paquet. Le graphe D05d est indépendant des DOT : disposition circulaire des participants récents observés, pas une carte du registre. D05e (job sur demande) et D05f (structure stable + flux corrélés) sont cadrés dans [MASTERIHM_WEB](../technique/masterihm/MASTERIHM_WEB.md), non implémentés.

@@ -23,6 +23,7 @@ _LABEL = re.compile(r"label=<\{(.*)\}>")
 _MAX_DOT = 8 * 1024 * 1024
 _MAX_NODES = 12000
 _MAX_EDGES = 60000
+_MAX_SYNTHETIC_VARIANTS = 32
 
 
 def valid_job_id(value) -> bool:
@@ -90,8 +91,11 @@ def _read_report(data_dir: Path, job_id: str, name: str, limit: int) -> str:
             os.close(fd)
 
 
-def _identifier(value: str) -> str:
-    if len(value) > 512 or not all(part.isidentifier() for part in value.split(".")):
+def _identifier(value: str, kind: str) -> str:
+    # Pyreverse/Astroid peut émettre un type sans module, par exemple ".ndarray".
+    # Garder son identifiant exact, sans lui inventer un paquet.
+    unqualified = kind == "classes" and value.startswith(".") and value[1:].isidentifier()
+    if len(value) > 512 or not (unqualified or all(part.isidentifier() for part in value.split("."))):
         raise UmlUnavailable("Identifiant DOT non pris en charge.")
     return value
 
@@ -123,6 +127,8 @@ def parse_dot(source: str, kind: str) -> tuple[dict, list]:
             or lines[-1] != "}"):
         raise UmlUnavailable("En-tête DOT Pyreverse invalide.")
     nodes, edges = {}, []
+    declarations: dict[str, set[str]] = {}
+    declaration_count = 0
     for line in lines[1:-1]:
         if line.startswith(("rankdir=", "charset=")):
             continue
@@ -130,7 +136,7 @@ def parse_dot(source: str, kind: str) -> tuple[dict, list]:
             raise UmlUnavailable("Ligne DOT trop longue.")
         edge = _EDGE.fullmatch(line)
         if edge:
-            start, end = _identifier(edge[1]), _identifier(edge[2])
+            start, end = _identifier(edge[1], kind), _identifier(edge[2], kind)
             attrs = edge[3]
             head = _attribute(attrs, "arrowhead")
             tail = _attribute(attrs, "arrowtail")
@@ -144,10 +150,20 @@ def parse_dot(source: str, kind: str) -> tuple[dict, list]:
             node = _NODE.fullmatch(line)
             if not node:
                 raise UmlUnavailable("Instruction DOT Pyreverse non prise en charge.")
-            name, attrs = _identifier(node[1]), node[2]
+            name, attrs = _identifier(node[1], kind), node[2]
             expected = 'shape="record"' if kind == "classes" else 'shape="box"'
-            if expected not in attrs or name in nodes:
+            if expected not in attrs:
                 raise UmlUnavailable("Nœud DOT Pyreverse invalide.")
+            declaration_count += 1
+            if declaration_count > _MAX_NODES:
+                raise UmlUnavailable("Graphe trop volumineux.")
+            previous = declarations.setdefault(name, set())
+            if attrs in previous:
+                continue  # Même déclaration exacte, déjà validée.
+            if previous and not (kind == "classes" and name.startswith("__astroid_synthetic.")):
+                raise UmlUnavailable("Déclarations DOT contradictoires pour un nœud.")
+            if len(previous) >= _MAX_SYNTHETIC_VARIANTS:
+                raise UmlUnavailable("Trop de variantes d’un type synthétique DOT.")
             fields = []
             if kind == "classes":
                 label = _LABEL.search(attrs)
@@ -157,9 +173,22 @@ def parse_dot(source: str, kind: str) -> tuple[dict, list]:
                 if len(parts) != 3:
                     raise UmlUnavailable("Membres de classe DOT invalides.")
                 fields = [_members(parts[1]), _members(parts[2])]
-            nodes[name] = {"id": name, "declared": True}
-            if fields:
-                nodes[name].update(attributes=fields[0], methods=fields[1])
+            if previous:
+                # Plusieurs types Astroid partagent le même ID DOT. Les liens ne
+                # distinguent pas les variantes : ne pas inventer une attribution.
+                entry = nodes[name]
+                if "variants" not in entry:
+                    entry["variants"] = [{
+                        "attributes": entry.pop("attributes"),
+                        "methods": entry.pop("methods"),
+                    }]
+                entry["variants"].append({"attributes": fields[0], "methods": fields[1]})
+                entry["ambiguous"] = True
+            else:
+                nodes[name] = {"id": name, "declared": True}
+                if fields:
+                    nodes[name].update(attributes=fields[0], methods=fields[1])
+            previous.add(attrs)
         if len(nodes) > _MAX_NODES or len(edges) > _MAX_EDGES:
             raise UmlUnavailable("Graphe trop volumineux.")
     for edge in edges:
