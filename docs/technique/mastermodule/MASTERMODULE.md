@@ -33,7 +33,7 @@ Dans P0009, `ModuleCatalog.installed().discover()` lit les manifestes installés
 
 `master help` / `master help pyreverse` génèrent l’aide depuis les déclarations, sans noyau actif ; `master pyreverse pyreverse.analyze --source DOSSIER` reste compatible (alias `--source-path`, quick/full, svg/dot, délai et projet). Le défaut permet `master pyreverse --source DOSSIER`. En autonome, depuis `module_pyreverse`, `python3 main.py --source DOSSIER --output DOSSIER_VIDE --format dot` utilise le même `execute` sans installer MasterLib (dépendances Pyreverse et, pour SVG/full, Graphviz). Côté programme, `MasterModuleClient.submit_job(module_id, command, arguments)` puis `wait_job(job_id)` conservés. Une réponse acceptée ne prouve pas une fin de traitement.
 
-Sorties intégrées dans `data/reports/<module_id>/<job_id>` ; si `copy_artifacts: true`, CLI copie les noms de fichiers du résultat et `job_manifest.json` si présent vers `tmp/module/<module_id>/<job_id>`, sans écraser un job existant. Pyreverse conserve les mêmes chemins, les quatre artefacts full, la provenance v2 et la copie manuelle. Les modules service et déclenchements automatiques ne sont pas activés. D18 reste ouvert ; le test UML web E0008 échoue déjà sur la base avec Pylint 4.2 (lecteur DOT), hors périmètre de P0009. Voir [journal](../../suivi/SUIVI_PATCHS.md).
+Sorties intégrées dans `data/reports/<module_id>/<job_id>` ; si `copy_artifacts: true`, CLI copie les noms de fichiers du résultat et `job_manifest.json` si présent vers `tmp/module/<module_id>/<job_id>`, sans écraser un job existant. Pyreverse conserve les mêmes chemins, les quatre artefacts full, la provenance v2 et la copie manuelle. Les modules service et déclenchements automatiques ne sont pas activés. D18 reste ouvert ; E0008 lecteur DOT corrigé et validé par P0016. Voir [journal](../../suivi/SUIVI_PATCHS.md).
 
 ### D09b — déclenchement automatique
 
@@ -87,4 +87,14 @@ La soumission programmatique par le client public est distincte du déclenchemen
 > ### D09a — P0009 publié ; admission Benchmark P0010 proposée
 >
 > Dans P0009, `ModuleCatalog.installed().discover()` lit les manifestes installés sans exécuter les modules. Les entrées invalides/dupliquées/réservées sont exclues et signalées ; les modules service et manifestes historiques sans schéma de commande restent non admis. Le catalogue est lu au démarrage du contrôleur et par le CLI : redémarrer l’instance après actualisation de l’installation ; pas de rechargement à chaud. La découverte locale ne garantit pas les droits ou l’état du runtime. P0009 est publié et vérifié, avec Pyreverse validé sur ThinkPad. P0010 ajoute [Benchmark](benchmark/BENCHMARK.md) avec son manifeste et adaptateur, sans modifier CLI, catalogue, contrôleur, runtime, Kernel ou bus. Tests manuels et programmatiques sur noyau isolé ; la validation terrain de Benchmark reste attendue.
+> "]
+
+20/12/2026 — D01/E0010 : P0017 traite la course STOPPING/STOPPED sur le consommateur ModuleController, pas la politique d'annulation du job. [Preuves D01](../masterkernel/MASTERKERNEL.md#d01--arrêt-dégradé) ; D18/E0011 : registre cancelled et CLI interrompu lors de l'arrêt global. Aucun changement du contrat de job, ni des artefacts.
+
+## Historique avant P0017
+
+> ["
+>
+> Sorties intégrées dans `data/reports/<module_id>/<job_id>` ; si `copy_artifacts: true`, CLI copie les noms de fichiers du résultat et `job_manifest.json` si présent vers `tmp/module/<module_id>/<job_id>`, sans écraser un job existant. Pyreverse conserve les mêmes chemins, les quatre artefacts full, la provenance v2 et la copie manuelle. Les modules service et déclenchements automatiques ne sont pas activés. D18 reste ouvert ; le test UML web E0008 échoue déjà sur la base avec Pylint 4.2 (lecteur DOT), hors périmètre de P0009. Voir [journal](../../suivi/SUIVI_PATCHS.md).
+>
 > "]

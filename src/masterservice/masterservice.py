@@ -38,6 +38,7 @@ class MasterService:
         self.client: MasterBusClient | None = None
         self.forwarder: MasterBusClient | None = None
         self._stop_event = threading.Event()
+        self._state_lock = threading.Lock()
         self._thread = None
 
     @property
@@ -90,19 +91,22 @@ class MasterService:
 
     def stop(self) -> None:
         """Arrête l'admission des demandes et réveille le consommateur."""
-        self._stop_event.set()
-        if not self.is_running:
+        # Publier la demande avant de libérer le consommateur : il peut
+        # terminer pendant wake() et doit rester l'auteur de l'état terminal.
+        with self._state_lock:
+            if self._stop_event.is_set():
+                return
             self.entry.set_desired(DesiredState.STOPPED)
-            self.entry.set_state(EntryState.STOPPED)
-            return
+            if self.entry.state not in (EntryState.STOPPED.value,
+                                        EntryState.CRASHED.value, EntryState.ERROR.value):
+                self.entry.set_state(EntryState.STOPPING if self.is_running else EntryState.STOPPED)
+            self._stop_event.set()
         client = self.client
         if client is not None:
             try:
                 client.wake()
             except Exception:
                 pass
-        self.entry.set_desired(DesiredState.STOPPED)
-        self.entry.set_state(EntryState.STOPPING)
 
     def _serve(self) -> None:
         client = self.client
@@ -146,10 +150,11 @@ class MasterService:
                         pass
             self.client = None
             self.forwarder = None
-            if self._stop_event.is_set():
-                self.entry.set_state(EntryState.STOPPED)
-            else:
-                self.entry.set_state(EntryState.CRASHED)
+            with self._state_lock:
+                if self._stop_event.is_set():
+                    self.entry.set_state(EntryState.STOPPED)
+                else:
+                    self.entry.set_state(EntryState.CRASHED)
 
     def _forward_request(self, client: MasterBusClient, message) -> None:
         """Transmet une soumission de job au ModuleController et relaie son accusé."""

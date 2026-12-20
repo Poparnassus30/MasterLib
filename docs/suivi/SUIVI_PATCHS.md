@@ -293,3 +293,14 @@ MasterLib `8d763a5ec61caeb2b25bb45437fac694e17a1524`, parent `b13bd6ac0a6dc6547f
 - Base : P0015-r2 ci-dessus. Avant : vrai test HTTP UML 404. Après : 5/5 UML (dont job réel, variantes, bornes et refus HTTP), 4/4 web, 1/1 trace, 6/6 contexte ; contrôle syntaxique JS. Rapport full autonome RR+ML : 156 types/161 liens, 148 paquets/142 imports lus ; 4 variantes mmap, .ndarray sans module. Python 3.12.16, Pylint 4.2.0, Astroid 4.4.1, Graphviz 2.42.4.
 - Lecteur DOT et détail JS seuls modifiés ; tests UML étendus. ANALYSE_CODE/ERREUR, INDEX_CHANTIERS, MASTERIHM_WEB, CARNET_ROUTE, README : E0008, D05e/f et idée LLM différée ; historique conservé. Méthodes/règles, context.json, architecture, autres fiches, versions/archives inchangés. Aucun document nouveau, aucun patch ReineRouge.
 - Contrôles isolés : application/réversion, diff, contexte général/D05/D17/D21 seul et conjoint (65 000 caractères, omissions explicites). Validation terrain et publication signée Nicolas attendues ; pas de nouveau droit web, ni nouvelle modélisation, ni LLM, ni tag.
+
+## 2026-12-20 — P0016 publié et vérifié
+
+MasterLib `f2fdfe7c098aae99309675fc83206bcc46c80093`, parent `8d763a5ec61caeb2b25bb45437fac694e17a1524`, arbre `0638b2cf9e2cc2f5ba87f6fd56ca67bd7b8f6bee`, 13:08:44 UTC, signature GitHub valide. Nicolas : 16/16 tests ciblés via Python Pipx/Pylint 4.2.0 (Python système sans Pylint : échec environnement, pas de régression). ReineRouge `43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df` inchangé.
+
+## 2026-12-20 — P0017 / D01-E0010
+
+- Base P0016 ; course réelle STOPPING après sortie de ModuleController, reproduite déterministement dans les deux services (7 sous-cas en échec avant). Corriger ordre et sérialisation des transitions uniquement ; aucun changement de protocole, droits, scheduler ou arrêt des processus.
+- Après : 47/47 tests ciblés (8 arrêt, 2 CLI, 5 jobs, 4 web, 5 santé, 7 Benchmark, 6 contexte, 10 commandes). 4 vrais arrêts dégradés, 6 processus suivis, 8,73–9,25 s ; preuve SIGKILL, registre et nettoyage. Rejeu Pyreverse full réel 2,18 s. [D01 et limites](../technique/masterkernel/MASTERKERNEL.md#d01--arrêt-dégradé). E0011 résultat client interrompu, distinct, à D18.
+- Bilan : deux consommateurs, tests arrêt ; MASTERKERNEL preuve, MASTERSERVICE/MASTERMODULE contrat interne et limites, ANALYSE_CODE/ERREUR, INDEX_CHANTIERS, CARNET_ROUTE, README, journal. Aucun fichier nouveau, méthodes/règles, context.json, architecture, autres fiches, versions/archives inchangés ; aucun patch ReineRouge.
+- Contrôles application/réversion, diff, contexte général/D01/D17/D18/D21 seul et conjoint 65 000 caractères, omissions explicites. Validation ThinkPad et publication signée attendues ; aucun tag.

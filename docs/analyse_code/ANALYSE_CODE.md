@@ -165,3 +165,7 @@ Base MasterLib `bcbe6e8c22e18ef5551b70e2bf5178ecb1139f9f`, arbre vérifié `1bde
 ## 2026-12-20 — E0008 / D05
 
 Sur P0015-r2, vrai rapport Pyreverse full RR + ML : quatre déclarations distinctes du même ID synthétique et type sans module `.ndarray`. Le lecteur refusait le graphe (HTTP 404). P0016 propose une projection bornée sans fusion des variantes ni invention de paquet. Le graphe D05d est indépendant des DOT : disposition circulaire des participants récents observés, pas une carte du registre. D05e (job sur demande) et D05f (structure stable + flux corrélés) sont cadrés dans [MASTERIHM_WEB](../technique/masterihm/MASTERIHM_WEB.md), non implémentés.
+
+## 2026-12-20 — D01 / E0010
+
+Sur P0016, la répétition réelle d'arrêt dégradé laisse masterkernel.modules STOPPING après sortie du consommateur. stop() signale et réveille avant de publier STOPPING ; _serve() écrit STOPPED dans finally. Même course déterministe dans MasterService. P0017 ordonne et sérialise ces transitions sans modifier le routage, la supervision ni l'admission. [Preuves D01](../technique/masterkernel/MASTERKERNEL.md#d01--arrêt-dégradé). E0011 communication du résultat pendant l'arrêt global à traiter D18, distinct du nettoyage PID/registre.

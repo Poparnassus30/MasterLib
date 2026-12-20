@@ -2,12 +2,12 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0015-r2 publiés ; P0016 proposé |
+| Ouverture du carnet général | 19 décembre 2026 — P0001 à P0016 publiés ; P0017 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Tag cible courant | `v0.1.0-alpha-5` — supervision web opérationnelle et socle local stabilisé ; publication conditionnée aux critères §6 |
-| Base MasterLib vérifiée | [8d763a5ec61caeb2b25bb45437fac694e17a1524](https://github.com/Poparnassus30/MasterLib/commit/8d763a5ec61caeb2b25bb45437fac694e17a1524) |
+| Base MasterLib vérifiée | [f2fdfe7c098aae99309675fc83206bcc46c80093](https://github.com/Poparnassus30/MasterLib/commit/f2fdfe7c098aae99309675fc83206bcc46c80093) |
 | Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
-| Chantier fonctionnel suivant | **E0008 / P0016** — validation terrain du lecteur UML ; ensuite D01. |
+| Chantier fonctionnel suivant | **D01 / P0017** — validation terrain de l’arrêt dégradé ; ensuite D02. |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
 2026-12-19 — Carnet propriétaire des Dxx MasterLib ; les états historiques d’intégration sont conservés. Depuis P0008-r2, les chantiers métier (notamment D16) relèvent du [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Les preuves historiques et l’archive alpha-4 restent inchangées.
@@ -28,10 +28,10 @@ Tag cible ≠ tag publié ; alpha-5/6/7 abrègent `v0.1.0-alpha-5`, `v0.1.0-alph
 | Acquis | D09a | Contrat générique des modules | Validé et publié | alpha-5 | Web opérationnel / socle stable | P0009–P0011 : Pyreverse et Benchmark autonomes/manuels ; pilotage programmatique isolé ; aide dynamique validée. |
 | 1 | E0009 | Comptage du registre par Benchmark | Corrigé, validé terrain et publié (P0014) | alpha-5 | Web opérationnel / socle stable | 17/17 tests ThinkPad ; D17.8 concorde avec le registre réel (37 entrées finales). Les anciens compteurs D17.6 restent invalides. |
 | 2 | D17 | Campagne de performance | Validé sur le périmètre mesuré ; consolidation P0015-r2 publiée | alpha-5 | Web opérationnel / socle stable | D17.1–D17.12 : référence nominale, jobs, registre, trace bornée, 3 IHM avec trace, endurance 10 min, boîte IPC pleine et reprise. [Preuves et limites](../technique/mastermodule/benchmark/BENCHMARK.md#p0015--compléments-terrain-d178-à-d1712). Pas de correctif runtime justifié ; limites conservées §4. |
-| 3 | E0008 | Anomalie de lecture UML | P0016 proposé — validation terrain attendue | alpha-5 | Web opérationnel / socle stable | DOT réel et tests ciblés sur copie isolée ; contrôler job full ThinkPad. |
-| 4 | D01 | Arrêt et nettoyage | Partiel — arrêt normal validé | alpha-5 | Web opérationnel / socle stable | Arrêt avec job actif, délais, threads/enfants, zéro orphelin et registre terminal exact. |
+| 3 | E0008 | Anomalie de lecture UML | Corrigé, validé terrain et publié (P0016) | alpha-5 | Web opérationnel / socle stable | 16/16 tests avec Python Pipx ; lecteur DOT et protections validés. |
+| 4 | D01 | Arrêt et nettoyage | P0017 proposé, essais isolés réussis | alpha-5 | Web opérationnel / socle stable | Job actif, SIGKILL, processus suivis et registre final ; E0010 corrigé isolément ; [preuves](../technique/masterkernel/MASTERKERNEL.md#d01--arrêt-dégradé). |
 | 5 | D02 | Reprise sur incident | Partiel — fonctionnement normal validé | alpha-5 | Web opérationnel / socle stable | Panne réelle du worker ServiceIhm et reprise sans double génération ni état trompeur. |
-| 6 | D18 | Cycle de vie des jobs | Partiel — consultation et fin normale validées | alpha-5 | Web opérationnel / socle stable | Annulation et course avec fin normale ; état terminal, artefacts et ressources. |
+| 6 | D18 | Cycle de vie des jobs | Partiel — consultation et fin normale validées | alpha-5 | Web opérationnel / socle stable | Annulation/fin concurrente, état et artefacts ; E0011 : résultat client perdu lors de l’arrêt global malgré registre cancelled. |
 | 7 | D05e | Actualiser l’UML depuis l’IHM web | À réaliser — contrat à valider | alpha-5 | Web opérationnel / socle stable | Bouton : soumission autorisée via MasterService/Bus/Kernel, périmètre serveur, anti-doublon, état/erreur, ancien graphe conservé. Lecture seule par défaut ; pas de pilotage général. |
 | 7b | D05f | Modélisation de l’application | Proposé le 20/12 — après UML | alpha-5 (proposition) | Carte du programme | Hiérarchie des composants, trace réelle, titre app_core et panneaux repliables ; [cadrage D05](../technique/masterihm/MASTERIHM_WEB.md#d05f--modélisation-de-lapplication-proposée). |
 | 8 | D08 | Modes AUTO / MANUAL / OFF | Ouvert | alpha-5 | Web opérationnel / socle stable | Services éligibles, refus, transitions et sort des jobs actifs ; distinguer mode service/job. |
@@ -58,7 +58,7 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 
 ## 3. Ordre de travail retenu pour la reprise
 
-- **P0016 / E0008 : valider sur ThinkPad puis publier.** E0009 et lot mesuré D17 acquis ; aucune optimisation runtime justifiée.
+- **P0017 / D01 : valider sur ThinkPad puis publier.** E0008 et E0009 validés, D17 mesuré ; D02 ensuite.
 - Ordre : E0009 → D17 (acquis sur périmètre mesuré) → E0008 → D01 → D02 → D18 → D05e → D05f (proposé) → D08 → D09b → D10. D12 transversal. D05e après D18 pour fiabiliser le cycle de vie avant d’ajouter une commande web. D05a–d/D09a acquis.
 - La publication alpha-5 exige validation ou arbitrage explicite des limites §6, régression des acquis, puis archive et tag signé par Nicolas. Aucun chantier simplement différé n'est considéré résolu ; toute modification du tag cible ou de l'ordre doit être datée et motivée avec Nicolas.
 - Ensuite : D20 MasterData (cadre et stockage minimal), puis moteur LLM et intégration D16 ReineRouge ; aucun LLM intégré avant le stockage validé. D19 reste après D09, tag à arbitrer. Les autres horizons restent identifiables, non affectés.
@@ -97,7 +97,8 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 - [x] Réaliser les compléments mesurés D17.8–D17.12 ; résultats terrain consignés.
 - [x] Consigner les limites D17 et publier P0015-r2 ; pas de garantie au-delà du périmètre mesuré.
 - [ ] Compléter ou accepter explicitement les limites des scénarios dégradés D01/D02/D18 avec D12.
-- [ ] Corriger E0008 et valider D05e : UML actualisable, accès restreint, jobs et erreurs cohérents, consultation et Rich non régressifs.
+- [x] Corriger E0008 (P0016 publié, 16/16 terrain).
+- [ ] Valider D05e : UML actualisable, accès restreint, jobs et erreurs cohérents, consultation et Rich non régressifs.
 - [ ] Arbitrer puis valider D05f : carte stable, provenance, flux observés et panneaux repliables.
 - [ ] Valider D08, D09b et D10 ; consolider les preuves D12. Toute exclusion du périmètre alpha-5 nécessite un report daté et accepté par Nicolas.
 - [ ] Vérifier les contrats et la supervision validés, l'installation, les droits locaux, les artefacts et fichiers générés à publier.
@@ -105,7 +106,7 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 
 ## 7. Point de reprise
 
-20 décembre 2026 — P0015-r2 publié/vérifié. P0016 corrige E0008 sur copie isolée ; validation terrain UML puis publication signée. D01 → D02 → D18 → D05e → D05f (proposé) → D08 → D09b → D10 ; D12 transversal. LLM différé après D20.
+20 décembre 2026 — P0016 publié/vérifié. P0017 corrige E0010 et teste D01 sur copie isolée ; validation terrain attendue. Puis D02 → D18 (E0011) → D05e → D05f (proposé) → D08 → D09b → D10 ; D12 transversal. LLM après D20.
 
 ## Historique de l’ouverture du document
 
@@ -453,5 +454,29 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 > ["
 >
 > | 12 | LLM générique (ID à définir) | Premier moteur LLM testable | Proposé — après D20 | alpha-7 (prévision) | Premier LLM avec mémoire | Moteur générique ; autonomie/manuel/programmatique si job ; supervision et droits. Modèle/runtime à décider après D20. |
+>
+> "]
+
+## Historique avant P0017
+
+> ["
+>
+> | Ouverture du carnet général | 19 décembre 2026 — P0001 à P0015-r2 publiés ; P0016 proposé |
+>
+> | Base MasterLib vérifiée | [8d763a5ec61caeb2b25bb45437fac694e17a1524](https://github.com/Poparnassus30/MasterLib/commit/8d763a5ec61caeb2b25bb45437fac694e17a1524) |
+>
+> | Chantier fonctionnel suivant | **E0008 / P0016** — validation terrain du lecteur UML ; ensuite D01. |
+>
+> | 3 | E0008 | Anomalie de lecture UML | P0016 proposé — validation terrain attendue | alpha-5 | Web opérationnel / socle stable | DOT réel et tests ciblés sur copie isolée ; contrôler job full ThinkPad. |
+>
+> | 4 | D01 | Arrêt et nettoyage | Partiel — arrêt normal validé | alpha-5 | Web opérationnel / socle stable | Arrêt avec job actif, délais, threads/enfants, zéro orphelin et registre terminal exact. |
+>
+> | 6 | D18 | Cycle de vie des jobs | Partiel — consultation et fin normale validées | alpha-5 | Web opérationnel / socle stable | Annulation et course avec fin normale ; état terminal, artefacts et ressources. |
+>
+> - **P0016 / E0008 : valider sur ThinkPad puis publier.** E0009 et lot mesuré D17 acquis ; aucune optimisation runtime justifiée.
+>
+> - [ ] Corriger E0008 et valider D05e : UML actualisable, accès restreint, jobs et erreurs cohérents, consultation et Rich non régressifs.
+>
+> 20 décembre 2026 — P0015-r2 publié/vérifié. P0016 corrige E0008 sur copie isolée ; validation terrain UML puis publication signée. D01 → D02 → D18 → D05e → D05f (proposé) → D08 → D09b → D10 ; D12 transversal. LLM différé après D20.
 >
 > "]

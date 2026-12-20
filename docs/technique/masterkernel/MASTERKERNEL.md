@@ -12,4 +12,22 @@
 | `src/masterkernel/system/system_config.py` | `ManagerConfig`, détection et relecture ; reste à traiter D10. |
 | `src/masterservice/errors/` | Codes, exceptions normalisées et ErrorManager. |
 
-D01/D02/D18 restent partiels pour les scénarios dégradés, D08/D10 ouverts. Le `ModuleScanner` historique (`src/masterkernel/kernel/kernel_module.py`) n'est pas le chemin de job actif. Préserver les tests de registre, reboot, visibilité Rich, santé et les invariants de [REGLES_MASTERLIB.md](../../methodes/REGLES_MASTERLIB.md).
+D01 : P0017 testé isolément, validation terrain attendue ; D02/D18 restent partiels, D08/D10 ouverts. Le ModuleScanner historique n'est pas le chemin de job actif.
+
+## D01 — arrêt dégradé
+
+20/12/2026 — Base P0016 `f2fdfe7c098aae99309675fc83206bcc46c80093`. Vrais essais sur projets temporaires : arrêt pendant Benchmark (2,15 s) puis Pyreverse full (2,24 s) avec processus Pylint observé. Registre final cancelled, aucun processus observé encore actif. À la répétition avec un app_core et son enfant ignorant SIGTERM, le registre du service masterkernel.modules reste STOPPING malgré sa sortie : E0010. Le routeur présente la même course dans le code, confirmée par test déterministe.
+
+P0017 : exclusivement ordre et sérialisation des transitions d'arrêt des deux services. Publier état désiré puis STOPPING avant de signaler/réveiller ; le consommateur finalise sous le même verrou, aucun IPC sous le verrou. Arrêt répété sans régression de l'état terminal ; préserver ERROR/CRASHED déjà constatés ; service non démarré STOPPED sans attente fictive. Aucune nouvelle commande ni politique d'arrêt.
+
+Validation : `test_shutdown_registry.py` (8 tests dont scénario réel). Quatre exécutions du scénario réel après correction : Benchmark actif, app_core et enfant réfractaires, 6 processus suivis, 8,73–9,25 s, SIGKILL par le gestionnaire, sans secours CLI, enfant récolté, aucun processus suivi actif, PID et endpoints supprimés, registre final arrêté (hors config/system), job cancelled. Rejeu Pyreverse full : 2,18 s, 5 processus suivis, aucun actif, registre terminal correct. D18/E0011 : client perd la notification d'annulation lors de l'arrêt global ; pas de changement dans P0017.
+
+Critères bornés au scénario observé, pas une preuve pour tous les descendants créés pendant l'arrêt, processus échappés, refus OS ou délai global dépassé. Test terrain ThinkPad attendu ; si scénario différent, relever preuve plutôt qu'affirmer l'arrêt réussi.
+
+## Historique avant P0017
+
+> ["
+>
+> D01/D02/D18 restent partiels pour les scénarios dégradés, D08/D10 ouverts. Le `ModuleScanner` historique (`src/masterkernel/kernel/kernel_module.py`) n'est pas le chemin de job actif. Préserver les tests de registre, reboot, visibilité Rich, santé et les invariants de [REGLES_MASTERLIB.md](../../methodes/REGLES_MASTERLIB.md).
+>
+> "]
