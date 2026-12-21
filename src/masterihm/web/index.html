@@ -17,17 +17,23 @@
       <h1 id="app-title">MasterLib · Supervision</h1>
       <p>Supervision locale de l’instance. Les actions sont validées par MasterKernel.</p>
       <div class="controls">
-        <button id="refresh" type="button">Actualiser l’état</button>
-        <label><input id="automatic" type="checkbox" checked> Actualisation automatique</label>
+        <label><input id="trace-enabled" type="checkbox" disabled> Traçage MasterBus (ON/OFF global)</label>
+        <span id="trace-status" role="status">État du traçage en attente…</span>
       </div>
       <p id="status" role="status">Connexion…</p>
     </header>
-    <section aria-labelledby="summary-title">
-      <h2 id="summary-title">Instance</h2>
-      <dl id="summary"></dl>
+    <section class="diagnostic-summary" aria-labelledby="diagnostic-title">
+      <h2 id="diagnostic-title">Diagnostic général</h2>
+      <p>Non disponible · orchestration prévue au P0027.</p>
     </section>
-    <section aria-labelledby="registry-title">
-      <h2 id="registry-title">Registre local</h2>
+    <details class="panel" id="registry-panel" open>
+      <summary><h2 id="registry-title">Registre local</h2></summary>
+      <div class="controls">
+        <button id="refresh" type="button">Actualiser le registre</button>
+        <label><input id="automatic" type="checkbox" checked> Actualisation automatique du registre</label>
+      </div>
+      <p id="registry-status" role="status">État de l’instance en attente…</p>
+      <dl id="summary" class="metric-grid" aria-label="Synthèse de l’instance"></dl>
       <p>Déplier les éléments pour voir leurs enfants.</p>
       <div class="table-wrap">
         <table id="registry">
@@ -38,7 +44,7 @@
           <tbody></tbody>
         </table>
       </div>
-    </section>
+    </details>
     <details class="panel" id="model-panel" open>
       <summary><h2 id="model-title">Modélisation de l’application</h2></summary>
       <div class="controls">
@@ -47,7 +53,6 @@
       </div>
       <p id="model-status" role="status">Inventaire en attente…</p>
       <div class="controls">
-        <label><input id="trace-enabled" type="checkbox" disabled> Traçage MasterBus (ON/OFF global)</label>
         <label><input id="trace-supervision" type="checkbox"> Afficher la supervision</label>
         <label><input id="trace-latest" type="checkbox" checked> Dernier état par destinataire</label>
         <button id="trace-clear-filter" type="button" disabled>Effacer le filtre</button>
@@ -57,7 +62,6 @@
         <label>Fenêtre <select id="trace-window"><option value="10">10 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></label>
         <label>Animation <select id="trace-speed"><option value="250">Rapide</option><option value="500">Normale</option><option value="800" selected>Lente</option></select></label>
       </div>
-      <p id="trace-status" role="status">État du traçage en attente…</p>
       <p id="trace-filter"></p>
       <nav id="model-breadcrumb" aria-label="Chemin dans la structure"></nav>
       <div id="model-map" class="model-map" aria-label="Carte hiérarchique du code"></div>
@@ -117,15 +121,22 @@
         Les relations sont estimées par Pyreverse.</p>
       <div id="uml-detail"></div>
     </details>
-    <section aria-labelledby="incidents-title">
-      <h2 id="incidents-title">Incidents récents</h2>
+    <details class="panel" id="incidents-panel">
+      <summary><h2 id="incidents-title">Incidents récents</h2></summary>
+      <p id="incidents-status" role="status">Incidents en attente…</p>
       <div class="table-wrap">
         <table id="incidents">
           <thead><tr><th>Heure</th><th>Code</th><th>Composant</th><th>Diagnostic</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
-    </section>
+    </details>
+    <details class="panel" id="performance-panel">
+      <summary><h2 id="performance-title">Performances</h2></summary>
+      <p id="performance-status" role="status">Mesures en attente…</p>
+      <dl id="performance" class="metric-grid" aria-label="Mesures système"></dl>
+      <p>Mesures instantanées de l’hôte, issues de ServiceIhm. Aucun Benchmark lancé par cette vue.</p>
+    </details>
   </main>
 </body>
 </html>

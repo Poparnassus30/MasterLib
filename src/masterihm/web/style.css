@@ -9,9 +9,17 @@ p { margin: .5rem 0; }
 button { font: inherit; padding: .4rem .8rem; cursor: pointer; }
 #status { color: #38536a; }
 #status.stale, .state-CRASHED, .state-ERROR { color: #a32020; }
-dl { display: grid; grid-template-columns: minmax(9rem, 1fr) 2fr; gap: .4rem 1rem; margin: .6rem 0; }
 dt { font-weight: 600; }
 dd { margin: 0; overflow-wrap: anywhere; }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: .5rem; margin: .8rem 0; }
+.metric-grid > div { min-width: 0; background: #edf3f8; padding: .55rem .7rem; border-radius: .35rem; }
+.metric-grid dt { color: #526170; font-size: .82rem; }
+.metric-grid dd { font-variant-numeric: tabular-nums; margin-top: .2rem; }
+.diagnostic-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; }
+.diagnostic-summary h2, .diagnostic-summary p { margin: 0; }
+.diagnostic-summary p { color: #526170; }
+#registry-status, #incidents-status, #performance-status, #trace-status { color: #38536a; font-size: .9rem; }
+#registry-status.stale, #incidents-status.stale, #performance-status.stale { color: #a32020; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; text-align: left; }
 th, td { padding: .45rem .6rem; border-bottom: 1px solid #dce5ed; vertical-align: top; }
@@ -30,7 +38,6 @@ td { font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
   main { margin: 0; padding: .5rem; }
   header, section { padding: 1rem; }
-  dl { grid-template-columns: 1fr 1fr; }
 }
 select { font: inherit; max-width: 100%; padding: .35rem; }
 button:disabled { cursor: default; opacity: .6; }

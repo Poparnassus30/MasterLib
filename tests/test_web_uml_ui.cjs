@@ -38,11 +38,13 @@ function setup() {
     dispatchEvent: event => { if (listeners[event.type]) listeners[event.type](event); }
   };
   const get = id => doc.getElementById("uml-" + id);
+  get("panel").open = true;
   get("links").value = "classes";
   get("refresh").disabled = true;
   let nextId = "job-new";
   let postResolve = null;
   let graphFailure = null;
+  let graphDelay = false, graphResolve = null;
   vm.runInNewContext(script, {
     document: doc, sessionStorage: {getItem: () => "secret"},
     AbortController, setTimeout, clearTimeout, Event,
@@ -54,6 +56,7 @@ function setup() {
         return {ok: true, json: async () => ({accepted: true, job_id: nextId})};
       }
       const id = decodeURIComponent(url.split("=")[1]);
+      if (graphDelay) await new Promise(resolve => { graphResolve = resolve; });
       return {ok: id !== graphFailure, json: async () => ({
         job_id: id, error: "Rapport indisponible", classes: [],
         packages: [{id:"p:example", name:"example"}], relations: [], sources: [],
@@ -76,7 +79,9 @@ function setup() {
     }});
   }
   return {get, calls, entry, snapshot, resolve: () => postResolve(), next: id => {nextId = id;},
-    graphFailure: id => {graphFailure = id;}, unavailable: () => doc.dispatchEvent({type:"masterlib:snapshot-unavailable"})};
+    graphFailure: id => {graphFailure = id;}, unavailable: () => doc.dispatchEvent({type:"masterlib:snapshot-unavailable"}),
+    toggle: open => {get("panel").open = open; get("panel").listeners.toggle();},
+    delayGraph: value => {graphDelay = value;}, resolveGraph: () => graphResolve() };
 }
 
 test("actualisation avec suivi, double clic neutralisé et remplacement automatique", async () => {
@@ -133,4 +138,35 @@ test("à l'ouverture, un rapport manuel plus récent reste le premier choix", as
   await flush();
   assert.match(ui.get("status").textContent, /job-zzz/);
   assert.equal(ui.get("job").value, "job-zzz");
+});
+
+
+test("repli UML pendant une demande : pas d'annulation, reprise sur le registre réel", async () => {
+  const ui = setup();
+  ui.snapshot([]);
+  const pending = ui.get("refresh").listeners.click();
+  ui.toggle(false);
+  ui.resolve(); await pending;
+  const done = ui.entry("job-new","completed",true);
+  ui.snapshot([done]); await flush();
+  assert.equal(ui.calls.length,1);
+  assert.equal(ui.get("refresh").disabled,true);
+  ui.toggle(true); ui.snapshot([done]); await flush();
+  assert.equal(ui.calls.length,2);
+  assert.match(ui.get("status").textContent,/Graphe statique du job job-new/);
+  assert.equal(ui.get("refresh").disabled,false);
+});
+
+test("repli UML : interrompre uniquement la lecture du DOT et la reprendre", async () => {
+  const ui = setup();
+  const old = ui.entry("job-old","completed");
+  ui.delayGraph(true); ui.snapshot([old]); await flush();
+  assert.equal(ui.calls.length,1);
+  ui.toggle(false);
+  assert.equal(ui.calls[0].opts.signal.aborted,true);
+  ui.resolveGraph(); await flush();
+  assert.match(ui.get("status").textContent,/pause/);
+  ui.delayGraph(false); ui.toggle(true); ui.snapshot([old]); await flush();
+  assert.equal(ui.calls.length,2);
+  assert.match(ui.get("status").textContent,/Graphe statique du job job-old/);
 });

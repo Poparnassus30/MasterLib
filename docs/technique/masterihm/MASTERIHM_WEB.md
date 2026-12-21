@@ -53,10 +53,11 @@ fraîcheur. Les mesures de processus proviennent de ServiceIhm.
 
 La page présente l’arbre du registre, les PID, TID, PPID, états, relations,
 mesures CPU/RAM et incidents. Les branches peuvent être repliées.
-L’actualisation automatique interroge le serveur toutes les cinq secondes
-lorsque l’onglet est visible. La case permet de l’arrêter et le bouton conserve
-l’actualisation manuelle. Après des erreurs HTTP, le délai augmente jusqu’à
-30 secondes. Une réponse conditionnelle évite de retransmettre un état inchangé.
+P0025 : un seul lecteur HTTP partagé par les rubriques visibles interroge le
+snapshot toutes les cinq secondes, avec retour progressif à 30 secondes après
+échec. Le registre a sa propre actualisation automatique ou manuelle ; les
+autres vues ouvertes restent indépendantes. Une réponse conditionnelle 304
+redistribue le dernier cache confirmé aux vues demandeuses. Voir D05f.4a.
 Le navigateur ne reçoit aucun jeton MasterBus. Les actions HTTP UML et trace sont restreintes et demandent au noyau (voir ci-dessous).
 
 ## Étapes et périmètre
@@ -70,7 +71,8 @@ Le navigateur ne reçoit aucun jeton MasterBus. Les actions HTTP UML et trace so
 | D05e | Actualisation UML par demande de job | P0020 publié et validé terrain |
 | D05f.1–2 | Inventaire structurel, registre et flux sur la carte | P0021–22 publiés et validés terrain |
 | D05f.3 | Contrôle source du journal et réglages | P0023 publié et validé terrain |
-| D05f.4a–c | IHM, contextes et diagnostic commun | Cadrage P0024, non implémenté |
+| D05f.4a | Organisation de l’IHM et actualisation locale | P0025 proposé, terrain à valider |
+| D05f.4b–c | Contextes et diagnostic commun | Cadrage P0024, non implémenté |
 
 Le graphe Pyreverse décrit les relations du code analysé. Le registre décrit
 les éléments observés à l’exécution. Les traces MasterBus décrivent les échanges
@@ -227,9 +229,40 @@ P0022 publié et validé terrain (19/19 Python ; job CLI COMPLETED, captures de 
 
 21/12/2026 — Accord sur un mécanisme commun, cadrage à développer en trois patchs. Pas de fonctionnalité nouvelle apportée par P0024.
 
-### D05f.4a — organisation IHM (P0025 prévisionnel)
+### D05f.4a — organisation IHM (P0025 proposé)
 
 Titre de l'application active conservé. En tête : commandes globales, puis « Diagnostic général » (OFF : une ligne ; ON : panneau de progression). Le registre local devient une rubrique repliable avec ses propres contrôles d'actualisation manuelle et automatique, synthèse instance compacte en grille de plusieurs colonnes sans perte d'information (application, noyau, PID, nœud, processus actifs, moniteurs Rich, CPU, RAM utilisée/totale, révision, fraîcheur) au-dessus de l'arbre détaillé. Rubriques repliables par famille : registre, modélisation, UML, incidents, performances, contextes/rapports à mesure de leur disponibilité. Modélisation avant UML. Repli = pause de lecture locale, pas arrêt du diagnostic. Ne pas présenter de commande inactive comme opérationnelle ; préserver sécurité, fonctions existantes et Rich. Vérifier DOM, états/provenance, navigation et rendu ThinkPad.
+
+21/12/2026 — P0025 (base P0024 publiée) : titre existant, contrôle global de
+trace en tête, ligne de diagnostic non actionnable et explicitement indisponible
+jusqu'à P0027. Registre, modèle, UML, incidents et performances sont des
+rubriques repliables. Registre/modèle/UML ouverts par défaut ; incidents et
+performances initialement repliés. Les rapports/contextes seront ajoutés quand
+leurs sorties existent (P0026/27). Aucun bouton de diagnostic simulé.
+
+- `app.js` conserve un seul cache HTTP et un seul timer, protège la requête en
+  vol et garde ETag/authentification, backoff et disponibilité. La synthèse du
+  registre conserve les 11 champs en grille responsive ; sa copie affichée
+  reste figée en mode manuel, y compris les métriques et interactions de l'arbre.
+  Les autres panneaux ouverts peuvent continuer leurs lectures. L'ouverture ou
+  l'actualisation manuelle reprend sur le snapshot confirmé (304 inclus), sans
+  modifier le choix automatique local. Les incidents et mesures ne sont rendus
+  que si ouverts ; la rubrique performances présente CPU et RAM de l'hôte via
+  ServiceIhm, pas un Benchmark ni une mesure agrégée de l'instance.
+- `uml.js` suspend la consultation et le chargement DOT au repli/masquage ; une
+  demande déjà transmise ne s'annule pas et le vrai état de job est relu à la
+  reprise. Navigation et graphe précédent conservés tant que valables. Le
+  contrôle global de trace déplacé en tête conserve exactement le mécanisme de
+  confirmation existant : désactivé si la modélisation est repliée, état signalé
+  en pause, réouverture nécessaire pour vérifier/piloter. Aucune action ON/OFF
+  implicite, même si le panneau est replié durant une demande explicite.
+- Quand toutes les vues abonnées sont repliées (ou l'onglet masqué), aucune
+  actualisation périodique locale supplémentaire ; une requête déjà en vol peut
+  se terminer sans rendre les vues repliées. Ni le kernel, ni ServiceIhm, ni le
+  broker, ni les jobs, ni la console Rich ne s'arrêtent. La fraîcheur, les valeurs
+  inconnues et les erreurs restent explicites. Pas de nouveau profil, API, job,
+  processus ou dépendance. Test DOM simulé et HTTP réel, rendu graphique ThinkPad
+  à valider.
 
 ### D05f.4b — contexte (P0026 prévisionnel, D19a)
 
@@ -330,4 +363,15 @@ D20 avant premier LLM intégré ; D19 et choix du moteur restent des chantiers s
 
 > ["
 > | D05f.3 | Contrôle source du journal et réglages | P0023 proposé, validation terrain attendue |
+> "]
+
+## Historique avant P0025 (21/12/2026 — non actif)
+
+> ["
+> L’actualisation automatique interroge le serveur toutes les cinq secondes
+> lorsque l’onglet est visible. La case permet de l’arrêter et le bouton conserve
+> l’actualisation manuelle. Après des erreurs HTTP, le délai augmente jusqu’à
+> 30 secondes. Une réponse conditionnelle évite de retransmettre un état inchangé.
+> | D05f.4a–c | IHM, contextes et diagnostic commun | Cadrage P0024, non implémenté |
+> ### D05f.4a — organisation IHM (P0025 prévisionnel)
 > "]

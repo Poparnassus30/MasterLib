@@ -12,15 +12,28 @@ const registry = document.querySelector("#registry tbody");
 const incidents = document.querySelector("#incidents tbody");
 const refresh = document.getElementById("refresh");
 const automatic = document.getElementById("automatic");
+const registryPanel = document.getElementById("registry-panel");
+const modelPanel = document.getElementById("model-panel");
+const umlPanel = document.getElementById("uml-panel");
+const incidentsPanel = document.getElementById("incidents-panel");
+const performancePanel = document.getElementById("performance-panel");
+const registryStatus = document.getElementById("registry-status");
+const incidentsStatus = document.getElementById("incidents-status");
+const performanceStatus = document.getElementById("performance-status");
+const performanceOverview = document.getElementById("performance");
+const panels = [registryPanel, modelPanel, umlPanel, incidentsPanel, performancePanel];
 const collapsed = new Set();
 const metricCells = new Map();
 let lastData = null;
-let position = null;
+let registryData = null;
+let registryPosition = null;
+let incidentsPosition = null;
+let registryRequested = true; // premier relevé, puis demande manuelle éventuelle
 let etag = null;
 let timer = null;
 let loading = false;
-let umlFollowing = false;
 let failures = 0;
+let registryIssue = null;
 
 const display = value => value === null || value === undefined || value === "" ? "—" : String(value);
 function cell(value, tag = "td") {
@@ -40,6 +53,15 @@ function memory(value) {
   return typeof value === "number" && Number.isFinite(value) ? (value / 1048576).toFixed(1) + " MiB" : "—";
 }
 
+function renderGrid(target, values) {
+  target.replaceChildren();
+  for (const [label, value] of values) {
+    const item = document.createElement("div");
+    item.append(cell(label, "dt"), cell(value, "dd"));
+    target.append(item);
+  }
+}
+
 function renderSummary(data) {
   const snapshot = data.snapshot;
   const resources = data.metrics?.system || {};
@@ -53,8 +75,7 @@ function renderSummary(data) {
     ["RAM totale", memory(resources.memory_total_bytes)],
     ["Révision", data.revision], ["Mesures reçues", dateLabel(data.metrics?.sampled_at)]
   ];
-  summary.replaceChildren();
-  for (const [label, value] of values) summary.append(cell(label, "dt"), cell(value, "dd"));
+  renderGrid(summary, values);
 }
 
 function renderRegistry(data) {
@@ -92,8 +113,8 @@ function renderRegistry(data) {
           button.setAttribute("aria-label", "Déplier ou replier " + display(entry.nom));
           button.addEventListener("click", () => {
             if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
-            renderRegistry(lastData);
-            metricCellsUpdate(lastData);
+            renderRegistry(registryData);
+            metricCellsUpdate(registryData);
           });
           name.append(button);
         } else {
@@ -151,25 +172,74 @@ function renderIncidents(data) {
   }
 }
 
+function setStatus(element, message, stale = false) {
+  element.textContent = message;
+  element.classList.toggle("stale", stale);
+}
+function snapshotLabel(data) {
+  return "Révision " + display(data.revision) + " · état " + dateLabel(data.snapshot.generated_at)
+    + " · mesures " + dateLabel(data.metrics?.sampled_at);
+}
+function renderPerformance(data) {
+  const resources = data.metrics?.system || {};
+  renderGrid(performanceOverview, [
+    ["CPU système", percent(resources.cpu_percent)],
+    ["RAM utilisée", memory(resources.memory_used_bytes)],
+    ["RAM totale", memory(resources.memory_total_bytes)],
+    ["RAM disponible", memory(resources.memory_available_bytes)],
+    ["Occupation RAM", percent(resources.memory_percent)]
+  ]);
+}
+function registryActive() {
+  return registryPanel.open && (automatic.checked || registryRequested);
+}
+function observing() {
+  return !document.hidden && (registryActive() || modelPanel.open || umlPanel.open
+    || incidentsPanel.open || performancePanel.open);
+}
 function render(data) {
-  const next = data.stream_id + ":" + data.revision;
   lastData = data;
-  if (next !== position) {
-    renderRegistry(data);
-    renderIncidents(data);
-    position = next;
+  const next = data.stream_id + ":" + data.revision;
+  const stale = data.availability?.stale === true;
+  const prefix = stale ? "Dernier état conservé · " : "";
+  if (!document.hidden && registryActive()) {
+    registryData = data;
+    registryIssue = null;
+    if (next !== registryPosition) {
+      renderRegistry(data);
+      registryPosition = next;
+    }
+    renderSummary(data);
+    metricCellsUpdate(data);
+    registryRequested = false;
+    setStatus(registryStatus, prefix + (automatic.checked ? "" : "Mode manuel · ") + snapshotLabel(data), stale);
   }
-  renderSummary(data);
-  metricCellsUpdate(data);
+  if (!document.hidden && incidentsPanel.open) {
+    if (next !== incidentsPosition) {
+      renderIncidents(data);
+      incidentsPosition = next;
+    }
+    setStatus(incidentsStatus, prefix + "Révision " + display(data.revision) + " · " + dateLabel(data.snapshot.generated_at), stale);
+  }
+  if (!document.hidden && performancePanel.open) {
+    renderPerformance(data);
+    setStatus(performanceStatus, prefix + "Mesures reçues · " + dateLabel(data.metrics?.sampled_at), stale);
+  }
+  // Un seul instantané HTTP partagé ; les vues repliées ne rendent pas le DOM.
   document.dispatchEvent(new CustomEvent("masterlib:snapshot", {detail: data}));
 }
-function showStatus(message, stale = false) {
-  statusLine.textContent = message;
-  statusLine.classList.toggle("stale", stale);
+function showPause() {
+  if (registryPanel.open && !automatic.checked && !registryRequested) {
+    const message = registryIssue ? registryIssue + " · " : "";
+    setStatus(registryStatus, message + (registryData ? "Mode manuel · dernier relevé · " + snapshotLabel(registryData)
+      : "Mode manuel · aucun relevé reçu."), Boolean(registryIssue) || registryData?.availability?.stale === true);
+  }
+  if (token && !observing()) setStatus(statusLine, "Lectures locales en pause" + (failures ? " · dernière connexion en échec" : "")
+    + (lastData ? " · " + snapshotLabel(lastData) : ""), failures > 0 || lastData?.availability?.stale === true);
 }
 function schedule() {
   clearTimeout(timer);
-  if ((automatic.checked || umlFollowing) && !document.hidden && token) {
+  if (observing() && token) {
     const delay = Math.min(30000, 5000 * (2 ** Math.min(failures, 3)));
     timer = setTimeout(loadSnapshot, delay);
   }
@@ -178,7 +248,7 @@ async function loadSnapshot() {
   clearTimeout(timer);
   if (loading) return;
   if (!token) {
-    showStatus("Ouvrir cette page avec le lien fourni par master web.", true);
+    setStatus(statusLine, "Ouvrir cette page avec le lien fourni par master web.", true);
     return;
   }
   loading = true;
@@ -197,18 +267,27 @@ async function loadSnapshot() {
       render(data);
       etag = response.headers.get("ETag");
     } else if (lastData) {
-      // La confirmation conditionnelle peut rétablir les commandes après
-      // une erreur HTTP même si la projection n'a pas encore changé.
-      document.dispatchEvent(new CustomEvent("masterlib:snapshot", {detail: lastData}));
+      // Une vue rouverte ou rafraîchie manuellement doit aussi recevoir le cache confirmé.
+      render(lastData);
     }
     failures = 0;
     const stale = lastData?.availability?.stale === true;
-    const label = automatic.checked ? "État reçu" : umlFollowing ? "Suivi UML" : "Actualisation manuelle";
-    showStatus(stale ? "Connexion interrompue · dernier état conservé." : label + " · " + dateLabel(lastData?.metrics?.sampled_at), stale);
+    setStatus(statusLine, stale ? "Connexion interrompue · dernier état conservé." :
+      "État reçu · " + dateLabel(lastData?.metrics?.sampled_at), stale);
+    if (!observing()) showPause();
   } catch (error) {
     document.dispatchEvent(new Event("masterlib:snapshot-unavailable"));
     failures++;
-    showStatus((error.message || "Connexion indisponible.") + (lastData ? " Dernier état conservé." : ""), true);
+    const message = (error.message || "Connexion indisponible.");
+    if (registryActive()) {
+      registryRequested = false;
+      registryIssue = message;
+      setStatus(registryStatus, message + (registryData ? " · dernier relevé conservé · " + snapshotLabel(registryData) : ""), true);
+    }
+    for (const [panel, line] of [[incidentsPanel, incidentsStatus], [performancePanel, performanceStatus]]) {
+      if (panel.open) setStatus(line, message + (lastData ? " · dernière vue conservée si disponible." : ""), true);
+    }
+    setStatus(statusLine, message + (lastData ? " Dernier état conservé." : ""), true);
   } finally {
     clearTimeout(timeout);
     loading = false;
@@ -216,23 +295,25 @@ async function loadSnapshot() {
     schedule();
   }
 }
+// UML garde son suivi lorsqu'il est visible, indépendamment du mode du registre.
 document.addEventListener("masterlib:uml-follow", event => {
-  umlFollowing = event.detail === true;
-  if (umlFollowing && !document.hidden) loadSnapshot();
-  else if (!automatic.checked) clearTimeout(timer);
+  if (event.detail === true && umlPanel.open && !document.hidden) loadSnapshot();
 });
-document.addEventListener("masterlib:uml-request-snapshot", () => loadSnapshot());
-refresh.addEventListener("click", loadSnapshot);
+document.addEventListener("masterlib:uml-request-snapshot", () => {
+  if (umlPanel.open && !document.hidden) loadSnapshot();
+});
+refresh.addEventListener("click", () => { registryRequested = true; loadSnapshot(); });
 automatic.addEventListener("change", () => {
-  clearTimeout(timer);
-  if ((automatic.checked || umlFollowing) && !document.hidden) loadSnapshot();
-  else if (!automatic.checked && lastData) {
-    showStatus("Actualisation manuelle · dernier relevé " + dateLabel(lastData.metrics?.sampled_at),
-      lastData.availability?.stale === true);
-  }
+  if (automatic.checked && registryPanel.open && !document.hidden) loadSnapshot();
+  else { showPause(); schedule(); }
+});
+for (const panel of panels) panel.addEventListener("toggle", () => {
+  if (panel === registryPanel && panel.open && !registryData) registryRequested = true;
+  if (panel.open && observing()) loadSnapshot();
+  else { showPause(); schedule(); }
 });
 document.addEventListener("visibilitychange", () => {
-  clearTimeout(timer);
-  if (!document.hidden && (automatic.checked || umlFollowing)) loadSnapshot();
+  if (observing()) loadSnapshot();
+  else { showPause(); schedule(); }
 });
 loadSnapshot();

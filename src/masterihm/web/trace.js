@@ -185,7 +185,7 @@
     }
   }
   enabled.addEventListener("change", async () => {
-    if (confirmed === null || changing) { enabled.checked = confirmed === true; return; }
+    if (!visible() || confirmed === null || changing) { enabled.checked = confirmed === true; return; }
     const requested = enabled.checked;
     // Le contrôle reflète la dernière confirmation, jamais la seule intention du clic.
     enabled.checked = confirmed;
@@ -216,8 +216,9 @@
       reset(); clearView();
       byId("results").hidden = confirmed !== true;
       changing = false;
-      enabled.disabled = confirmed === null;
+      enabled.disabled = confirmed === null || !visible();
       if (visible()) poll();
+      else status.textContent += " Lecture locale en pause ; ouvrir la modélisation pour vérifier l’état.";
     }
   });
   interval.addEventListener("change", () => { cancelRequest(); if (visible()) poll(); });
@@ -237,7 +238,7 @@
       poll();
     } else {
       enabled.disabled = true;
-      status.textContent = "Lecture en pause ; le traçage global n’est pas modifié.";
+      status.textContent = "Lecture en pause ; le traçage global n’est pas modifié. Ouvrir la modélisation pour vérifier son état et le piloter.";
     }
   }
   document.addEventListener("visibilitychange", visibility);

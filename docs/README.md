@@ -42,21 +42,21 @@
 
 ### Analyse du code et erreurs
 
-**2026-12-21 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D05f.3 : contrôle source, génération et preuve de relation du thread job.
+**2026-12-21 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D05f.4a : diagnostic de l’organisation du rendu et des lectures locales.
 
 **2026-12-20 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et action UML dédiée P0020.
 
-**2026-12-21 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D22 ; D05f.4, D19a et future purge.
+**2026-12-21 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D22 ; tests D05f.4a de l’IHM.
 
 **2026-12-20 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — E0011 publié ; E0013 ouvert.
 
 ### Suivi
 
-**2026-12-21 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0023 publié ; D05f.4, planning prévisionnel et D22.
+**2026-12-21 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0024 publié ; P0025 proposé, terrain avant D05f.4b/D19a.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-21 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0023, cadrage documentaire P0024.
+**2026-12-21 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0024 ; P0025, preuves et bilan.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
@@ -88,7 +88,7 @@
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_SYNCHRONISATION.md](technique/masterihm/MASTERIHM_SYNCHRONISATION.md)** — Contrat de synchronisation des snapshots, révisions et reprise.
 
-**2026-12-21 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05f.3 validé ; contrat proposé de diagnostic général D05f.4.
+**2026-12-21 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05f.4a proposé ; organisation de l’IHM et mécanismes de lecture locale.
 
 **2026-12-20 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants et validation du socle, D05e.
 
@@ -761,4 +761,14 @@
 
 > ["
 > **2026-12-19 — [context.json](context.json)** — Sélection locale ; carnet obligatoire, navigation D20/D21 et quatre références générales partagées.
+> "]
+
+## Historique avant P0025 (21/12/2026 — non actif)
+
+> ["
+> **2026-12-21 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D05f.3 : contrôle source, génération et preuve de relation du thread job.
+> **2026-12-21 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D22 ; D05f.4, D19a et future purge.
+> **2026-12-21 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0023 publié ; D05f.4, planning prévisionnel et D22.
+> **2026-12-21 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0023, cadrage documentaire P0024.
+> **2026-12-21 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05f.3 validé ; contrat proposé de diagnostic général D05f.4.
 > "]

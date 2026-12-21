@@ -193,3 +193,29 @@ test("trace : lecture de l'état réel et demande ON/OFF explicite, sans POST lo
   assert.equal(ui.calls.filter(call=>call.opts.method==="POST").length,2);
   assert.equal(ui.timers.size,0);
 });
+
+
+test("trace globale en en-tête : repli pendant l'action, aucun nouveau POST ni lecture", async () => {
+  let confirm, enabled = false;
+  const ui = setup("trace.js", async (url, opts) => {
+    if (opts.method === "POST") {
+      await new Promise(resolve=>{confirm=resolve;});
+      enabled = true;
+      return {ok:true,json:async()=>({accepted:true,enabled})};
+    }
+    return {ok:true,json:async()=>({enabled,session_id:enabled?"on":"off",next_cursor:0,events:[],has_more:false})};
+  });
+  ui.doc.dispatch("DOMContentLoaded"); await flush();
+  const control = ui.get("trace-enabled");
+  control.checked = true; const pending = control.listeners.change();
+  ui.get("model-panel").open = false; ui.get("model-panel").listeners.toggle();
+  confirm(); await pending; await flush();
+  assert.equal(control.checked,true);
+  assert.equal(control.disabled,true);
+  assert.equal(ui.calls.length,2);
+  assert.equal(ui.timers.size,0);
+  assert.match(ui.get("trace-status").textContent,/pause/);
+  ui.get("model-panel").open = true; ui.get("model-panel").listeners.toggle(); await flush();
+  assert.equal(control.disabled,false);
+  assert.equal(ui.calls.filter(call=>call.opts.method==="POST").length,1);
+});

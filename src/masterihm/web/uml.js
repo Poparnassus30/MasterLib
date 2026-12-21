@@ -6,6 +6,9 @@
   const status = byId("status"), breadcrumb = byId("breadcrumb"), graph = byId("graph");
   const detail = byId("detail"), previous = byId("prev"), next = byId("next");
   const pageLabel = byId("page"), refresh = byId("refresh"), refreshStatus = byId("refresh-status");
+  const panel = document.getElementById("uml-panel");
+  const visible = () => panel.open && !document.hidden;
+  let deferredGraph = null;
   let latestSnapshot = null, fresh = false, submitting = false, following = false;
   let trackedId = null, trackedAt = 0, handledId = null, initialSelection = false;
   let latestActionId = null, requestNotice = null, kernelPid = null;
@@ -163,7 +166,7 @@
   }
 
   refresh.addEventListener("click", async () => {
-    if (submitting || trackedId || !fresh) return;
+    if (!visible() || submitting || trackedId || !fresh) return;
     submitting = true;
     refresh.disabled = true;
     requestNotice = null;
@@ -181,7 +184,7 @@
         throw new Error(result.error || "Admission UML non confirmée.");
       trackedId = result.job_id;
       trackedAt = Date.now();
-      follow(true);
+      if (visible()) follow(true);
       refreshStatus.textContent = result.reused ? "Actualisation déjà active · suivi du même job."
         : "Job accepté · attente du registre…";
     } catch (error) {
@@ -191,7 +194,7 @@
     } finally {
       clearTimeout(timeout);
       submitting = false;
-      if (latestSnapshot && fresh) updateRefresh(latestSnapshot);
+      if (visible() && latestSnapshot && fresh) updateRefresh(latestSnapshot);
       document.dispatchEvent(new Event("masterlib:uml-request-snapshot"));
     }
   });
@@ -432,6 +435,8 @@
   }
   async function loadGraph(jobId) {
     if (!jobs.has(jobId)) return;
+    deferredGraph = jobId;
+    if (!visible()) return;
     if (request) request.abort();
     const controller = new AbortController();
     request = controller;
@@ -444,15 +449,17 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Graphe indisponible.");
-      if (request !== controller || result.job_id !== jobId || !jobs.has(result.job_id)) return;
+      if (request !== controller || !visible() || result.job_id !== jobId || !jobs.has(result.job_id)) return;
+      deferredGraph = null;
       install(result);
       status.textContent = "Graphe statique du job " + result.job_id + ".";
     } catch (error) {
-      if (request === controller && error.name !== "AbortError") {
+      if (request === controller) {
+        deferredGraph = null;
         status.textContent = (error.message || "Graphe indisponible.") + (data ? " Graphe précédent conservé." : "");
         if (data && jobs.has(data.job_id)) job.value = data.job_id;
       }
-    } finally { if (request === controller) request = null; }
+    } finally { if (request === controller) { request = null; deferredGraph = null; } }
   }
   load.addEventListener("click", () => loadGraph(job.value));
   links.addEventListener("change", () => {
@@ -464,16 +471,36 @@
   next.addEventListener("click", () => { page++; render(); });
   job.addEventListener("change", () => {
     if (request) { request.abort(); request = null; }
+    deferredGraph = null;
     status.textContent = data ? "Graphe affiché du job " + data.job_id + "." : "Job sélectionné.";
   });
   document.addEventListener("masterlib:snapshot", event => {
+    if (!visible()) return;
     // Une projection périmée ne décide ni de la fin ni de l'admission.
     if (event.detail.availability?.stale === false) updateJobs(event.detail.snapshot);
     updateRefresh(event.detail);
+    if (fresh && deferredGraph && !request) {
+      if (jobs.has(deferredGraph)) void loadGraph(deferredGraph);
+      else deferredGraph = null;
+    }
   });
   document.addEventListener("masterlib:snapshot-unavailable", () => {
     fresh = false;
     refresh.disabled = true;
-    refreshStatus.textContent = "Registre indisponible · aucune nouvelle demande.";
+    if (visible()) refreshStatus.textContent = "Registre indisponible · aucune nouvelle demande.";
   });
+  function visibility() {
+    if (visible()) return; // app.js demande un snapshot à la reprise.
+    fresh = false;
+    refresh.disabled = true;
+    follow(false);
+    if (request) {
+      request.abort();
+      request = null;
+      status.textContent = "Lecture du graphe en pause." + (data ? " Graphe précédent conservé." : "");
+    }
+    refreshStatus.textContent = "Lecture locale en pause · aucun job annulé.";
+  }
+  panel.addEventListener("toggle", visibility);
+  document.addEventListener("visibilitychange", visibility);
 })();

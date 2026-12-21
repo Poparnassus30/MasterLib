@@ -239,6 +239,11 @@ while True:
             status, html = self.get(data, "/")
             self.assertEqual(status, 200)
             self.assertIn(b"MasterLib", html)
+            panels = (b'diagnostic-title', b'registry-panel', b'model-panel', b'uml-panel',
+                      b'incidents-panel', b'performance-panel')
+            positions = [html.index(b'id="' + panel + b'"') for panel in panels]
+            self.assertEqual(positions, sorted(positions))
+            self.assertIn(b'Non disponible', html)
             self.assertEqual(self.get(data, "/app.js")[0], 200)
             self.assertEqual(self.get(data, "/style.css")[0], 200)
             self.assertEqual(self.get(data, "/api/snapshot")[0], 401)
