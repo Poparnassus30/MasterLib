@@ -22,7 +22,7 @@ La sortie est `build/ia_context/agent_ia.md` dans le premier dépôt ; `--json` 
 
 ## D19a — Adaptateur job et contextes
 
-21/12/2026 — P0026 proposé : module déclaratif `context` (nom MasterContext), commande par défaut `context.build`, `src/mastermodule/module/module_ai_context/`. Adaptateur léger du moteur existant, aucun changement Kernel/Bus/Service/CLI/Controller. Le runtime lance le job dans le cwd de l'APP_CORE confirmé ; l'autre racine provient exclusivement du checkout fournissant le module et le moteur exécutés. Aucun chemin source ou sortie arbitraire dans le manifeste. Git et les manifestes documentaires réguliers au HEAD des deux racines sont requis ; une roue installée sans checkout, un dépôt manquant, un budget obligatoire insuffisant ou une identité MasterLib non confirmée donnent FAILED explicite, sans succès partiel.
+21/12/2026 — P0026 publié : module déclaratif `context` (nom MasterContext), commande par défaut `context.build`, `src/mastermodule/module/module_ai_context/`. Adaptateur léger du moteur existant, aucun changement Kernel/Bus/Service/CLI/Controller. Le runtime lance le job dans le cwd de l'APP_CORE confirmé ; l'autre racine provient exclusivement du checkout fournissant le module et le moteur exécutés. Aucun chemin source ou sortie arbitraire dans le manifeste. Git et les manifestes documentaires réguliers au HEAD des deux racines sont requis ; une roue installée sans checkout, un dépôt manquant, un budget obligatoire insuffisant ou une identité MasterLib non confirmée donnent FAILED explicite, sans succès partiel.
 
 ```bash
 master context
@@ -42,6 +42,20 @@ python3 src/mastermodule/module/module_ai_context/main.py --app-root ~/github/re
 Prévoir un contexte public pour app_core, issu d’une version identifiée du socle, conforme au [contrat app_core](../../methodes/REGLES_APP_CORE.md) ; récupération programmatique et sélection des informations selon les permissions à concevoir. Ne pas exposer les diagnostics internes, ni confondre contexte et autorisations.
 
 Après D09, étudier la récupération/version des contextes publics, les permissions et un éventuel AIContextManager (cache, cycle de vie de plusieurs contextes) ou service continu seulement si besoin mesuré. MasterDoc reste une intégration future possible. Ne pas dupliquer le moteur documentaire dans le contrôleur.
+
+## D19c — Qualité et fractalisation des contextes
+
+21/12/2026 — Arbitrage Nicolas après consultation du rapport « Analyse MasterContext MasterLib » de Gemini (14:17, analyse externe du contexte général généré au SHA P0026 `6c4d1f7e1932f1e2e68b7cf982e82badafa7fa0e`). Nouveau sous-chantier prioritaire avant D18 complément/D23/D05f.4c ; D19a reste publié sur le périmètre observé et D19b (gestion/cache/contexte public) reste différé. P0027 documente le cadrage, ne corrige pas le générateur. Pause avant nouveau patch.
+
+Constats rapportés à reproduire, non encore qualifiés de bugs du code :
+- Entrées sources non incluses répétées ou ambiguës quand un même fichier est sélectionné partiellement et omis ailleurs ; distinguer fichier, profil et section réellement retenue ou omise.
+- Titres historiques vides et références à des sections absentes ; décalages de statut documentaire (P0026 proposé au commit publié, anciens statuts de méthodes). P0027 aligne le statut P0026 mais ne résout pas la mécanique.
+- Le contexte général n’inclut pas systématiquement la fiche MasterContext, l’index de lecture ou les points d’entrée README/AGENTS ; vérifier le contrat de lecture, la sélection, la provenance et les instructions de repli.
+- Pression du budget 65 000 caractères, règles volumineuses et accès technique limité : distinguer choix de profil, perte d’information et véritable anomalie. Les règles obligatoires ne doivent pas disparaître silencieusement.
+
+Direction retenue : fractaliser le contexte — entrée générale compacte, navigation vers les chantiers/composants et contextes ciblés plus détaillés, avec identité/version et limites explicites à chaque niveau. Concevoir les niveaux, critères de sélection/déduplication, frontière compact/détaillé et preuves avant de choisir une structure de fichiers ou un format. Préserver les sources de vérité Git, l’historique, les méthodes communes, l’autonomie du moteur et le contrat intégré D19a (deux MD versionnés, droits, annulation et copie). Aucune nouvelle règle, suppression documentaire, dépendance ou mise en œuvre n’est approuvée par ce seul cadrage.
+
+Prochain lot : examiner `docs/context.json`, `src/mastercontext/`, `tools/build_ia_context.py`, les méthodes et le contexte d’origine ; reproduire les cas avec tests et budget contrôlés, séparer défauts de rendu, politiques de sélection et dette documentaire, convenir du périmètre avec Nicolas. Vérifier les profils général/ciblés, provenance et omissions, budgets mono et multi-dépôts et non-régression du job `context`. Le diagnostic général consommera ensuite le mécanisme validé.
 
 ## Historique P0005 — description d'origine
 

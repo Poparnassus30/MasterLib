@@ -42,39 +42,39 @@
 
 ### Analyse du code et erreurs
 
-**2026-12-21 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D19a : analyse de l’intégration déclarative de MasterContext.
+**2026-12-21 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D19a et constat D18 : annulation globale, complément individuel à concevoir.
 
-**2026-12-21 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et job MasterContext P0026 proposé.
+**2026-12-21 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et job MasterContext P0026 publié.
 
-**2026-12-21 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D22 ; source et tests D19a.
+**2026-12-21 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D23 ; D19c MasterContext, annulation individuelle et progression.
 
 **2026-12-20 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — E0011 publié ; E0013 ouvert.
 
 ### Suivi
 
-**2026-12-21 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0025 publié, carrefour P0026 contextes avant P0027.
+**2026-12-21 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0026 publié ; priorité D19c MasterContext, puis D18 complément, D23 et diagnostic général, ordre alpha-5.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-21 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0025 ; preuves et bilan P0026.
+**2026-12-21 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0026 ; cadrage et preuves documentaires P0027.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
 ### Documentation technique
 
-**2026-12-21 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Moteur autonome et adaptateur job D19a proposé.
+**2026-12-21 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Moteur autonome et adaptateur job D19a publié ; qualité et fractalisation D19c à cadrer.
 
-**2026-12-21 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI déclaratif context ; diagnostic et purge futurs.
+**2026-12-21 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI déclaratif context publié ; diagnostic et purge futurs.
 
 **2026-12-21 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Supervision ; contrôle global et reprise broker.
 
 **2026-12-21 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routage fixe et contrôle trace via décision noyau.
 
-**2026-12-21 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Contrat v1, D18 et troisième module déclaré proposé.
+**2026-12-21 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Contrat v1, D18 complément et D23 progression générique à réaliser.
 
 **2026-12-21 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Campagnes D17 et protocole comparatif D05f.3.
 
-**2026-12-21 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire ; adaptateur MasterContext D19a proposé.
+**2026-12-21 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire ; adaptateur MasterContext D19a publié.
 
 **2026-12-19 — [technique/masterstruct/MASTERSTRUCT.md](technique/masterstruct/MASTERSTRUCT.md)** — Inventaire des structures existantes et limites de leur intégration non auditée.
 
@@ -88,15 +88,15 @@
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_SYNCHRONISATION.md](technique/masterihm/MASTERIHM_SYNCHRONISATION.md)** — Contrat de synchronisation des snapshots, révisions et reprise.
 
-**2026-12-21 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — P0025 publié ; job de contexte P0026, diagnostic futur.
+**2026-12-21 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — P0026 publié ; diagnostic après D18 complément/D23.
 
-**2026-12-21 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants, validation du socle et MasterContext D19a.
+**2026-12-21 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants, validation du socle et MasterContext D19a publié.
 
 **2026-12-20 — [technique/masterlib/UTILISER_MASTERLIB.md](technique/masterlib/UTILISER_MASTERLIB.md)** — Guide public du socle, supervision et action UML.
 
 ### Configuration, archives et compatibilité
 
-**2026-12-21 — [context.json](context.json)** — Sélections D05/D22 ; carnet obligatoire et quatre références générales partagées.
+**2026-12-21 — [context.json](context.json)** — Sélections D05/D22/D23 ; carnet obligatoire et quatre références générales partagées.
 
 **2026-12-18 — [archives/README.md](archives/README.md)** — Index des archives par tag et règles de conservation.
 
@@ -817,4 +817,37 @@
 
 > ["
 > **2026-12-20 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants et validation du socle, D05e.
+> "]
+
+
+## Historique avant P0027 (21/12/2026 — non actif)
+
+> ["
+>
+> **2026-12-21 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et job MasterContext P0026 proposé.
+>
+> **2026-12-21 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D22 ; source et tests D19a.
+>
+> **2026-12-21 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0025 publié, carrefour P0026 contextes avant P0027.
+>
+> **2026-12-21 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0025 ; preuves et bilan P0026.
+>
+> **2026-12-21 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Moteur autonome et adaptateur job D19a proposé.
+>
+> **2026-12-21 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI déclaratif context ; diagnostic et purge futurs.
+>
+> **2026-12-21 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Contrat v1, D18 et troisième module déclaré proposé.
+>
+> **2026-12-21 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — P0025 publié ; job de contexte P0026, diagnostic futur.
+>
+> **2026-12-21 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants, validation du socle et MasterContext D19a.
+>
+> **2026-12-21 — [context.json](context.json)** — Sélections D05/D22 ; carnet obligatoire et quatre références générales partagées.
+>
+> "]
+
+> ["
+> **2026-12-21 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D19a : analyse de l’intégration déclarative de MasterContext.
+>
+> **2026-12-21 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire ; adaptateur MasterContext D19a proposé.
 > "]

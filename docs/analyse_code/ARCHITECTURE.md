@@ -18,12 +18,12 @@ Le [schéma des processus et échanges](ANALYSE_CODE.md#1-cartographie-du-foncti
 | MasterKernel / System | Cycle de vie des processus et threads, supervision, registre, configuration, identité locale, incidents ; KernelBus. | [MasterKernel](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterkernel/MASTERKERNEL.md) |
 | MasterBus | Broker IPC local, clients, enveloppes, routage, trace et sécurité. | [MasterBus](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterbus/MASTERBUS.md) |
 | MasterService | Routeur de demandes autorisées vers ModuleController ; l'ancien package bus est une compatibilité. | [MasterService](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterservice/MASTERSERVICE.md) |
-| MasterModule | Catalogue, manifestes déclaratifs v1 (P0009 publié), aide et admission génériques, contrôle de jobs, runtime isolé et journaux ; Pyreverse opérationnel ; Benchmark autonome et intégré, P0010 publié ; adaptateur MasterContext P0026 proposé. | [MasterModule](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERMODULE.md) |
+| MasterModule | Catalogue, manifestes déclaratifs v1 (P0009 publié), aide et admission génériques, contrôle de jobs, runtime isolé et journaux ; Pyreverse opérationnel ; Benchmark autonome et intégré, P0010 publié ; adaptateur MasterContext P0026 publié. | [MasterModule](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERMODULE.md) |
 | MasterIhm | Service d'état et de métriques, Rich externe, web supervisé, observation et action UML dédiée. | [MasterIhm](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterihm/MASTERIHM.md) |
 | ReineRouge | Application métier supervisée, consommateur bus ; traitements métier non implémentés. | [ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/technique/reinerouge/REINEROUGE.md) |
 | MasterStruct | Package de structures et schémas présents ; intégration exacte à qualifier, pas un moteur cognitif validé. | [MasterStruct](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/masterstruct/MASTERSTRUCT.md) |
 | MasterDoc | Squelette de documentation standardisée ; futur livre technique et intégration à décider. | [MasterDoc](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastermodule/MASTERDOC.md) |
-| MasterContext | Moteur documentaire autonome P0005 ; job context déclaré P0026/D19a proposé, D19b différé. | [MasterContext](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastercontext/MASTERCONTEXT.md) |
+| MasterContext | Moteur documentaire autonome P0005 ; job context déclaré P0026/D19a publié, D19b différé. | [MasterContext](https://github.com/Poparnassus30/MasterLib/blob/dev/docs/technique/mastercontext/MASTERCONTEXT.md) |
 
 ## Niveau chantier — lecture ciblée
 

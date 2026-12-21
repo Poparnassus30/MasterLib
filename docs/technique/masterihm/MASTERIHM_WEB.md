@@ -72,8 +72,8 @@ Le navigateur ne reçoit aucun jeton MasterBus. Les actions HTTP UML et trace so
 | D05f.1–2 | Inventaire structurel, registre et flux sur la carte | P0021–22 publiés et validés terrain |
 | D05f.3 | Contrôle source du journal et réglages | P0023 publié et validé terrain |
 | D05f.4a | Organisation de l’IHM et actualisation locale | P0025 publié, terrain observé |
-| D05f.4b | Contextes versionnés | P0026 proposé, job supervisé et CLI/app_core |
-| D05f.4c | Diagnostic commun | P0027 prévisionnel, non implémenté |
+| D05f.4b | Contextes versionnés | P0026 publié, job supervisé et CLI/app_core |
+| D05f.4c | Diagnostic commun | Après D19c, D18 complément et D23, non implémenté |
 
 Le graphe Pyreverse décrit les relations du code analysé. Le registre décrit
 les éléments observés à l’exécution. Les traces MasterBus décrivent les échanges
@@ -236,7 +236,7 @@ Titre de l'application active conservé. En tête : commandes globales, puis « 
 
 21/12/2026 — P0025 (base P0024 publiée) : titre existant, contrôle global de
 trace en tête, ligne de diagnostic non actionnable et explicitement indisponible
-jusqu'à P0027. Registre, modèle, UML, incidents et performances sont des
+jusqu’à la réalisation de D05f.4c. Registre, modèle, UML, incidents et performances sont des
 rubriques repliables. Registre/modèle/UML ouverts par défaut ; incidents et
 performances initialement repliés. Les rapports/contextes seront ajoutés quand
 leurs sorties existent (P0026/27). Aucun bouton de diagnostic simulé.
@@ -265,11 +265,11 @@ leurs sorties existent (P0026/27). Aucun bouton de diagnostic simulé.
   processus ou dépendance. Test DOM simulé et HTTP réel, rendu graphique ThinkPad
   à valider.
 
-### D05f.4b — contexte (P0026 proposé, D19a)
+### D05f.4b — contexte (P0026 publié, D19a)
 
-P0026 propose `master context` et la demande app_core autorisée via le même job déclaré `context.build`. Les deux Markdown sont des artefacts du job, consultables par les mécanismes existants ; aucune action/export web nouvelle ici. Voir [contrat et preuves](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes).
+P0026 publie `master context` et la demande app_core autorisée via le même job déclaré `context.build`. Les deux Markdown sont des artefacts du job, consultables par les mécanismes existants ; aucune action/export web nouvelle ici. Voir [contrat et preuves](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes).
 
-### D05f.4c — diagnostic commun (P0027 prévisionnel)
+### D05f.4c — diagnostic commun (après D18 complément et D23)
 
 `master diag` lance un diagnostic complet de l'instance active ; le bouton web « Diagnostic général » demande exactement la même action et l'app_core peut la demander par contrat autorisé. L'IHM ne lance ni shell ni processus de collecte : demande dédiée authentifiée via MasterService/MasterBus, décision et supervision MasterKernel. Un coordinateur de diagnostic avec identifiant/corrélation commun orchestre les jobs déclarés (Pyreverse full, MasterContext, Benchmark et futurs outils explicitement admis) ; éviter de bloquer un créneau de job en attendant ses propres sous-jobs. Anti-doublon et délai borné. Aucun lancement arbitraire de module ni demande de chemin libre depuis le web.
 
@@ -277,6 +277,7 @@ P0026 propose `master context` et la demande app_core autorisée via le même jo
 - Exécuter les vrais jobs déclarés : UML classes/paquets DOT pour les deux sources, manifestes et artefacts ; contextes séparés ; Benchmark réel avec mesures initiales au repos, pendant charge diagnostique et retour au repos, distinguer charge du diagnostic et fonctionnement normal. Capturer état final et erreurs. Rétablir l'état de trace et les réglages d'observation antérieurs après succès, échec ou annulation, sans passage OFF si déjà ON. Reprise broker : générations et pertes explicites ; nouveau noyau démarre OFF. Ne pas promettre récupération de données perdues lors d'un crash.
 - Sorties proposées : exactement trois fichiers utilisateurs par diagnostic, `context_masterlib.md`, `context_app_core.md`, `diagnostic.zip`. ZIP : synthèse lisible, manifeste d'identité/provenance/horodatage, état initial/final du registre et métriques, incidents, inventaire structurel complet, liaisons et flux observés, traces bornées avec lacunes, résultats Benchmark et UML DOT/SVG existants ; résultats et limites de chaque étape. Inclure toutes les familles disponibles, pas tous les fichiers du disque. Écarter secrets, jetons, données métier sensibles, payloads et logs bruts ; filtrer et borner les exports, téléchargement local autorisé uniquement et conservation selon D18/D22. Signaler toute sortie manquante ou erreur, ne pas annoncer un succès complet si partiel.
 - IHM : suivre le vrai diagnostic en cours, y compris lancé par CLI/app_core. Déplier le panneau quand ON, montrer étapes (attente/en cours/résultat/erreur), identifiants de jobs, durées et artefacts disponibles ; activer les observations nécessaires, afficher sans inventer de progression. OFF hors session = une ligne ; distinguer repli, demande d'annulation et état terminal confirmé par le noyau. Annulation/échec conserve résultat partiel et restaure les choix précédents ; aucun contrôle de trace concurrent ne doit être écrasé silencieusement.
+- 21/12/2026 — Décision Nicolas : annulation strictement limitée à la session de diagnostic et aux jobs qu’elle a soumis, sans blocage ou arrêt de l’APP_CORE ni des jobs indépendants. D18 complément et [D23](../mastermodule/MASTERMODULE.md#d23--progression-générique-des-jobs) prérequis. Le coordinateur n’occupe pas de slot module en attendant ses sous-jobs. Progression globale selon unités/étapes réelles, état indéterminé si non mesurable ; barre CLI et panneau web, pourcentage dans État sur sa ligne d’exécution Rich et sur les lignes [job] en cours. Objectif de durée : plafond de 10 min, mesures de référence et retour (5 s), fenêtres en charge de 30 s ; paramètres à confirmer par essais et politique bornée. Aucun partage d’état concurrent de trace écrasé.
 - Validation : trois points d'entrée et même contrat, un seul diagnostic concurrent, états/progression réellement issus du registre et des jobs, contrôle de trace initialement ON et OFF, interruption/reprise/arrêt, échecs partiels, sécurité/redaction, cohérence des fichiers et mesures, regression UML/Rich et consommation de ressources. Les paramètres de durée, format du manifeste, droits et rétention devront être fixés avant implémentation.
 
 ## Horizon LLM — complément d'idée, non engagé

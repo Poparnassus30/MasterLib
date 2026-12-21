@@ -212,3 +212,7 @@ Constat au SHA P0024 `346bfe248e7ade11e8c4600046d040732429710c` : la page (`inde
 ## 21/12/2026 — P0026 / D19a : intégration de MasterContext
 
 Base `dd3c03b48a5ce8921d39b4ddcca19bab1000d6aa` : le catalogue v1 admet la commande par défaut via manifeste, et ModuleController lance déjà son runtime avec le cwd APP_CORE résolu. Le moteur lit la documentation versionnée en Git ; un adaptateur local suffit, sans injecter de chemin arbitraire ni toucher au protocole. P0026 ajoute le gel des deux révisions avant lecture séparée. Les tests app_core vérifient l'acteur initial authentifié, distinct du forwarder MasterService. ReineRouge reste inchangée. [Contrat](../technique/mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes).
+
+## 21/12/2026 — P0027 / complément D18
+
+Constat au SHA P0026 `6c4d1f7e1932f1e2e68b7cf982e82badafa7fa0e` : `ModuleController._cancel_event` est commun à toutes les exécutions du contrôleur ; `_cancel_jobs()` est lié à l’arrêt global, et les vérifications dans `_run_job()` n'identifient pas un UUID à annuler. `ModuleJobClient` expose soumission et attente, pas d’annulation individuelle. Il faut donc préserver l’arrêt global et étudier une annulation par job, avant le coordinateur D05f.4c. Aucun échec runtime nouveau ni changement d’implémentation constaté ; voir [contrat cible D18/D23](../technique/mastermodule/MASTERMODULE.md#d18--annulation-et-résultat-terminal).

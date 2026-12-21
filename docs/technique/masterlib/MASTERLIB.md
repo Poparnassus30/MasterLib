@@ -13,7 +13,7 @@ Les futurs dossiers par composant seront créés quand des documents réellement
 
 Le [niveau global](../../analyse_code/ARCHITECTURE.md) décrit les frontières et le [niveau chantier](../../analyse_code/INDEX_CHANTIERS.md) pointe vers les sources et tests utiles. Nouveaux dossiers de navigation : [MasterBoot](../masterboot/MASTERBOOT.md), [MasterKernel](../masterkernel/MASTERKERNEL.md), [MasterService](../masterservice/MASTERSERVICE.md), [MasterModule](../mastermodule/MASTERMODULE.md), [MasterStruct](../masterstruct/MASTERSTRUCT.md). [MasterDoc](../mastermodule/MASTERDOC.md) est une extension future, pas une fonction active. Les contrats spécialisés existants de MasterBus et MasterIhm restent les références.
 
-2026-12-21 — [MasterContext](../mastercontext/MASTERCONTEXT.md) : moteur documentaire autonome publié avec P0005 ; adaptateur déclaratif P0026/D19a proposé, sans nouveau service.
+2026-12-21 — [MasterContext](../mastercontext/MASTERCONTEXT.md) : moteur documentaire autonome publié avec P0005 ; adaptateur déclaratif P0026/D19a publié, sans nouveau service.
 
 2026-12-19 — [Benchmark](../mastermodule/benchmark/BENCHMARK.md) : instrument autonome D17 publié ; admission job publiée et validée dans P0010 via D09a, sans retouche centrale.
 

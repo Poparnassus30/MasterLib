@@ -11,7 +11,7 @@
 | `src/mastermodule/module/module_pyreverse/manifest.json`, `src/mastermodule/module/module_pyreverse/main.py`, `src/mastermodule/module/module_pyreverse/provenance.py` | Module de référence Pyreverse, modes quick/full et provenance v2. |
 | `src/mastermodule/masterdoc.py` | Squelette [MasterDoc](MASTERDOC.md), non actif dans le runtime. |
 
-2026-12-19 — Pyreverse est accepté depuis P0009 publié ; P0010 a publié Benchmark. 21/12/2026 — P0026 propose un troisième module déclaré, MasterContext, voir [D19a](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes). Aucun module historique activé. D08/D09b/D18 restent ouverts ; D14 couvre la provenance publiée. Tests : `tests/test_job_terminal.py`, `tests/test_pyreverse_modes.py`, `tests/test_pyreverse_provenance.py`, `tests/test_packaged_resources.py`, `tests/test_benchmark.py`, `tests/test_context_module.py`. Voir [MasterService](../masterservice/MASTERSERVICE.md).
+2026-12-19 — Pyreverse est accepté depuis P0009 publié ; P0010 a publié Benchmark. 21/12/2026 — P0026 a publié un troisième module déclaré, MasterContext, voir [D19a](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes). Aucun module historique activé. D08/D09b/D18 restent ouverts ; D14 couvre la provenance publiée. Tests : `tests/test_job_terminal.py`, `tests/test_pyreverse_modes.py`, `tests/test_pyreverse_provenance.py`, `tests/test_packaged_resources.py`, `tests/test_benchmark.py`, `tests/test_context_module.py`. Voir [MasterService](../masterservice/MASTERSERVICE.md).
 
 ## 2026-12-19 — D09, contrat cible et réalisation partielle P0009
 
@@ -111,6 +111,8 @@ Limites : pas de commande d'annulation unitaire nouvelle, pas de garantie de ré
 
 20/12/2026 — D18 P0019 publié, 27/27 ThinkPad ; arrêt 9,21 s, deux clients CANCELLED et un COMPLETED, rapports préservés. E0011 corrigé localement ; rétention et D21 restent ouverts.
 
+21/12/2026 — Complément D18 approuvé, à réaliser avant D23 : à la différence de l’arrêt global, demander l’annulation d’un UUID de job précis par le contrat public autorisé MasterService/MasterBus ; MasterKernel/ModuleController décide et supervise. Un job admis en attente ne doit jamais démarrer après annulation ; un job actif doit arrêter uniquement son propre arbre de processus/attentes, sans fermer l’admission globale, sans arrêter le broker, les autres jobs ni l’APP_CORE. Protéger les droits (demandeur légitime, autorisations explicites ; aucun accès direct ni injection d’identité), les courses annulation/fin et répétition ; un résultat déjà obtenu reste terminal, publication et libération du slot uniques, artefacts partiels préservés sans succès inventé. Le futur coordinateur de diagnostic annule uniquement les jobs qu’il a créés et rétablit ses réglages ; ne pas annuler un job indépendant. Tester annulation en attente, active, terminale/inconnue/refusée, activité concurrente, réponse terminale et arrêt global. Les routes, schémas et délais devront être arrêtés après analyse du code ; aucune commande unitaire n’existe encore.
+
 D05e/P0020 : adaptateur de commande fixe `module.uml.refresh` réservé au relais et à l'acteur web UML de l'instance. Le contrôleur réutilise un job d'actualisation actif, sinon fixe le job Pyreverse full avec racine app_core et applique l'admission générale. Aucun changement de manifeste ou moteur. [Contrat web](../masterihm/MASTERIHM_WEB.md#d05e--actualisation-uml-proposée-20122026).
 
 ## 20/12/2026 — D05f.2 / P0022 : association automatique à la carte
@@ -125,6 +127,16 @@ signalée ; le manifeste seul ne confirme ni admission ni exécution.
 Aucun changement des commandes, du runtime de job ou du contrôle de droits.
 
 21/12/2026 — P0026/D19a : `module_ai_context` ajoute le manifeste `context`, commande par défaut `context.build`. Aucun changement au framework ni aux droits ; cycle de vie, copie manuelle et annulation génériques amortis sur ce troisième module. [Contrat](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes).
+
+## D23 — Progression générique des jobs
+
+21/12/2026 — Cadrage approuvé par Nicolas, non implémenté. Après D19c puis D18 annulation individuelle, avant diagnostic D05f.4c. Une exécution ponctuelle peut publier un avancement corrélé à son UUID de job ; le framework relaie par les canaux existants et MasterKernel via ModuleController valide et projette dans le registre. Aucun module ne pilote directement l’IHM ni ne décide d’un état terminal. Conserver l’autonomie des moteurs et la compatibilité des anciens modules.
+
+- Contrat cible : avancement mesurable (quantité traitée et total ou pourcentage réel, borné 0–100), ou indéterminé, phase/activité et dernière mise à jour ; pas de compteur synthétique ni de 100 %/succès supposé. Un progrès signalé ne prouve pas une fin de job. Périodicité/limites, modèle de données et contrôle d’identité à fixer après analyse ; isoler UUID et producteur autorisé, rejeter événements périmés, hors domaine ou après terminal, limiter le trafic même en cas de tracé ON.
+- Source unique : le registre supervise l’exécution, les projections existantes diffusent l’information sans machine d’états parallèle. Les observateurs reçoivent le snapshot initial puis les changements ; reprise après rupture sans inventer des événements. Le client public app_core peut suivre la même progression autorisée. Une absence prolongée de progression observable est un indice, pas une preuve de blocage ; aucun arrêt automatique sur ce seul signal.
+- Rich : colonne existante État / diagnostic, sur la ligne [job] uniquement : `RUNNING 65 %`, ou `RUNNING` si indéterminé. Aucun pourcentage sur les services, threads ou processus permanents ; conserver les états terminaux. Web : même colonne et barre dans le panneau d’exécution ; CLI interactive : barre pendant l’attente, conserver le résultat terminal JSON exploitable et les usages non interactifs. Pas de nouvelle colonne Rich.
+- Intégrer Benchmark (unités/temps de mesure prévu), MasterContext (étapes mesurées) et Pyreverse (étapes mesurables ou indéterminées). Définir les unités réelles par outil ; pas d’estimation fictive de durée restante. Le coordinateur du diagnostic agrégera ses étapes réelles sans prétendre mesurer les phases inconnues.
+- Validation : cas actif, attente, progrès déterminé/indéterminé, messages forgés/tardifs, deux jobs indépendants, annulation, erreur, fin et reconnexion, CLI non interactive, cohérence Rich/Web, autonomie des outils et impact borné. D21 livraison durable demeure distinct ; ce cadrage ne modifie aucun contrat runtime existant.
 
 ## Historique avant P0026 (21/12/2026 — non actif)
 

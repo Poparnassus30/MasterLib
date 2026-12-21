@@ -2,7 +2,7 @@
 
 2026-12-19 — `src/mastermodule/masterdoc.py` contient la classe `MasterDoc`, volontairement vide (`pass`), réservée à la documentation standardisée des modules. Elle n'intervient pas dans le runtime V1 et n'est pas un générateur de contexte fonctionnel.
 
-2026-12-19 — Le livre technique humain reste un objectif futur de MasterDoc. Le moteur autonome [MasterContext](../mastercontext/MASTERCONTEXT.md) a été publié avec P0005 ; son adaptateur job est proposé en P0026/D19a (21/12/2026) ; D19b reste différé après D09. L'intégration éventuelle dans MasterDoc reste à décider séparément. Le squelette runtime est inchangé. Voir [méthode documentaire](../../methodes/METHODE_DOCUMENTATION.md) et [index des chantiers](../../analyse_code/INDEX_CHANTIERS.md).
+2026-12-19 — Le livre technique humain reste un objectif futur de MasterDoc. Le moteur autonome [MasterContext](../mastercontext/MASTERCONTEXT.md) a été publié avec P0005 ; son adaptateur job est publié en P0026/D19a (21/12/2026) ; D19b reste différé après D09. L'intégration éventuelle dans MasterDoc reste à décider séparément. Le squelette runtime est inchangé. Voir [méthode documentaire](../../methodes/METHODE_DOCUMENTATION.md) et [index des chantiers](../../analyse_code/INDEX_CHANTIERS.md).
 
 ## Historique P0004/P0005 — horizon initial
 

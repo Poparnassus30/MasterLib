@@ -137,7 +137,8 @@
         "D19",
         "D20",
         "D21",
-        "D22"
+        "D22",
+        "D23"
       ]
     },
     {
@@ -256,7 +257,8 @@
         "D06",
         "D07",
         "D13",
-        "D17"
+        "D17",
+        "D23"
       ]
     },
     {
@@ -267,7 +269,8 @@
       "diagnostics": [
         "D05",
         "D13",
-        "D17"
+        "D17",
+        "D23"
       ]
     },
     {
@@ -385,6 +388,19 @@
       ],
       "diagnostics": [
         "D22"
+      ]
+    },
+    {
+      "path": "docs/technique/mastermodule/MASTERMODULE.md",
+      "priority": 3,
+      "required": true,
+      "shared": false,
+      "mode": "headings",
+      "headings": [
+        "D23 — Progression"
+      ],
+      "diagnostics": [
+        "D23"
       ]
     }
   ]
