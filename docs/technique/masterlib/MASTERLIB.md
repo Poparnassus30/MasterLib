@@ -13,7 +13,7 @@ Les futurs dossiers par composant seront créés quand des documents réellement
 
 Le [niveau global](../../analyse_code/ARCHITECTURE.md) décrit les frontières et le [niveau chantier](../../analyse_code/INDEX_CHANTIERS.md) pointe vers les sources et tests utiles. Nouveaux dossiers de navigation : [MasterBoot](../masterboot/MASTERBOOT.md), [MasterKernel](../masterkernel/MASTERKERNEL.md), [MasterService](../masterservice/MASTERSERVICE.md), [MasterModule](../mastermodule/MASTERMODULE.md), [MasterStruct](../masterstruct/MASTERSTRUCT.md). [MasterDoc](../mastermodule/MASTERDOC.md) est une extension future, pas une fonction active. Les contrats spécialisés existants de MasterBus et MasterIhm restent les références.
 
-2026-12-19 — [MasterContext](../mastercontext/MASTERCONTEXT.md) : bibliothèque autonome de contexte technique proposée par P0005, hors runtime ; D19 pour l’adaptateur job.
+2026-12-21 — [MasterContext](../mastercontext/MASTERCONTEXT.md) : moteur documentaire autonome publié avec P0005 ; adaptateur déclaratif P0026/D19a proposé, sans nouveau service.
 
 2026-12-19 — [Benchmark](../mastermodule/benchmark/BENCHMARK.md) : instrument autonome D17 publié ; admission job publiée et validée dans P0010 via D09a, sans retouche centrale.
 
@@ -60,4 +60,10 @@ Sélectionner les parcours touchés et leurs consommateurs ; relever la référe
 >
 > | ServiceIhm / Rich / web | Snapshot initial, changements, génération/révision, métriques séparées, reprise D07, lecture seule et refus web, navigation UML et trace D05d ; essais réels du rendu si l'interface change. |
 >
+> "]
+
+## Historique avant P0026 (21/12/2026 — non actif)
+
+> ["
+> 2026-12-19 — [MasterContext](../mastercontext/MASTERCONTEXT.md) : bibliothèque autonome de contexte technique proposée par P0005, hors runtime ; D19 pour l’adaptateur job.
 > "]

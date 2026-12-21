@@ -36,4 +36,10 @@ Ce tableau ne consulte pas l'instance active : « disponible » signifie que le 
 - CLI manuel local sur projet explicitement résolu. Proposition initiale : instance arrêtée et état vérifié ; refuser instance active ou indéterminée, verrouiller la concurrence avec start. Ne pas suivre les symlinks, traverser les limites de chemins/montages ni toucher à un autre projet ; permissions minimales. Pas de purge automatique, pas de pouvoir destructif web/app_core/LLM par défaut. Les résidus runtime ne doivent pas masquer E0013.
 - Tester sur instance jetable : nettoyage exhaustif des seules familles approuvées, préservation de données/config/identité/Git, refus actif et chemins hostiles, idempotence, interruption et erreurs partielles explicites, redémarrage fonctionnel. Choix de rétention, exclusions, confirmation et emplacement dans le calendrier à valider avant code.
 
-Autres commandes prévues (D05f.4) : `master context` et `master diag` ; demande des fonctions supervisées plutôt qu'exécution métier par le CLI. Voir [diagnostic commun](../masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes).
+21/12/2026 — P0026 propose `master context` via le catalogue installé, sans cas CLI particulier ; redémarrer le noyau après ajout du manifeste. Deux fichiers MD, voir [MasterContext](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes). `master diag` reste prévu P0027 ; voir [diagnostic commun](../masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes).
+
+## Historique avant P0026 (21/12/2026 — non actif)
+
+> ["
+> Autres commandes prévues (D05f.4) : `master context` et `master diag` ; demande des fonctions supervisées plutôt qu'exécution métier par le CLI. Voir [diagnostic commun](../masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes).
+> "]

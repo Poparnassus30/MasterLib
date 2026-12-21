@@ -11,7 +11,7 @@
 | `src/mastermodule/module/module_pyreverse/manifest.json`, `src/mastermodule/module/module_pyreverse/main.py`, `src/mastermodule/module/module_pyreverse/provenance.py` | Module de référence Pyreverse, modes quick/full et provenance v2. |
 | `src/mastermodule/masterdoc.py` | Squelette [MasterDoc](MASTERDOC.md), non actif dans le runtime. |
 
-2026-12-19 — Pyreverse est accepté depuis P0009 publié ; P0010 a publié Benchmark comme second module déclaré. Les modules historiques ne deviennent pas disponibles implicitement. D08/D09b/D18 restent ouverts ; D14 couvre la provenance publiée. Tests : `tests/test_job_terminal.py`, `tests/test_pyreverse_modes.py`, `tests/test_pyreverse_provenance.py`, `tests/test_packaged_resources.py`, `tests/test_benchmark.py`. Voir [MasterService](../masterservice/MASTERSERVICE.md).
+2026-12-19 — Pyreverse est accepté depuis P0009 publié ; P0010 a publié Benchmark. 21/12/2026 — P0026 propose un troisième module déclaré, MasterContext, voir [D19a](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes). Aucun module historique activé. D08/D09b/D18 restent ouverts ; D14 couvre la provenance publiée. Tests : `tests/test_job_terminal.py`, `tests/test_pyreverse_modes.py`, `tests/test_pyreverse_provenance.py`, `tests/test_packaged_resources.py`, `tests/test_benchmark.py`, `tests/test_context_module.py`. Voir [MasterService](../masterservice/MASTERSERVICE.md).
 
 ## 2026-12-19 — D09, contrat cible et réalisation partielle P0009
 
@@ -37,7 +37,7 @@ Sorties intégrées dans `data/reports/<module_id>/<job_id>` ; si `copy_artifact
 
 ### D09b — déclenchement automatique
 
-La soumission programmatique par le client public est distincte du déclenchement automatique. Après D08, définir les sources de déclenchement, politiques, permissions et configuration explicites, idempotence/absence de doublons et état terminal/arrêt. MasterKernel, app_core, une séquence ou une IA soumet la même demande autorisée que le manuel, sans dépendre de la CLI ; MasterKernel supervise le processus mais n'exécute pas la logique métier à sa place. Tester lancement autorisé/refusé, politique OFF, arrêt et erreurs. D09 n'est complet qu'après les deux sous-lots. D19 reste différé après D09.
+La soumission programmatique par le client public est distincte du déclenchement automatique. Après D08, définir les sources de déclenchement, politiques, permissions et configuration explicites, idempotence/absence de doublons et état terminal/arrêt. MasterKernel, app_core, une séquence ou une IA soumet la même demande autorisée que le manuel, sans dépendre de la CLI ; MasterKernel supervise le processus mais n'exécute pas la logique métier à sa place. Tester lancement autorisé/refusé, politique OFF, arrêt et erreurs. D09 n'est complet qu'après les deux sous-lots. D19a avancé en P0026 sur D09a, D19b différé après D09.
 
 ## Historique P0007 — texte remplacé par P0008
 
@@ -123,3 +123,15 @@ conforme n'a pas à ajouter une fonction de traçage pour apparaître dans les
 échanges MasterBus. Une référence non résolue (code absent, ambiguïté) est
 signalée ; le manifeste seul ne confirme ni admission ni exécution.
 Aucun changement des commandes, du runtime de job ou du contrôle de droits.
+
+21/12/2026 — P0026/D19a : `module_ai_context` ajoute le manifeste `context`, commande par défaut `context.build`. Aucun changement au framework ni aux droits ; cycle de vie, copie manuelle et annulation génériques amortis sur ce troisième module. [Contrat](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes).
+
+## Historique avant P0026 (21/12/2026 — non actif)
+
+> ["
+> 2026-12-19 — Pyreverse est accepté depuis P0009 publié ; P0010 a publié Benchmark comme second module déclaré. Les modules historiques ne deviennent pas disponibles implicitement. D08/D09b/D18 restent ouverts ; D14 couvre la provenance publiée. Tests : `tests/test_job_terminal.py`, `tests/test_pyreverse_modes.py`, `tests/test_pyreverse_provenance.py`, `tests/test_packaged_resources.py`, `tests/test_benchmark.py`. Voir [MasterService](../masterservice/MASTERSERVICE.md).
+> "]
+
+> ["
+> D09 n'est complet qu'après les deux sous-lots. D19 reste différé après D09.
+> "]

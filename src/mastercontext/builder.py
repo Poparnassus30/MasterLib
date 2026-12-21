@@ -143,6 +143,23 @@ def _select(text, spec, diagnostic):
 class AIContextBuilder:
     """Read explicit manifests at Git HEAD and assemble a bounded, reusable context."""
     def build(self, repositories, *, diagnostic=None, max_chars=65_000):
+        return self._build((_Repository(path) for path in repositories),
+                           diagnostic=diagnostic, max_chars=max_chars)
+
+    def build_separate(self, repositories, *, max_chars=65_000):
+        """Freeze all revisions before reading documents; one budget per repository."""
+        repos = tuple(_Repository(path) for path in repositories)
+        if not repos or len({repo.path for repo in repos}) != len(repos):
+            raise ContextBuildError("Des racines Git distinctes sont requises.")
+        contexts = []
+        for repo in repos:
+            try:
+                contexts.append(self._build((repo,), max_chars=max_chars))
+            except ContextBuildError as exc:
+                raise ContextBuildError(f"{repo.path.name} : {exc}") from exc
+        return tuple(contexts)
+
+    def _build(self, repositories, *, diagnostic=None, max_chars=65_000):
         if diagnostic is not None:
             diagnostic = diagnostic.upper()
             if not re.fullmatch(r"D\d{2,}", diagnostic):
@@ -150,8 +167,7 @@ class AIContextBuilder:
         if not isinstance(max_chars, int) or max_chars < 1000:
             raise ContextBuildError("Budget minimal : 1000 caractères")
         repos, candidates, omitted, warnings, projects = [], [], [], [], set()
-        for path in repositories:
-            repo = _Repository(path)
+        for repo in repositories:
             try:
                 manifest = json.loads(repo.read("docs/context.json")[0])
                 if manifest["schema"] != 1 or not isinstance(manifest["documents"], list):
@@ -186,7 +202,7 @@ class AIContextBuilder:
                             warnings.append(f"Document commun divergent : {name}. Versions conservées séparément ; vérifier avant patch.")
                         candidates.append((bool(spec.get("shared")), item))
             except (KeyError, TypeError, json.JSONDecodeError) as exc:
-                raise ContextBuildError(f"Manifeste invalide : {path}") from exc
+                raise ContextBuildError(f"Manifeste invalide : {repo.path}") from exc
         if not repos:
             raise ContextBuildError("Au moins un dépôt est requis")
         if diagnostic and not any(s.sources[0].selection == f"ligne {diagnostic}" for _, s in candidates):

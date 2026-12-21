@@ -18,11 +18,24 @@ python3 tools/build_ia_context.py --repo ~/github/MasterLib --repo ~/github/rein
 
 La sortie est `build/ia_context/agent_ia.md` dans le premier dépôt ; `--json` ajoute `agent_ia.json`, `--timestamped` une copie Markdown datée UTC. Fichiers ignorés par Git. `--max-chars` (65 000 par défaut) borne l'export Markdown en caractères, métadonnées incluses ; il n'est pas un compteur de tokens. Une source facultative est omise intégralement si le budget manque ; une source obligatoire qui ne tient pas provoque une erreur. La liste des omissions est indiquée. JSON expose les données structurées et n'a pas la même taille que Markdown. `AGENTS.md` est le point d'entrée statique versionné ; `agent_ia.md` est un résultat, jamais une autorité de modification des règles.
 
-21/12/2026 — P0024 : les profils conjoints D09 et D17 dépassent déjà le budget de 65 000 caractères avec P0023. Utiliser le dépôt propriétaire seul ou augmenter explicitement le budget (75 000 vérifiés sur les deux profils). Pour D05, le cadrage détaillé D05f.4 peut être omis si le budget manque : lire la fiche web au SHA indiqué ; le carnet en contient le résumé. D22 sélectionne obligatoirement le cadrage de purge. Les règles et preuves obligatoires restent requises.
+21/12/2026 — P0024 : les profils conjoints D09 et D17 dépassent déjà le budget de 65 000 caractères avec P0023. Utiliser le dépôt propriétaire seul ou augmenter explicitement le budget (75 000 vérifiés sur les deux profils). Pour D05, le cadrage détaillé D05f.4 peut être omis si le budget manque : lire la fiche web au SHA indiqué ; le carnet en contient le résumé. D22 sélectionne obligatoirement le cadrage de purge. Les règles et preuves obligatoires restent requises. P0026 : même limite pour le profil conjoint D19, utiliser 75 000 caractères ou les deux sorties séparées (65 000 chacune).
 
 ## D19a — Adaptateur job et contextes
 
-21/12/2026 — Cadrage D05f.4b (P0026 prévisionnel), avancé avant D09b sans modifier le socle de D09a. Non implémenté. `master context` produit deux fichiers Markdown séparés, un pour MasterLib et un pour l'APP_CORE actif ; le CLI, le diagnostic global et l'app_core autorisée passent par le même job déclaré. Aucun choix de dépôt arbitraire depuis le web. Résoudre les racines depuis le projet confirmé et l'installation effective ; si un dépôt/document Git est absent (roue installée sans checkout, par exemple), l'indiquer explicitement, sans inventer de provenance ni scanner des répertoires arbitraires. Figer les SHA au début ; les modifications locales signalées, pas intégrées. Conserver le script autonome et AIContextBuilder ; utiliser les contrats génériques de MasterModule, MasterService et MasterBus, supervision MasterKernel. Artefacts protégés, résultats/annulation et tests locaux réels.
+21/12/2026 — P0026 proposé : module déclaratif `context` (nom MasterContext), commande par défaut `context.build`, `src/mastermodule/module/module_ai_context/`. Adaptateur léger du moteur existant, aucun changement Kernel/Bus/Service/CLI/Controller. Le runtime lance le job dans le cwd de l'APP_CORE confirmé ; l'autre racine provient exclusivement du checkout fournissant le module et le moteur exécutés. Aucun chemin source ou sortie arbitraire dans le manifeste. Git et les manifestes documentaires réguliers au HEAD des deux racines sont requis ; une roue installée sans checkout, un dépôt manquant, un budget obligatoire insuffisant ou une identité MasterLib non confirmée donnent FAILED explicite, sans succès partiel.
+
+```bash
+master context
+master context --max-chars 75000
+master help context
+# Autonome, depuis le clone MasterLib, sans installation ni noyau :
+python3 src/mastermodule/module/module_ai_context/main.py --app-root ~/github/reinerouge --output /chemin/dossier-existant
+```
+
+- Budget indépendant de 65 000 caractères par MD (1000–250000, pas des tokens). `AIContextBuilder.build_separate` fige les deux HEAD avant lecture, puis réutilise le même assemblage sans mélange des sources. Les modifications locales sont signalées/ignorées ; les fichiers contiennent la provenance, omissions et avertissements. La commande autonome historique `tools/build_ia_context.py` et ses profils restent inchangés.
+- Exactement deux artefacts sur succès : `context_masterlib.md`, `context_app_core.md` dans le dossier du job `data/reports/context/<job_id>/` (workspace local). Copie CLI générique sous `tmp/module/context/<job_id>/`, avec permissions 0600. Création exclusive, refus d'écrasement/de lien ; pas de copie CLI en FAILED/CANCELLED. En cas d'interruption brutale, d'éventuels résidus ne sont pas un résultat confirmé (rétention D18/D22).
+- En mode programmatique, utiliser le client public existant : `submit_job("context", "context.build", {})`, puis `wait_job(job_id)` ; les artefacts et leurs SHA, projet, dirty, taille et omissions sont retournés par le résultat terminal. Aucun texte documentaire n'est transporté sur le bus. Le profil app existant est requis, aucune permission nouvelle. Les contextes techniques locaux peuvent contenir des informations sensibles versionnées : relire avant partage ; contexte public filtré D19b distinct. P0027 réutilisera ce job ; aucun accès contextuel Web ni diagnostic global à ce stade.
+- Tests ciblés `tests/test_context_module.py` : autonomie sans installation, révisions figées, refus des chemins, fichiers privés, budget/absence de manifeste, CLI et APP_CORE authentifiée sous vrai noyau, arrêt d'un Git volontairement ralenti et résultat CANCELLED. Validation terrain attendue.
 
 ## D19b — Horizon différé après D09
 
@@ -54,4 +67,10 @@ Après D09, étudier la récupération/version des contextes publics, les permis
 
 > ["
 > Après D09, créer un adaptateur job `module_ai_context` pilotable par MasterService/MasterModule via MasterBus, exécuté et supervisé comme les autres jobs. Préserver le moteur indépendant pour l'utilisation Python directe ; définir les autorisations, entrées/artefacts, résultats, annulation et tests dans le futur chantier. Un `AIContextManager` chargé du cache ou du cycle de vie de plusieurs contextes (conversations, métier, système, exécution, technique) ou un service continu n'est à concevoir que si besoin mesuré. MasterDoc est une intégration future possible. Ne pas ajouter un deuxième cas particulier dans ModuleController avant D09.
+> "]
+
+## Historique avant P0026 (21/12/2026 — non actif)
+
+> ["
+> 21/12/2026 — Cadrage D05f.4b (P0026 prévisionnel), avancé avant D09b sans modifier le socle de D09a. Non implémenté. `master context` produit deux fichiers Markdown séparés, un pour MasterLib et un pour l'APP_CORE actif ; le CLI, le diagnostic global et l'app_core autorisée passent par le même job déclaré. Aucun choix de dépôt arbitraire depuis le web. Résoudre les racines depuis le projet confirmé et l'installation effective ; si un dépôt/document Git est absent (roue installée sans checkout, par exemple), l'indiquer explicitement, sans inventer de provenance ni scanner des répertoires arbitraires. Figer les SHA au début ; les modifications locales signalées, pas intégrées. Conserver le script autonome et AIContextBuilder ; utiliser les contrats génériques de MasterModule, MasterService et MasterBus, supervision MasterKernel. Artefacts protégés, résultats/annulation et tests locaux réels.
 > "]

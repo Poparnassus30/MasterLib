@@ -17,6 +17,12 @@ class PackagedResourcesTests(unittest.TestCase):
         manifest, directory = modules["pyreverse"]
         self.assertTrue((directory / manifest.entrypoint).is_file())
 
+    def test_context_catalog_is_available(self):
+        manifest, directory = ModuleCatalog.installed().discover()["context"]
+        self.assertTrue(manifest.job_available)
+        self.assertEqual(manifest.default_command, "context.build")
+        self.assertTrue((directory / manifest.entrypoint).is_file())
+
     def test_workspace_script_runs(self):
         with tempfile.TemporaryDirectory() as temporary:
             project = Path(temporary) / "project"

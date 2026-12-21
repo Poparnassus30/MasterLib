@@ -71,8 +71,9 @@ Le navigateur ne reçoit aucun jeton MasterBus. Les actions HTTP UML et trace so
 | D05e | Actualisation UML par demande de job | P0020 publié et validé terrain |
 | D05f.1–2 | Inventaire structurel, registre et flux sur la carte | P0021–22 publiés et validés terrain |
 | D05f.3 | Contrôle source du journal et réglages | P0023 publié et validé terrain |
-| D05f.4a | Organisation de l’IHM et actualisation locale | P0025 proposé, terrain à valider |
-| D05f.4b–c | Contextes et diagnostic commun | Cadrage P0024, non implémenté |
+| D05f.4a | Organisation de l’IHM et actualisation locale | P0025 publié, terrain observé |
+| D05f.4b | Contextes versionnés | P0026 proposé, job supervisé et CLI/app_core |
+| D05f.4c | Diagnostic commun | P0027 prévisionnel, non implémenté |
 
 Le graphe Pyreverse décrit les relations du code analysé. Le registre décrit
 les éléments observés à l’exécution. Les traces MasterBus décrivent les échanges
@@ -229,7 +230,7 @@ P0022 publié et validé terrain (19/19 Python ; job CLI COMPLETED, captures de 
 
 21/12/2026 — Accord sur un mécanisme commun, cadrage à développer en trois patchs. Pas de fonctionnalité nouvelle apportée par P0024.
 
-### D05f.4a — organisation IHM (P0025 proposé)
+### D05f.4a — organisation IHM (P0025 publié)
 
 Titre de l'application active conservé. En tête : commandes globales, puis « Diagnostic général » (OFF : une ligne ; ON : panneau de progression). Le registre local devient une rubrique repliable avec ses propres contrôles d'actualisation manuelle et automatique, synthèse instance compacte en grille de plusieurs colonnes sans perte d'information (application, noyau, PID, nœud, processus actifs, moniteurs Rich, CPU, RAM utilisée/totale, révision, fraîcheur) au-dessus de l'arbre détaillé. Rubriques repliables par famille : registre, modélisation, UML, incidents, performances, contextes/rapports à mesure de leur disponibilité. Modélisation avant UML. Repli = pause de lecture locale, pas arrêt du diagnostic. Ne pas présenter de commande inactive comme opérationnelle ; préserver sécurité, fonctions existantes et Rich. Vérifier DOM, états/provenance, navigation et rendu ThinkPad.
 
@@ -264,9 +265,9 @@ leurs sorties existent (P0026/27). Aucun bouton de diagnostic simulé.
   processus ou dépendance. Test DOM simulé et HTTP réel, rendu graphique ThinkPad
   à valider.
 
-### D05f.4b — contexte (P0026 prévisionnel, D19a)
+### D05f.4b — contexte (P0026 proposé, D19a)
 
-`master context` et la demande app_core autorisée utilisent le même job déclaré de MasterContext ; deux fichiers Markdown distincts, sans LLM, fidèle au mécanisme existant. Voir [contrat](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes). Tester vrai noyau, catalogue, CLI et app_core, périmètres, artefacts et annulation.
+P0026 propose `master context` et la demande app_core autorisée via le même job déclaré `context.build`. Les deux Markdown sont des artefacts du job, consultables par les mécanismes existants ; aucune action/export web nouvelle ici. Voir [contrat et preuves](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes).
 
 ### D05f.4c — diagnostic commun (P0027 prévisionnel)
 
@@ -374,4 +375,26 @@ D20 avant premier LLM intégré ; D19 et choix du moteur restent des chantiers s
 > 30 secondes. Une réponse conditionnelle évite de retransmettre un état inchangé.
 > | D05f.4a–c | IHM, contextes et diagnostic commun | Cadrage P0024, non implémenté |
 > ### D05f.4a — organisation IHM (P0025 prévisionnel)
+> "]
+
+## Historique avant P0026 (21/12/2026 — non actif)
+
+> ["
+> | D05f.4a | Organisation de l’IHM et actualisation locale | P0025 proposé, terrain à valider |
+> "]
+
+> ["
+> | D05f.4b–c | Contextes et diagnostic commun | Cadrage P0024, non implémenté |
+> "]
+
+> ["
+> ### D05f.4a — organisation IHM (P0025 proposé)
+> "]
+
+> ["
+> ### D05f.4b — contexte (P0026 prévisionnel, D19a)
+> "]
+
+> ["
+> `master context` et la demande app_core autorisée utilisent le même job déclaré de MasterContext ; deux fichiers Markdown distincts, sans LLM, fidèle au mécanisme existant. Voir [contrat](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes). Tester vrai noyau, catalogue, CLI et app_core, périmètres, artefacts et annulation.
 > "]

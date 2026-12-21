@@ -2,12 +2,12 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 21 décembre 2026 — P0001 à P0024 publiés ; P0025 proposé |
+| Ouverture du carnet général | 21 décembre 2026 — P0001 à P0025 publiés ; P0026 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Tag cible courant | `v0.1.0-alpha-5` — supervision web opérationnelle et socle local stabilisé ; publication conditionnée aux critères §6 |
-| Base MasterLib vérifiée | [346bfe248e7ade11e8c4600046d040732429710c](https://github.com/Poparnassus30/MasterLib/commit/346bfe248e7ade11e8c4600046d040732429710c) |
+| Base MasterLib vérifiée | [dd3c03b48a5ce8921d39b4ddcca19bab1000d6aa](https://github.com/Poparnassus30/MasterLib/commit/dd3c03b48a5ce8921d39b4ddcca19bab1000d6aa) |
 | Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
-| Chantier fonctionnel suivant | **D05f.4a / P0025** — réorganisation IHM proposée, validation terrain attendue ; puis D05f.4b/D19a (contextes) et D05f.4c (diagnostic général). |
+| Chantier fonctionnel suivant | **D05f.4b/D19a / P0026** — job MasterContext proposé, validation terrain ; puis D05f.4c/P0027 diagnostic général. |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
 2026-12-19 — Carnet propriétaire des Dxx MasterLib ; les états historiques d’intégration sont conservés. Depuis P0008-r2, les chantiers métier (notamment D16) relèvent du [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Les preuves historiques et l’archive alpha-4 restent inchangées.
@@ -34,7 +34,7 @@ Tag cible ≠ tag publié ; alpha-5/6/7 abrègent `v0.1.0-alpha-5`, `v0.1.0-alph
 | 6 | D18 | Cycle de vie des jobs | P0019 publié, validé 27/27 terrain | alpha-5 | Socle local | 9,21 s arrêt, 2 CANCELLED, 1 COMPLETED et artefacts conservés. Rétention à cadrer, livraison durable D21 distincte. |
 | 7 | D05e | Actualiser l’UML depuis l’IHM web | Validé terrain ; P0020 publié | alpha-5 | Socle local | `master web` unique, action `uml.refresh` bornée, job full supervisé, anti-doublon, état réel, conservation du graphe ; validation terrain/visuelle réussie. |
 | 7b | D05f.1–3 | Modélisation de l’application | P0021–23 publiés, validés terrain | alpha-5 | Carte du programme | Inventaire code, registre, flux, trace source OFF/ON et réglages. Limites graphiques et instrumentation D13 conservées. |
-| 7c | D05f.4a–c / D19a | Diagnostic général commun et contextes | .4a P0025 proposé, terrain attendu ; .4b–c à réaliser | alpha-5 (prévision) | Diagnostic exploitable par humain et IA | IHM compacte, `master context` (2 MD), `master diag` (2 MD + 1 ZIP), reg./UML/structure/trace/incidents/Benchmark, progression réelle, ON temporaire puis restauration, droits noyau ; [contrat proposé](../technique/masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes). |
+| 7c | D05f.4a–c / D19a | Diagnostic général commun et contextes | .4a P0025 publié, terrain observé ; .4b P0026 proposé, .4c à réaliser | alpha-5 (prévision) | Diagnostic exploitable par humain et IA | IHM compacte, `master context` (2 MD), `master diag` (2 MD + 1 ZIP), reg./UML/structure/trace/incidents/Benchmark, progression réelle, ON temporaire puis restauration, droits noyau ; [contrat proposé](../technique/masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes). |
 | 8 | D08 | Modes AUTO / MANUAL / OFF | Ouvert | alpha-5 | Socle local | Services éligibles, refus, transitions et sort des jobs actifs ; distinguer mode service/job. |
 | 9 | D09b | Pilotage automatique des modules | À réaliser — après D08 | alpha-5 | Socle local | Déclenchements autorisés après D08 ; politique et états, pas de démarrage implicite ; D09 clos après a+b. |
 | 10 | D10 | Rechargement transactionnel de la configuration | Ouvert | alpha-5 | Socle local | Nouvelle config validée avant remplacement ; ajout/retrait, erreur et correction. |
@@ -60,7 +60,7 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 
 ## 3. Ordre de travail retenu pour la reprise
 
-- **P0023 / D05f.3 publié :** contrôle source, OFF au démarrage, réglages et carte validés sur le périmètre observé. P0024 publié (cadrage, aucun code ni tag) ; P0025 proposé, terrain attendu.
+- **P0023 / D05f.3 publié :** contrôle source, OFF au démarrage, réglages et carte validés sur le périmètre observé. P0024 publié (cadrage) ; P0025 publié et captures ThinkPad acceptées ; P0026 proposé.
 - Ordre : E0009 → D17 (périmètre mesuré) → E0008 → D01 → D02 → D18 → D05e → D05f.1–3 (acquis) → D05f.4a → D05f.4b/D19a → D05f.4c → D08 → D09b → D10. D12 transversal.
 - La publication alpha-5 exige validation ou arbitrage explicite des limites §6, régression des acquis, puis archive et tag signé par Nicolas. Aucun chantier simplement différé n'est considéré résolu ; toute modification du tag cible ou de l'ordre doit être datée et motivée avec Nicolas.
 - Ensuite : D20 MasterData, puis moteur LLM et D16 ReineRouge ; aucun LLM intégré avant stockage validé. D19b après D09. D22, rétention D18 et E0013 à arbitrer séparément ; rétention et E0013 avant tag alpha-5.
@@ -104,8 +104,8 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 - [x] Valider D05f.1 : carte stable, code même non intégré, titre, navigation, légendes et panneaux (P0021).
 - [x] Valider D05f.2 : registre existant sans états inventés, flux observés sur la même carte (P0022).
 - [x] Valider D05f.3 : activation à la source sans perte de fonctionnement normal, réglages et mesure sur périmètre observé (P0023 publié).
-- [ ] D05f.4a : P0025 proposé — panneaux repliables, synthèse registre compacte et actualisation locale ; valider terrain (repli/reprise, navigation UML et trace, fraîcheur et Rich).
-- [ ] D05f.4b/D19a : `master context` et demande app_core supervisés, deux contextes versionnés.
+- [x] D05f.4a : P0025 publié — organisation du registre, modèle et trace observée sur ThinkPad ; Nicolas accepte la poursuite. Les scénarios détaillés de repli/reprise restent distincts des captures.
+- [ ] D05f.4b/D19a : P0026 proposé — job déclaré context, deux MD versionnés, tests isolés CLI/app_core/annulation ; terrain et publication attendus.
 - [ ] D05f.4c : `master diag`, même mécanisme web/CLI/app_core, trois fichiers, progression, restauration et erreurs explicites.
 - [ ] Valider D08, D09b et D10 ; consolider les preuves D12. Toute exclusion du périmètre alpha-5 nécessite un report daté et accepté par Nicolas.
 - [ ] Vérifier les contrats et la supervision validés, l'installation, les droits locaux, les artefacts et fichiers générés à publier.
@@ -113,12 +113,12 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 
 ## 7. Point de reprise
 
-21 décembre 2026 — P0024 documentaire publié/vérifié. P0025 (D05f.4a IHM) proposé ; valider sur ThinkPad puis P0026 (D05f.4b/D19a contextes), P0027 (D05f.4c diagnostic complet), numéros suivants prévisionnels. Puis D08 → D09b → D10, D12 transversal ; D22 purge à cadrer, rétention D18 et E0013 à arbitrer avant alpha-5. LLM après D20.
+21 décembre 2026 — P0025 publié/vérifié ; P0026 proposé (D05f.4b/D19a), validation ThinkPad puis P0027 (D05f.4c diagnostic complet). Puis D08 → D09b → D10, D12 transversal ; D22 purge à cadrer, rétention D18 et E0013 à arbitrer avant alpha-5. LLM après D20.
 
 ## 8. D05f.4 — découpage prévisionnel (21/12/2026)
 
-- P0025 / .4a proposé : ergonomie, données de diagnostic existantes et lecture locale indépendante ; aucune commande nouvelle. Terrain avant publication.
-- P0026 / .4b (D19a) : adapter MasterContext au job générique, conserver outil autonome ; `master context` produit un MD par dépôt (MasterLib + APP_CORE).
+- P0025 / .4a publié : ergonomie et lecture locale indépendante, aucune commande nouvelle.
+- P0026 / .4b (D19a) proposé : job générique context.build, deux MD par dépôt ; terrain avant publication. Moteur autonome conservé.
 - P0027 / .4c : orchestrateur unique, `master diag` / IHM / demande métier autorisée ; registre, inventaire, UML, traces, incidents, Benchmark, contextes et rapport compilé (2 MD + ZIP). Enregistrement temporairement ON, restauration du choix antérieur. [Contrat détaillé](../technique/masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes).
 - P0028 et suivants : D08, D09b, D10 et autres selon analyse ; numéros réservés uniquement lors de la production. D22 ne déclenche aucune suppression et n'est pas ajouté aux critères alpha-5 sans arbitrage explicite. Pour chaque lot : analyse et périmètre, test ciblé et régression, publication signée Nicolas.
 
@@ -717,4 +717,46 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 > - [ ] D05f.4a : panneaux repliables, synthèse registre compacte et actualisation locale, sans régression.
 > 21 décembre 2026 — P0023 publié/vérifié. P0024 documentaire : préparer P0025 (D05f.4a IHM), P0026 (D05f.4b/D19a contextes), P0027 (D05f.4c diagnostic complet), numéros prévisionnels. Puis D08 → D09b → D10, D12 transversal ; D22 purge à cadrer, rétention D18 et E0013 à arbitrer avant alpha-5. LLM après D20.
 > - P0025 / .4a : ergonomie et regroupement des informations de diagnostic ; aucune commande nouvelle.
+> "]
+
+## Historique avant P0026 (21/12/2026 — non actif)
+
+> ["
+> | Ouverture du carnet général | 21 décembre 2026 — P0001 à P0024 publiés ; P0025 proposé |
+> "]
+
+> ["
+> | Base MasterLib vérifiée | [346bfe248e7ade11e8c4600046d040732429710c](https://github.com/Poparnassus30/MasterLib/commit/346bfe248e7ade11e8c4600046d040732429710c) |
+> "]
+
+> ["
+> | Chantier fonctionnel suivant | **D05f.4a / P0025** — réorganisation IHM proposée, validation terrain attendue ; puis D05f.4b/D19a (contextes) et D05f.4c (diagnostic général). |
+> "]
+
+> ["
+> | 7c | D05f.4a–c / D19a | Diagnostic général commun et contextes | .4a P0025 proposé, terrain attendu ; .4b–c à réaliser | alpha-5 (prévision) | Diagnostic exploitable par humain et IA | IHM compacte, `master context` (2 MD), `master diag` (2 MD + 1 ZIP), reg./UML/structure/trace/incidents/Benchmark, progression réelle, ON temporaire puis restauration, droits noyau ; [contrat proposé](../technique/masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes). |
+> "]
+
+> ["
+> - **P0023 / D05f.3 publié :** contrôle source, OFF au démarrage, réglages et carte validés sur le périmètre observé. P0024 publié (cadrage, aucun code ni tag) ; P0025 proposé, terrain attendu.
+> "]
+
+> ["
+> - [ ] D05f.4a : P0025 proposé — panneaux repliables, synthèse registre compacte et actualisation locale ; valider terrain (repli/reprise, navigation UML et trace, fraîcheur et Rich).
+> "]
+
+> ["
+> - [ ] D05f.4b/D19a : `master context` et demande app_core supervisés, deux contextes versionnés.
+> "]
+
+> ["
+> 21 décembre 2026 — P0024 documentaire publié/vérifié. P0025 (D05f.4a IHM) proposé ; valider sur ThinkPad puis P0026 (D05f.4b/D19a contextes), P0027 (D05f.4c diagnostic complet), numéros suivants prévisionnels. Puis D08 → D09b → D10, D12 transversal ; D22 purge à cadrer, rétention D18 et E0013 à arbitrer avant alpha-5. LLM après D20.
+> "]
+
+> ["
+> - P0025 / .4a proposé : ergonomie, données de diagnostic existantes et lecture locale indépendante ; aucune commande nouvelle. Terrain avant publication.
+> "]
+
+> ["
+> - P0026 / .4b (D19a) : adapter MasterContext au job générique, conserver outil autonome ; `master context` produit un MD par dépôt (MasterLib + APP_CORE).
 > "]

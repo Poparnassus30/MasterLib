@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "module_id": "context",
+  "name": "MasterContext",
+  "version": "1.0",
+  "execution_mode": "job",
+  "entrypoint": "main.py",
+  "description": "Génère les contextes documentaires versionnés de MasterLib et du projet actif.",
+  "capabilities": ["context.markdown", "git.provenance"],
+  "default_command": "context.build",
+  "commands": [
+    {
+      "name": "context.build",
+      "description": "Deux contextes Markdown distincts, depuis les racines Git du socle et du projet actif.",
+      "copy_artifacts": true,
+      "arguments": [
+        {
+          "name": "max_chars",
+          "type": "integer",
+          "default": 65000,
+          "minimum": 1000,
+          "maximum": 250000,
+          "help": "Budget de caractères par fichier Markdown (pas de tokens)"
+        }
+      ]
+    }
+  ]
+}
