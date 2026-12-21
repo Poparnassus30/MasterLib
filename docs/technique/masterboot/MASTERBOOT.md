@@ -26,3 +26,14 @@ Ce tableau ne consulte pas l'instance active : « disponible » signifie que le 
 20/12/2026 — D18/P0019 : après un job accepté, une rupture de réception déclenche la consultation de statut existante via MasterService. Le CLI distingue refus de demande, résultat confirmé COMPLETED/FAILED/CANCELLED, et résultat final non confirmé ; le code de sortie non nul ne prouve pas l'échec métier. Copie utilisateur uniquement sur COMPLETED avec artefacts valides ; aucune nouvelle commande. [Preuves D18](../mastermodule/MASTERMODULE.md#d18--annulation-et-résultat-terminal).
 
 20/12/2026 — D05e/P0020 : `master web` reste l'unique point d'entrée ; le lien privé local donne accès à la supervision et à la seule action UML autorisée. CLI, Rich et copie utilisateur des jobs manuels inchangés.
+
+## D22 — Purge locale proposée
+
+21/12/2026 — Nicolas souhaite une future commande simple `master purge` pour nettoyer tous les fichiers générés par MasterLib sur l'instance ciblée. Cadrage proposé, ni commande disponible ni purge effectuée. D22 lié à D18 (rétention), D15 (exclusions) et E0013 (résidus d'arrêt), mais ne les clôt pas.
+
+- Inventorier et classifier les chemins effectivement produits par le socle : logs, répertoires tmp, rapports de modules (UML, Benchmark), contextes, ZIP de diagnostic, caches et résidus runtime appartenant à l'instance. Définir une liste explicite de familles/chemins autorisés et leur provenance ; aucune suppression globale aveugle de `data/`, ni hypothèse qu'un fichier ignoré par Git est supprimable.
+- Préserver systématiquement source, Git, docs/archives versionnées, configuration/secrets, identité locale et clefs, dépendances/venv, données métier/persistantes et fichiers d'origine ambiguë. Une purge d'artefacts diagnostiques peut supprimer des preuves : annoncer les chemins, nombres et volumes et demander confirmation explicite ; possibilité de prévisualisation à définir.
+- CLI manuel local sur projet explicitement résolu. Proposition initiale : instance arrêtée et état vérifié ; refuser instance active ou indéterminée, verrouiller la concurrence avec start. Ne pas suivre les symlinks, traverser les limites de chemins/montages ni toucher à un autre projet ; permissions minimales. Pas de purge automatique, pas de pouvoir destructif web/app_core/LLM par défaut. Les résidus runtime ne doivent pas masquer E0013.
+- Tester sur instance jetable : nettoyage exhaustif des seules familles approuvées, préservation de données/config/identité/Git, refus actif et chemins hostiles, idempotence, interruption et erreurs partielles explicites, redémarrage fonctionnel. Choix de rétention, exclusions, confirmation et emplacement dans le calendrier à valider avant code.
+
+Autres commandes prévues (D05f.4) : `master context` et `master diag` ; demande des fonctions supervisées plutôt qu'exécution métier par le CLI. Voir [diagnostic commun](../masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes).

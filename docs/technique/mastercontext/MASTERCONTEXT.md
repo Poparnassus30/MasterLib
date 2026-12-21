@@ -18,11 +18,17 @@ python3 tools/build_ia_context.py --repo ~/github/MasterLib --repo ~/github/rein
 
 La sortie est `build/ia_context/agent_ia.md` dans le premier dépôt ; `--json` ajoute `agent_ia.json`, `--timestamped` une copie Markdown datée UTC. Fichiers ignorés par Git. `--max-chars` (65 000 par défaut) borne l'export Markdown en caractères, métadonnées incluses ; il n'est pas un compteur de tokens. Une source facultative est omise intégralement si le budget manque ; une source obligatoire qui ne tient pas provoque une erreur. La liste des omissions est indiquée. JSON expose les données structurées et n'a pas la même taille que Markdown. `AGENTS.md` est le point d'entrée statique versionné ; `agent_ia.md` est un résultat, jamais une autorité de modification des règles.
 
-## Horizon D19 (différé)
+21/12/2026 — P0024 : les profils conjoints D09 et D17 dépassent déjà le budget de 65 000 caractères avec P0023. Utiliser le dépôt propriétaire seul ou augmenter explicitement le budget (75 000 vérifiés sur les deux profils). Pour D05, le cadrage détaillé D05f.4 peut être omis si le budget manque : lire la fiche web au SHA indiqué ; le carnet en contient le résumé. D22 sélectionne obligatoirement le cadrage de purge. Les règles et preuves obligatoires restent requises.
+
+## D19a — Adaptateur job et contextes
+
+21/12/2026 — Cadrage D05f.4b (P0026 prévisionnel), avancé avant D09b sans modifier le socle de D09a. Non implémenté. `master context` produit deux fichiers Markdown séparés, un pour MasterLib et un pour l'APP_CORE actif ; le CLI, le diagnostic global et l'app_core autorisée passent par le même job déclaré. Aucun choix de dépôt arbitraire depuis le web. Résoudre les racines depuis le projet confirmé et l'installation effective ; si un dépôt/document Git est absent (roue installée sans checkout, par exemple), l'indiquer explicitement, sans inventer de provenance ni scanner des répertoires arbitraires. Figer les SHA au début ; les modifications locales signalées, pas intégrées. Conserver le script autonome et AIContextBuilder ; utiliser les contrats génériques de MasterModule, MasterService et MasterBus, supervision MasterKernel. Artefacts protégés, résultats/annulation et tests locaux réels.
+
+## D19b — Horizon différé après D09
 
 Prévoir un contexte public pour app_core, issu d’une version identifiée du socle, conforme au [contrat app_core](../../methodes/REGLES_APP_CORE.md) ; récupération programmatique et sélection des informations selon les permissions à concevoir. Ne pas exposer les diagnostics internes, ni confondre contexte et autorisations.
 
-Après D09, créer un adaptateur job `module_ai_context` pilotable par MasterService/MasterModule via MasterBus, exécuté et supervisé comme les autres jobs. Préserver le moteur indépendant pour l'utilisation Python directe ; définir les autorisations, entrées/artefacts, résultats, annulation et tests dans le futur chantier. Un `AIContextManager` chargé du cache ou du cycle de vie de plusieurs contextes (conversations, métier, système, exécution, technique) ou un service continu n'est à concevoir que si besoin mesuré. MasterDoc est une intégration future possible. Ne pas ajouter un deuxième cas particulier dans ModuleController avant D09.
+Après D09, étudier la récupération/version des contextes publics, les permissions et un éventuel AIContextManager (cache, cycle de vie de plusieurs contextes) ou service continu seulement si besoin mesuré. MasterDoc reste une intégration future possible. Ne pas dupliquer le moteur documentaire dans le contrôleur.
 
 ## Historique P0005 — description d'origine
 
@@ -38,4 +44,14 @@ Après D09, créer un adaptateur job `module_ai_context` pilotable par MasterSer
 
 > ["
 > Chaque dépôt contient `docs/context.json` (schéma 1, nom de projet, sources Markdown déclarées, priorité 0–3, obligatoire ou facultatif, sélection de sections/événements/lignes et diagnostics associés). Priorité 0 : méthodes et règles ; 1 : état, preuves et suivi ; 2 : architecture et index ; 3 : détail du chantier. Les sources communes identiques sont dédupliquées, leurs deux provenances conservées ; une divergence de contenu commun est signalée. Les archives, blocs historiques encadrés et fichiers hors `docs/` ne sont pas inclus. Les documents sont lus au `HEAD` de chaque dépôt, les modifications locales sont signalées et ignorées. Aucune commande issue du Markdown n'est exécutée, aucune source n'est générée ou réécrite, aucun secret/log/code ni accès réseau inclus par recherche automatique. Relire le contenu avant de le transmettre : un document versionné peut lui-même contenir des informations sensibles. Depuis P0006, les niveaux global et chantier de la cartographie sont obligatoires, son tableau des composants est facultatif pour laisser de la place aux éléments ciblés.
+> "]
+
+## Historique avant P0024 (21/12/2026 — non actif)
+
+> ["
+> ## Horizon D19 (différé)
+> "]
+
+> ["
+> Après D09, créer un adaptateur job `module_ai_context` pilotable par MasterService/MasterModule via MasterBus, exécuté et supervisé comme les autres jobs. Préserver le moteur indépendant pour l'utilisation Python directe ; définir les autorisations, entrées/artefacts, résultats, annulation et tests dans le futur chantier. Un `AIContextManager` chargé du cache ou du cycle de vie de plusieurs contextes (conversations, métier, système, exécution, technique) ou un service continu n'est à concevoir que si besoin mesuré. MasterDoc est une intégration future possible. Ne pas ajouter un deuxième cas particulier dans ModuleController avant D09.
 > "]

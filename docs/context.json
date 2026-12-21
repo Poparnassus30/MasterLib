@@ -64,6 +64,19 @@
       "count": 2
     },
     {
+      "path": "docs/technique/masterihm/MASTERIHM_WEB.md",
+      "priority": 1,
+      "required": false,
+      "shared": false,
+      "mode": "headings",
+      "headings": [
+        "D05f.4 — Diagnostic"
+      ],
+      "diagnostics": [
+        "D05"
+      ]
+    },
+    {
       "path": "docs/suivi/SUIVI_VERSIONS.md",
       "priority": 1,
       "required": false,
@@ -123,7 +136,8 @@
         "D18",
         "D19",
         "D20",
-        "D21"
+        "D21",
+        "D22"
       ]
     },
     {
@@ -358,6 +372,19 @@
       ],
       "diagnostics": [
         "D21"
+      ]
+    },
+    {
+      "path": "docs/technique/masterboot/MASTERBOOT.md",
+      "priority": 3,
+      "required": true,
+      "shared": false,
+      "mode": "headings",
+      "headings": [
+        "D22 — Purge"
+      ],
+      "diagnostics": [
+        "D22"
       ]
     }
   ]

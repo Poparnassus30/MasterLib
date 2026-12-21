@@ -69,7 +69,8 @@ Le navigateur ne reçoit aucun jeton MasterBus. Les actions HTTP UML et trace so
 | D05d | Échanges observés sur MasterBus, horodatage et animation activable | Publié et validé sur le périmètre observé |
 | D05e | Actualisation UML par demande de job | P0020 publié et validé terrain |
 | D05f.1–2 | Inventaire structurel, registre et flux sur la carte | P0021–22 publiés et validés terrain |
-| D05f.3 | Contrôle source du journal et réglages | P0023 proposé, validation terrain attendue |
+| D05f.3 | Contrôle source du journal et réglages | P0023 publié et validé terrain |
+| D05f.4a–c | IHM, contextes et diagnostic commun | Cadrage P0024, non implémenté |
 
 Le graphe Pyreverse décrit les relations du code analysé. Le registre décrit
 les éléments observés à l’exécution. Les traces MasterBus décrivent les échanges
@@ -220,7 +221,31 @@ P0022 publié et validé terrain (19/19 Python ; job CLI COMPLETED, captures de 
 - Tests IPC/HTTP et DOM : autorisations, OFF/ON/OFF sans reconnexion des clients, deux relances broker, journal vide, file pleine inchangée, générations et réglages. Benchmark comparatif distinct du débit/rendu navigateur. Terrain attendu : activer, lancer un job, couper, vérifier le registre et UML opérationnels puis ouvrir un second onglet ; vérifier OFF/ON et réglages, tester repli et reprise. Voir [Benchmark](../mastermodule/benchmark/BENCHMARK.md).
 - Nouveau module conforme : le runtime MasterModule enveloppe déjà execute par bus.processing, et le broker trace le routage pour tous les destinataires. Le résultat réel et les états de job restent dans le registre/résultats. Les méthodes internes, KernelBus et les traitements app_core non instrumentés ne sont pas automatiquement observés : D13 instrumentation ciblée, activable et mesurée plutôt que code de trace dupliqué dans chaque classe. À terme, analyse LLM après D20, à partir de la structure complète, du code versionné, états, traces, incidents et Benchmark ; aucune action non autorisée. Outils à la demande : Pyreverse, Benchmark, contexte et futurs modules, via admission existante ; pas de nouvelle commande générique depuis cette carte.
 
-### Horizon LLM — complément d'idée, non engagé
+21/12/2026 — P0023 publié : captures ThinkPad, trace ON avec filtre supervision, fenêtres et cadence, jobs CLI/UML effectifs ; 158 fichiers, 102 classes, 705 fonctions/méthodes, aucune entrée non associée sur les captures et aucun incident récent dans Rich. Certaines flèches restent visuellement masquées par les cartes ; ne pas assimiler une absence de flèche à une absence de message.
+
+## D05f.4 — Diagnostic général et contextes
+
+21/12/2026 — Accord sur un mécanisme commun, cadrage à développer en trois patchs. Pas de fonctionnalité nouvelle apportée par P0024.
+
+### D05f.4a — organisation IHM (P0025 prévisionnel)
+
+Titre de l'application active conservé. En tête : commandes globales, puis « Diagnostic général » (OFF : une ligne ; ON : panneau de progression). Le registre local devient une rubrique repliable avec ses propres contrôles d'actualisation manuelle et automatique, synthèse instance compacte en grille de plusieurs colonnes sans perte d'information (application, noyau, PID, nœud, processus actifs, moniteurs Rich, CPU, RAM utilisée/totale, révision, fraîcheur) au-dessus de l'arbre détaillé. Rubriques repliables par famille : registre, modélisation, UML, incidents, performances, contextes/rapports à mesure de leur disponibilité. Modélisation avant UML. Repli = pause de lecture locale, pas arrêt du diagnostic. Ne pas présenter de commande inactive comme opérationnelle ; préserver sécurité, fonctions existantes et Rich. Vérifier DOM, états/provenance, navigation et rendu ThinkPad.
+
+### D05f.4b — contexte (P0026 prévisionnel, D19a)
+
+`master context` et la demande app_core autorisée utilisent le même job déclaré de MasterContext ; deux fichiers Markdown distincts, sans LLM, fidèle au mécanisme existant. Voir [contrat](../mastercontext/MASTERCONTEXT.md#d19a--adaptateur-job-et-contextes). Tester vrai noyau, catalogue, CLI et app_core, périmètres, artefacts et annulation.
+
+### D05f.4c — diagnostic commun (P0027 prévisionnel)
+
+`master diag` lance un diagnostic complet de l'instance active ; le bouton web « Diagnostic général » demande exactement la même action et l'app_core peut la demander par contrat autorisé. L'IHM ne lance ni shell ni processus de collecte : demande dédiée authentifiée via MasterService/MasterBus, décision et supervision MasterKernel. Un coordinateur de diagnostic avec identifiant/corrélation commun orchestre les jobs déclarés (Pyreverse full, MasterContext, Benchmark et futurs outils explicitement admis) ; éviter de bloquer un créneau de job en attendant ses propres sous-jobs. Anti-doublon et délai borné. Aucun lancement arbitraire de module ni demande de chemin libre depuis le web.
+
+- Début : instantané avant charge, identité d'instance, versions/commits, état local et sources utilisées ; démarrer toutes les familles d'observation nécessaires et la trace source ON, sans effacer le journal si déjà ON. Réserver le contrôle de trace pendant la collecte (conflits signalés). Collecter progressivement la trace corrélée (anneau 4096, générations, sauts/pertes et limites visibles), les incidents et évolutions du registre ; capturer structure et références de composants. Ne pas inventer d'observation des fonctions internes.
+- Exécuter les vrais jobs déclarés : UML classes/paquets DOT pour les deux sources, manifestes et artefacts ; contextes séparés ; Benchmark réel avec mesures initiales au repos, pendant charge diagnostique et retour au repos, distinguer charge du diagnostic et fonctionnement normal. Capturer état final et erreurs. Rétablir l'état de trace et les réglages d'observation antérieurs après succès, échec ou annulation, sans passage OFF si déjà ON. Reprise broker : générations et pertes explicites ; nouveau noyau démarre OFF. Ne pas promettre récupération de données perdues lors d'un crash.
+- Sorties proposées : exactement trois fichiers utilisateurs par diagnostic, `context_masterlib.md`, `context_app_core.md`, `diagnostic.zip`. ZIP : synthèse lisible, manifeste d'identité/provenance/horodatage, état initial/final du registre et métriques, incidents, inventaire structurel complet, liaisons et flux observés, traces bornées avec lacunes, résultats Benchmark et UML DOT/SVG existants ; résultats et limites de chaque étape. Inclure toutes les familles disponibles, pas tous les fichiers du disque. Écarter secrets, jetons, données métier sensibles, payloads et logs bruts ; filtrer et borner les exports, téléchargement local autorisé uniquement et conservation selon D18/D22. Signaler toute sortie manquante ou erreur, ne pas annoncer un succès complet si partiel.
+- IHM : suivre le vrai diagnostic en cours, y compris lancé par CLI/app_core. Déplier le panneau quand ON, montrer étapes (attente/en cours/résultat/erreur), identifiants de jobs, durées et artefacts disponibles ; activer les observations nécessaires, afficher sans inventer de progression. OFF hors session = une ligne ; distinguer repli, demande d'annulation et état terminal confirmé par le noyau. Annulation/échec conserve résultat partiel et restaure les choix précédents ; aucun contrôle de trace concurrent ne doit être écrasé silencieusement.
+- Validation : trois points d'entrée et même contrat, un seul diagnostic concurrent, états/progression réellement issus du registre et des jobs, contrôle de trace initialement ON et OFF, interruption/reprise/arrêt, échecs partiels, sécurité/redaction, cohérence des fichiers et mesures, regression UML/Rich et consommation de ressources. Les paramètres de durée, format du manifeste, droits et rétention devront être fixés avant implémentation.
+
+## Horizon LLM — complément d'idée, non engagé
 
 Fournir au futur LLM/cortex spécialisé une vue croisée du code versionné et du
 manifeste Pyreverse (statique), du snapshot du registre (état), des traces bornées
@@ -299,4 +324,10 @@ D20 avant premier LLM intégré ; D19 et choix du moteur restent des chantiers s
 >
 > Le contrôle d'observation suspend le lecteur et l'animation du navigateur (panneau fermé/onglet masqué : pause avec curseur conservé ; désactivation : réinitialisation de la vue). Le journal du broker reste actif : **D05f.3/P0023** traitera l'arrêt à la source et les mesures. Pas de modification des boîtes, de la sécurité, des règles d'admission, de Pyreverse ou de ReineRouge.
 >
+> "]
+
+## Historique avant P0024 (21/12/2026 — non actif)
+
+> ["
+> | D05f.3 | Contrôle source du journal et réglages | P0023 proposé, validation terrain attendue |
 > "]

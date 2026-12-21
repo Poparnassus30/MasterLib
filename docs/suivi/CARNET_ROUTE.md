@@ -2,12 +2,12 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 21 décembre 2026 — P0001 à P0022 publiés ; P0023 proposé |
+| Ouverture du carnet général | 21 décembre 2026 — P0001 à P0023 publiés ; P0024 documentaire proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Tag cible courant | `v0.1.0-alpha-5` — supervision web opérationnelle et socle local stabilisé ; publication conditionnée aux critères §6 |
-| Base MasterLib vérifiée | [9a0b4fff33931e293a45b31bb68118bbf2858769](https://github.com/Poparnassus30/MasterLib/commit/9a0b4fff33931e293a45b31bb68118bbf2858769) |
+| Base MasterLib vérifiée | [526b568a2d291fbfc5410d6798c2fa13cd4acea4](https://github.com/Poparnassus30/MasterLib/commit/526b568a2d291fbfc5410d6798c2fa13cd4acea4) |
 | Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
-| Chantier fonctionnel suivant | **D05f.3 / P0023** — contrôle source OFF/ON, réglages et mesure ; puis D08. Rétention D18 et E0013 à arbitrer avant alpha-5. |
+| Chantier fonctionnel suivant | **D05f.4a** — réorganisation IHM ; puis D05f.4b/D19a (contextes) et D05f.4c (diagnostic général). P0024 fixe le cadrage ; numéros suivants prévisionnels. |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
 2026-12-19 — Carnet propriétaire des Dxx MasterLib ; les états historiques d’intégration sont conservés. Depuis P0008-r2, les chantiers métier (notamment D16) relèvent du [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Les preuves historiques et l’archive alpha-4 restent inchangées.
@@ -24,44 +24,46 @@ Tag cible ≠ tag publié ; alpha-5/6/7 abrègent `v0.1.0-alpha-5`, `v0.1.0-alph
 
 | Ordre | Chantier | Description | État | Tag cible | Objectif du tag | Critère de validation / reste à faire |
 | --- | --- | --- | --- | --- | --- | --- |
-| Acquis | D05a–D05d | Supervision web, registre, UML, trace MasterBus | D05a à D05d validés visuellement et publiés | alpha-5 | Web opérationnel / socle stable | Serveur local, registre, UML, trace validés ; conserver Rich. |
-| Acquis | D09a | Contrat générique des modules | Validé et publié | alpha-5 | Web opérationnel / socle stable | P0009–P0011 : Pyreverse et Benchmark autonomes/manuels ; pilotage programmatique isolé ; aide dynamique validée. |
-| 1 | E0009 | Comptage du registre par Benchmark | Corrigé, validé terrain et publié (P0014) | alpha-5 | Web opérationnel / socle stable | 17/17 tests ThinkPad ; D17.8 concorde avec le registre réel (37 entrées finales). Les anciens compteurs D17.6 restent invalides. |
-| 2 | D17 | Campagne de performance | Validé sur le périmètre mesuré ; consolidation P0015-r2 publiée | alpha-5 | Web opérationnel / socle stable | D17.1–D17.12 : référence nominale, jobs, registre, trace bornée, 3 IHM avec trace, endurance 10 min, boîte IPC pleine et reprise. [Preuves et limites](../technique/mastermodule/benchmark/BENCHMARK.md#p0015--compléments-terrain-d178-à-d1712). Pas de correctif runtime justifié ; limites conservées §4. |
-| 3 | E0008 | Anomalie de lecture UML | Corrigé, validé terrain et publié (P0016) | alpha-5 | Web opérationnel / socle stable | 16/16 tests avec Python Pipx ; lecteur DOT et protections validés. |
-| 4 | D01 | Arrêt et nettoyage | Validé terrain (19/19, P0017 publié) ; E0013 distinct ouvert | alpha-5 | Web opérationnel / socle stable | 6 processus arrêtés en 8,67 s ; E0010 corrigé. Après D02, endpoint broker résiduel intermittent sans processus vivant : à traiter/arbitrer. |
-| 5 | D02 | Reprise sur incident | Validé terrain (19/19, P0018 publié) | alpha-5 | Web opérationnel / socle stable | Reprise métriques en 1,68 s ; 3 workers actifs maximum, même broker et web ; E0012 corrigé. |
-| 6 | D18 | Cycle de vie des jobs | P0019 publié, validé 27/27 terrain | alpha-5 | Web opérationnel / socle stable | 9,21 s arrêt, 2 CANCELLED, 1 COMPLETED et artefacts conservés. Rétention à cadrer, livraison durable D21 distincte. |
-| 7 | D05e | Actualiser l’UML depuis l’IHM web | Validé terrain ; P0020 publié | alpha-5 | Web opérationnel / socle stable | `master web` unique, action `uml.refresh` bornée, job full supervisé, anti-doublon, état réel, conservation du graphe ; validation terrain/visuelle réussie. |
-| 7b | D05f | Modélisation de l’application | D05f.1–2 P0021–22 validés terrain/publiés ; D05f.3 P0023 proposé | alpha-5 (proposition) | Carte du programme | P0021 inventaire code (même inactifs), navigation/titre/panneaux ; P0022 registre et flux ; P0023 ON/OFF trace source et mesure ; [cadrage D05](../technique/masterihm/MASTERIHM_WEB.md#d05f--modélisation-de-lapplication-proposée). |
-| 8 | D08 | Modes AUTO / MANUAL / OFF | Ouvert | alpha-5 | Web opérationnel / socle stable | Services éligibles, refus, transitions et sort des jobs actifs ; distinguer mode service/job. |
-| 9 | D09b | Pilotage automatique des modules | À réaliser — après D08 | alpha-5 | Web opérationnel / socle stable | Déclenchements autorisés après D08 ; politique et états, pas de démarrage implicite ; D09 clos après a+b. |
-| 10 | D10 | Rechargement transactionnel de la configuration | Ouvert | alpha-5 | Web opérationnel / socle stable | Nouvelle config validée avant remplacement ; ajout/retrait, erreur et correction. |
-| Transversal | D12 | Essais d’intégration et non-régression | Partiel — transversal | alpha-5 | Web opérationnel / socle stable | Tests pannes, droits, annulation et charge ; preuves D17/D01/D02/D18. |
-| Régression | D03 | Trace locale | Validé sur trace locale | alpha-5 | Web opérationnel / socle stable | Causalité, étapes, pertes et bornes de trace ; coût D17 et instrumentation métier séparée. |
-| Régression | D04 | Droits locaux | Validé en local ; distant différé | alpha-5 | Web opérationnel / socle stable | Droits locaux, refus, profils isolés et corrélation ; distant différé. |
-| Régression | D06 | Projection des jobs | Validé sur le parcours observé | alpha-5 | Web opérationnel / socle stable | Projection job, provenance, artefacts filtrés, UUID commun job/processus. |
-| Régression | D07 | Reconnexion locale | Validé sur la reconnexion locale | alpha-5 | Web opérationnel / socle stable | Révisions/générations, reprise rupture/saut, métriques séparées ; pas de rejeu durable garanti. |
-| Régression | D11 | Installation et packaging | Correctif publié, essai isolé réussi | alpha-5 | Web opérationnel / socle stable | Roue installée hors dépôt, démarrage et job full ; vérifier packaging lors des changements. |
-| Régression | D14 | Provenance du job full | Job full publié vérifié | alpha-5 | Web opérationnel / socle stable | Manifeste v2, deux sources, empreintes, Git et versions ; vérifier si Pyreverse change. |
-| Régression | D15 | Exclusions et identité persistante | Exclusions publiées, job validé | alpha-5 | Web opérationnel / socle stable | Exclusions RR ; historique Git conservé, données sensibles et identité à contrôler ; pas de purge automatique. |
+| Acquis | D05a–D05d | Supervision web, registre, UML, trace MasterBus | Validés et publiés | alpha-5 | Socle local | Serveur local, registre, UML, trace validés ; conserver Rich. |
+| Acquis | D09a | Contrat générique des modules | Validé et publié | alpha-5 | Socle local | P0009–P0011 : Pyreverse et Benchmark autonomes/manuels ; pilotage programmatique isolé ; aide dynamique validée. |
+| 1 | E0009 | Comptage du registre par Benchmark | Corrigé, validé terrain et publié (P0014) | alpha-5 | Socle local | 17/17 tests ThinkPad ; D17.8 concorde avec le registre réel (37 entrées finales). Les anciens compteurs D17.6 restent invalides. |
+| 2 | D17 | Campagne de performance | Validé sur le périmètre mesuré ; consolidation P0015-r2 publiée | alpha-5 | Socle local | D17.1–12 : repos, jobs, registre, trace, 3 IHM, endurance 10 min, boîte IPC pleine/reprise. [Preuves et limites](../technique/mastermodule/benchmark/BENCHMARK.md#p0015--compléments-terrain-d178-à-d1712). Limites §4 ; pas de correctif runtime justifié. |
+| 3 | E0008 | Anomalie de lecture UML | Corrigé, validé terrain et publié (P0016) | alpha-5 | Socle local | 16/16 tests avec Python Pipx ; lecteur DOT et protections validés. |
+| 4 | D01 | Arrêt et nettoyage | Validé terrain (19/19, P0017 publié) ; E0013 distinct ouvert | alpha-5 | Socle local | 6 processus arrêtés en 8,67 s ; E0010 corrigé. Après D02, endpoint broker résiduel intermittent sans processus vivant : à traiter/arbitrer. |
+| 5 | D02 | Reprise sur incident | Validé terrain (19/19, P0018 publié) | alpha-5 | Socle local | Reprise métriques en 1,68 s ; 3 workers actifs maximum, même broker et web ; E0012 corrigé. |
+| 6 | D18 | Cycle de vie des jobs | P0019 publié, validé 27/27 terrain | alpha-5 | Socle local | 9,21 s arrêt, 2 CANCELLED, 1 COMPLETED et artefacts conservés. Rétention à cadrer, livraison durable D21 distincte. |
+| 7 | D05e | Actualiser l’UML depuis l’IHM web | Validé terrain ; P0020 publié | alpha-5 | Socle local | `master web` unique, action `uml.refresh` bornée, job full supervisé, anti-doublon, état réel, conservation du graphe ; validation terrain/visuelle réussie. |
+| 7b | D05f.1–3 | Modélisation de l’application | P0021–23 publiés, validés terrain | alpha-5 | Carte du programme | Inventaire code, registre, flux, trace source OFF/ON et réglages. Limites graphiques et instrumentation D13 conservées. |
+| 7c | D05f.4a–c / D19a | Diagnostic général commun et contextes | Cadrage accepté, à réaliser | alpha-5 (prévision) | Diagnostic exploitable par humain et IA | IHM compacte, `master context` (2 MD), `master diag` (2 MD + 1 ZIP), reg./UML/structure/trace/incidents/Benchmark, progression réelle, ON temporaire puis restauration, droits noyau ; [contrat proposé](../technique/masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes). |
+| 8 | D08 | Modes AUTO / MANUAL / OFF | Ouvert | alpha-5 | Socle local | Services éligibles, refus, transitions et sort des jobs actifs ; distinguer mode service/job. |
+| 9 | D09b | Pilotage automatique des modules | À réaliser — après D08 | alpha-5 | Socle local | Déclenchements autorisés après D08 ; politique et états, pas de démarrage implicite ; D09 clos après a+b. |
+| 10 | D10 | Rechargement transactionnel de la configuration | Ouvert | alpha-5 | Socle local | Nouvelle config validée avant remplacement ; ajout/retrait, erreur et correction. |
+| Transversal | D12 | Essais d’intégration et non-régression | Partiel — transversal | alpha-5 | Socle local | Tests pannes, droits, annulation et charge ; preuves D17/D01/D02/D18. |
+| Régression | D03 | Trace locale | Validé sur trace locale | alpha-5 | Socle local | Causalité, étapes, pertes et bornes de trace ; coût D17 et instrumentation métier séparée. |
+| Régression | D04 | Droits locaux | Validé en local ; distant différé | alpha-5 | Socle local | Droits locaux, refus, profils isolés et corrélation ; distant différé. |
+| Régression | D06 | Projection des jobs | Validé sur le parcours observé | alpha-5 | Socle local | Projection job, provenance, artefacts filtrés, UUID commun job/processus. |
+| Régression | D07 | Reconnexion locale | Validé sur la reconnexion locale | alpha-5 | Socle local | Révisions/générations, reprise rupture/saut, métriques séparées ; pas de rejeu durable garanti. |
+| Régression | D11 | Installation et packaging | Correctif publié, essai isolé réussi | alpha-5 | Socle local | Roue installée hors dépôt, démarrage et job full ; vérifier packaging lors des changements. |
+| Régression | D14 | Provenance du job full | Job full publié vérifié | alpha-5 | Socle local | Manifeste v2, deux sources, empreintes, Git et versions ; vérifier si Pyreverse change. |
+| Régression | D15 | Exclusions et identité persistante | Exclusions publiées, job validé | alpha-5 | Socle local | Exclusions RR ; historique Git conservé, données sensibles et identité à contrôler ; pas de purge automatique. |
 | 11 | D20 | MasterData — stockage générique | Proposé — conception non engagée | alpha-6 (prévision) | Stockage générique fiable | Contrat générique, recherche, persistance, provenance/version, transactions/concurrence, droits, sauvegarde/restauration ; backend à choisir. Pas de politique mémoire métier. |
 | 12 | LLM générique (ID à définir) | Premier moteur LLM testable | Proposé — après D20 | alpha-7 (prévision) | Premier LLM avec mémoire | Moteur générique ; autonomie/manuel/programmatique si job ; supervision et droits. Après D20 : choix moteur ; analyse code/UML + registre + traces corrélées, faits/hypothèses, sans pilotage implicite. |
 | 13 | D16 (ReineRouge) | App core et politique de mémoire | Renvoi — métier ReineRouge | alpha-7 (prévision, MasterLib) | Première intelligence intégrée ; tag ReineRouge distinct à définir | [Propriétaire ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Mémoire métier, contexte, provenance et validation avant canonisation. |
-| Différé | D19 | AIContext — module générique | Ouvert, différé après D09 | À arbitrer après D09 | Contextes IA techniques réutilisables | AIContext en job après D09, accès programmatique par version/droits ; gestionnaire continu seulement si besoin. |
+| Différé | D19b | Gestion des contextes | D19a avancé en D05f.4b ; suite différée après D09 | À arbitrer après D09 | Contextes IA réutilisables | Contexte public filtré, cache/gestionnaire continu si besoin démontré ; [MasterContext](../technique/mastercontext/MASTERCONTEXT.md). |
 | Différé | D13 | Observation runtime ciblée | Ouvert, différé | Non affecté | Observation dynamique ciblée | Identité, durée de vie et liens runtime ; DOT statique distinct du runtime. |
 | Différé | D04 distant | Authentification et communication distante | Différé | Non affecté | Sécurité inter-nœuds | Identité, authentification, chiffrement et filtrage ; lot séparé. |
 | Différé | D21 | MasterBus — fiabilité de livraison | À concevoir | Avant multi-nœuds ; tag à arbitrer | Livraison maîtrisée | [Politique par type](../technique/masterbus/MASTERBUS.md#d21--étude-de-fiabilité-et-de-livraison-proposée), saturation, reprise, idempotence. |
+| Différé | D22 | `master purge` — maintenance des fichiers générés | Nouveau chantier à cadrer | À arbitrer (avant ou après alpha-5) | Nettoyage local maîtrisé | Éliminer logs, tmp et autres artefacts générés identifiés, préserver données métier/config/identité/Git. Rétention D18, exclusions D15 et E0013 liés mais distincts ; [cadrage](../technique/masterboot/MASTERBOOT.md#d22--purge-locale-proposée). |
 | Horizon | À identifier | Maintenance, nœuds, MasterChaine, cortex | Orientations — non engagées | Non affecté | Distribution et orchestration | Maintenance, identité maître/esclave, mémoire distribuée et orchestration multi-LLM ; lots à définir. |
 
 Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPERVISION_WEB.md#journal-des-commits), [archive alpha-4](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md#4-diagnostic-et-points-à-valider), [suivi des patchs](SUIVI_PATCHS.md), [erreurs](../analyse_erreur/ANALYSE_ERREUR.md) et [versions](SUIVI_VERSIONS.md).
 
 ## 3. Ordre de travail retenu pour la reprise
 
-- **P0022 / D05f.2 publié : 19/19 terrain, job Pyreverse CLI et captures. P0023 / D05f.3 proposé : OFF au démarrage (décision Nicolas).** D01/D02/D18 acquis sur périmètre mesuré ; D08 ensuite après terrain. E0013 et rétention avant alpha-5.
-- Ordre : E0009 → D17 (acquis sur périmètre mesuré) → E0008 → D01 → D02 → D18 → D05e → D05f.1 → D05f.2 → D05f.3 → D08 → D09b → D10. D12 transversal. D05e après D18 pour fiabiliser le cycle de vie avant d’ajouter une commande web. D05a–d/D09a acquis.
+- **P0023 / D05f.3 publié :** contrôle source, OFF au démarrage, réglages et carte validés sur le périmètre observé. P0024 consolide la suite ; aucun code ni tag.
+- Ordre : E0009 → D17 (périmètre mesuré) → E0008 → D01 → D02 → D18 → D05e → D05f.1–3 (acquis) → D05f.4a → D05f.4b/D19a → D05f.4c → D08 → D09b → D10. D12 transversal.
 - La publication alpha-5 exige validation ou arbitrage explicite des limites §6, régression des acquis, puis archive et tag signé par Nicolas. Aucun chantier simplement différé n'est considéré résolu ; toute modification du tag cible ou de l'ordre doit être datée et motivée avec Nicolas.
-- Ensuite : D20 MasterData (cadre et stockage minimal), puis moteur LLM et intégration D16 ReineRouge ; aucun LLM intégré avant le stockage validé. D19 reste après D09, tag à arbitrer. Les autres horizons restent identifiables, non affectés.
+- Ensuite : D20 MasterData, puis moteur LLM et D16 ReineRouge ; aucun LLM intégré avant stockage validé. D19b après D09. D22, rétention D18 et E0013 à arbitrer séparément ; rétention et E0013 avant tag alpha-5.
 - À chaque nouveau contexte IA : reprendre le tag cible, son objectif, le tableau §2 et le point §7 avant de choisir un patch. Actualiser le tableau au fil des validations ; ne déplacer ou alléger les éléments entièrement résolus qu'après archive vérifiée. Le journal Pxxxx consigne preuves et publications, pas une deuxième feuille de route.
 
 ## 4. D17 — référence locale et décision proposée
@@ -72,11 +74,11 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 
 ## 5. Horizon après stabilisation locale — non engagé
 
-- **D19 — Module AIContext (nouveau chantier, différé après D09)** : adapter le moteur autonome `AIContext` / `AIContextBuilder` à un job déclaré, pilotable via `master`, MasterService et MasterBus, supervisé par MasterKernel. Définir entrées, artefacts Markdown/JSON, accès, état terminal et tests, sans cas particulier supplémentaire dans ModuleController. Le futur `AIContextManager` ou service continu sera étudié seulement si plusieurs contextes, un cache ou une actualisation permanente le justifient. Ne pas confondre ce chantier avec P0005 (générateur autonome hors runtime).
+- **D19 — Module AIContext** : D19a avancé en D05f.4b, adaptateur du moteur existant au contrat job déclaré ; D19b après D09 (contexte public, cycle de vie/cache/service éventuel). [Fiche](../technique/mastercontext/MASTERCONTEXT.md).
 
 - **D21 — Fiabilité des messages MasterBus** : chantier issu de D17.12 et de la demande de Nicolas. Cadrer après stabilisation locale, avant flux IA critiques et déploiement multi-nœuds ; tag à arbitrer avec lui (D20 si stockage durable nécessaire). Voir [étude proposée](../technique/masterbus/MASTERBUS.md#d21--étude-de-fiabilité-et-de-livraison-proposée). Pas de changement de l’ordre alpha-5.
 
-- D05e/D05f : UML puis inventaire statique complet du périmètre, association des états existants et traces, contrôle ON/OFF ; voir [fiche D05](../technique/masterihm/MASTERIHM_WEB.md). LLM d’analyse ultérieur : expliquer le comportement à partir d’UML, registre, trace et code versionné ; D20 reste prérequis, D13 instrumentation ciblée, aucune commande implicite.
+- D05e/D05f : acquis UML, structure, registre et trace ; suite D05f.4 ci-dessous. LLM d’analyse ultérieur, D20 prérequis, D13 instrumentation ciblée, aucune commande implicite.
 - D04 distant, D13 (instrumentation ciblée), D16 (contrats métier/instrumentation de l'app) : planification séparée avec leurs limites initiales. Authentification future : YubiKey opérateur, identités nœuds, droits et attribution maître distincts ; [cadrage D04 distant](../technique/masterbus/MASTERBUS_SECURITE.md#horizon-authentification-et-identités).
 - Fondations à architecturer après le socle local : exploitation hors environnement de développement, packaging/versionnement et mise à jour contrôlée (`master update`/`upgrade` restent des points d'entrée non implémentés), identité et communication inter-nœuds, politique maître/esclave avec clef d'identité, puis MasterChaine et orchestration LLM/cortex. Ce sont des orientations du projet, pas des fonctions actuelles ni des Dxx déjà attribués. MasterLib doit rester générique ; décider et diagnostiquer chaque lot avant de lui affecter de nouveaux identifiants.
 - Les idées non retenues dans la prochaine alpha restent dans les documents spécialisés, le carnet historique et cette section. Ne pas effacer l'horizon pour réduire un lot.
@@ -101,14 +103,24 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 - [x] Valider D05e : UML actualisable, accès restreint, jobs et erreurs cohérents, consultation et Rich non régressifs.
 - [x] Valider D05f.1 : carte stable, code même non intégré, titre, navigation, légendes et panneaux (P0021).
 - [x] Valider D05f.2 : registre existant sans états inventés, flux observés sur la même carte (P0022).
-- [ ] Valider D05f.3 : activation à la source sans perte de fonctionnement normal, réglages et coût (P0023).
+- [x] Valider D05f.3 : activation à la source sans perte de fonctionnement normal, réglages et mesure sur périmètre observé (P0023 publié).
+- [ ] D05f.4a : panneaux repliables, synthèse registre compacte et actualisation locale, sans régression.
+- [ ] D05f.4b/D19a : `master context` et demande app_core supervisés, deux contextes versionnés.
+- [ ] D05f.4c : `master diag`, même mécanisme web/CLI/app_core, trois fichiers, progression, restauration et erreurs explicites.
 - [ ] Valider D08, D09b et D10 ; consolider les preuves D12. Toute exclusion du périmètre alpha-5 nécessite un report daté et accepté par Nicolas.
 - [ ] Vérifier les contrats et la supervision validés, l'installation, les droits locaux, les artefacts et fichiers générés à publier.
 - [ ] Contrôler les deux têtes `dev`, les documents communs et leurs liens, figer les archives de publication et renseigner les messages des tags signés croisés.
 
 ## 7. Point de reprise
 
-21 décembre 2026 — P0022 publié/vérifié, D05f.2 validé terrain. P0023 propose D05f.3 : OFF par défaut, commande limitée et confirmée par le noyau, relance broker conservant le dernier choix, réglages locaux. Valider sur ThinkPad puis D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
+21 décembre 2026 — P0023 publié/vérifié. P0024 documentaire : préparer P0025 (D05f.4a IHM), P0026 (D05f.4b/D19a contextes), P0027 (D05f.4c diagnostic complet), numéros prévisionnels. Puis D08 → D09b → D10, D12 transversal ; D22 purge à cadrer, rétention D18 et E0013 à arbitrer avant alpha-5. LLM après D20.
+
+## 8. D05f.4 — découpage prévisionnel (21/12/2026)
+
+- P0025 / .4a : ergonomie et regroupement des informations de diagnostic ; aucune commande nouvelle.
+- P0026 / .4b (D19a) : adapter MasterContext au job générique, conserver outil autonome ; `master context` produit un MD par dépôt (MasterLib + APP_CORE).
+- P0027 / .4c : orchestrateur unique, `master diag` / IHM / demande métier autorisée ; registre, inventaire, UML, traces, incidents, Benchmark, contextes et rapport compilé (2 MD + ZIP). Enregistrement temporairement ON, restauration du choix antérieur. [Contrat détaillé](../technique/masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes).
+- P0028 et suivants : D08, D09b, D10 et autres selon analyse ; numéros réservés uniquement lors de la production. D22 ne déclenche aucune suppression et n'est pas ajouté aux critères alpha-5 sans arbitrage explicite. Pour chaque lot : analyse et périmètre, test ciblé et régression, publication signée Nicolas.
 
 ## Historique de l’ouverture du document
 
@@ -619,4 +631,77 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 >
 > 20 décembre 2026 — P0021 publié/vérifié, D05f.1 validé terrain. P0022 propose D05f.2 (carte structurelle, états du snapshot, flux réels) ; valider terrain puis D05f.3/P0023 avant D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
 >
+> "]
+
+## Historique avant P0024 (21/12/2026 — non actif)
+
+> ["
+> 21 décembre 2026 — P0001 à P0022 publiés ; P0023 proposé
+> "]
+
+> ["
+> | Base MasterLib vérifiée | [9a0b4fff33931e293a45b31bb68118bbf2858769](https://github.com/Poparnassus30/MasterLib/commit/9a0b4fff33931e293a45b31bb68118bbf2858769) |
+> "]
+
+> ["
+> | Chantier fonctionnel suivant | **D05f.3 / P0023** — contrôle source OFF/ON, réglages et mesure ; puis D08. Rétention D18 et E0013 à arbitrer avant alpha-5. |
+> "]
+
+> ["
+> | 7b | D05f | Modélisation de l’application | D05f.1–2 P0021–22 validés terrain/publiés ; D05f.3 P0023 proposé | alpha-5 (proposition) | Carte du programme | P0021 inventaire code (même inactifs), navigation/titre/panneaux ; P0022 registre et flux ; P0023 ON/OFF trace source et mesure ; [cadrage D05](../technique/masterihm/MASTERIHM_WEB.md#d05f--modélisation-de-lapplication-proposée). |
+> "]
+
+> ["
+> | Différé | D19 | AIContext — module générique | Ouvert, différé après D09 | À arbitrer après D09 | Contextes IA techniques réutilisables | AIContext en job après D09, accès programmatique par version/droits ; gestionnaire continu seulement si besoin. |
+> "]
+
+> ["
+> - **P0022 / D05f.2 publié : 19/19 terrain, job Pyreverse CLI et captures. P0023 / D05f.3 proposé : OFF au démarrage (décision Nicolas).** D01/D02/D18 acquis sur périmètre mesuré ; D08 ensuite après terrain. E0013 et rétention avant alpha-5.
+> "]
+
+> ["
+> - Ordre : E0009 → D17 (acquis sur périmètre mesuré) → E0008 → D01 → D02 → D18 → D05e → D05f.1 → D05f.2 → D05f.3 → D08 → D09b → D10. D12 transversal. D05e après D18 pour fiabiliser le cycle de vie avant d’ajouter une commande web. D05a–d/D09a acquis.
+> "]
+
+> ["
+> - Ensuite : D20 MasterData (cadre et stockage minimal), puis moteur LLM et intégration D16 ReineRouge ; aucun LLM intégré avant le stockage validé. D19 reste après D09, tag à arbitrer. Les autres horizons restent identifiables, non affectés.
+> "]
+
+> ["
+> - **D19 — Module AIContext (nouveau chantier, différé après D09)** : adapter le moteur autonome `AIContext` / `AIContextBuilder` à un job déclaré, pilotable via `master`, MasterService et MasterBus, supervisé par MasterKernel. Définir entrées, artefacts Markdown/JSON, accès, état terminal et tests, sans cas particulier supplémentaire dans ModuleController. Le futur `AIContextManager` ou service continu sera étudié seulement si plusieurs contextes, un cache ou une actualisation permanente le justifient. Ne pas confondre ce chantier avec P0005 (générateur autonome hors runtime).
+> "]
+
+> ["
+> - D05e/D05f : UML puis inventaire statique complet du périmètre, association des états existants et traces, contrôle ON/OFF ; voir [fiche D05](../technique/masterihm/MASTERIHM_WEB.md). LLM d’analyse ultérieur : expliquer le comportement à partir d’UML, registre, trace et code versionné ; D20 reste prérequis, D13 instrumentation ciblée, aucune commande implicite.
+> "]
+
+> ["
+> - [ ] Valider D05f.3 : activation à la source sans perte de fonctionnement normal, réglages et coût (P0023).
+> "]
+
+> ["
+> 21 décembre 2026 — P0022 publié/vérifié, D05f.2 validé terrain. P0023 propose D05f.3 : OFF par défaut, commande limitée et confirmée par le noyau, relance broker conservant le dernier choix, réglages locaux. Valider sur ThinkPad puis D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
+> "]
+
+> ["
+> | Acquis | D05a–D05d | Supervision web, registre, UML, trace MasterBus | D05a à D05d validés visuellement et publiés | alpha-5 | Web opérationnel / socle stable | Serveur local, registre, UML, trace validés ; conserver Rich. |
+> | Acquis | D09a | Contrat générique des modules | Validé et publié | alpha-5 | Web opérationnel / socle stable | P0009–P0011 : Pyreverse et Benchmark autonomes/manuels ; pilotage programmatique isolé ; aide dynamique validée. |
+> | 1 | E0009 | Comptage du registre par Benchmark | Corrigé, validé terrain et publié (P0014) | alpha-5 | Web opérationnel / socle stable | 17/17 tests ThinkPad ; D17.8 concorde avec le registre réel (37 entrées finales). Les anciens compteurs D17.6 restent invalides. |
+> | 2 | D17 | Campagne de performance | Validé sur le périmètre mesuré ; consolidation P0015-r2 publiée | alpha-5 | Web opérationnel / socle stable | D17.1–D17.12 : référence nominale, jobs, registre, trace bornée, 3 IHM avec trace, endurance 10 min, boîte IPC pleine et reprise. [Preuves et limites](../technique/mastermodule/benchmark/BENCHMARK.md#p0015--compléments-terrain-d178-à-d1712). Pas de correctif runtime justifié ; limites conservées §4. |
+> | 3 | E0008 | Anomalie de lecture UML | Corrigé, validé terrain et publié (P0016) | alpha-5 | Web opérationnel / socle stable | 16/16 tests avec Python Pipx ; lecteur DOT et protections validés. |
+> | 4 | D01 | Arrêt et nettoyage | Validé terrain (19/19, P0017 publié) ; E0013 distinct ouvert | alpha-5 | Web opérationnel / socle stable | 6 processus arrêtés en 8,67 s ; E0010 corrigé. Après D02, endpoint broker résiduel intermittent sans processus vivant : à traiter/arbitrer. |
+> | 5 | D02 | Reprise sur incident | Validé terrain (19/19, P0018 publié) | alpha-5 | Web opérationnel / socle stable | Reprise métriques en 1,68 s ; 3 workers actifs maximum, même broker et web ; E0012 corrigé. |
+> | 6 | D18 | Cycle de vie des jobs | P0019 publié, validé 27/27 terrain | alpha-5 | Web opérationnel / socle stable | 9,21 s arrêt, 2 CANCELLED, 1 COMPLETED et artefacts conservés. Rétention à cadrer, livraison durable D21 distincte. |
+> | 7 | D05e | Actualiser l’UML depuis l’IHM web | Validé terrain ; P0020 publié | alpha-5 | Web opérationnel / socle stable | `master web` unique, action `uml.refresh` bornée, job full supervisé, anti-doublon, état réel, conservation du graphe ; validation terrain/visuelle réussie. |
+> | 8 | D08 | Modes AUTO / MANUAL / OFF | Ouvert | alpha-5 | Web opérationnel / socle stable | Services éligibles, refus, transitions et sort des jobs actifs ; distinguer mode service/job. |
+> | 9 | D09b | Pilotage automatique des modules | À réaliser — après D08 | alpha-5 | Web opérationnel / socle stable | Déclenchements autorisés après D08 ; politique et états, pas de démarrage implicite ; D09 clos après a+b. |
+> | 10 | D10 | Rechargement transactionnel de la configuration | Ouvert | alpha-5 | Web opérationnel / socle stable | Nouvelle config validée avant remplacement ; ajout/retrait, erreur et correction. |
+> | Transversal | D12 | Essais d’intégration et non-régression | Partiel — transversal | alpha-5 | Web opérationnel / socle stable | Tests pannes, droits, annulation et charge ; preuves D17/D01/D02/D18. |
+> | Régression | D03 | Trace locale | Validé sur trace locale | alpha-5 | Web opérationnel / socle stable | Causalité, étapes, pertes et bornes de trace ; coût D17 et instrumentation métier séparée. |
+> | Régression | D04 | Droits locaux | Validé en local ; distant différé | alpha-5 | Web opérationnel / socle stable | Droits locaux, refus, profils isolés et corrélation ; distant différé. |
+> | Régression | D06 | Projection des jobs | Validé sur le parcours observé | alpha-5 | Web opérationnel / socle stable | Projection job, provenance, artefacts filtrés, UUID commun job/processus. |
+> | Régression | D07 | Reconnexion locale | Validé sur la reconnexion locale | alpha-5 | Web opérationnel / socle stable | Révisions/générations, reprise rupture/saut, métriques séparées ; pas de rejeu durable garanti. |
+> | Régression | D11 | Installation et packaging | Correctif publié, essai isolé réussi | alpha-5 | Web opérationnel / socle stable | Roue installée hors dépôt, démarrage et job full ; vérifier packaging lors des changements. |
+> | Régression | D14 | Provenance du job full | Job full publié vérifié | alpha-5 | Web opérationnel / socle stable | Manifeste v2, deux sources, empreintes, Git et versions ; vérifier si Pyreverse change. |
+> | Régression | D15 | Exclusions et identité persistante | Exclusions publiées, job validé | alpha-5 | Web opérationnel / socle stable | Exclusions RR ; historique Git conservé, données sensibles et identité à contrôler ; pas de purge automatique. |
 > "]

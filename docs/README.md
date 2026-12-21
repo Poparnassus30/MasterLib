@@ -46,25 +46,25 @@
 
 **2026-12-20 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et action UML dédiée P0020.
 
-**2026-12-21 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; sources et tests D05f.3.
+**2026-12-21 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D22 ; D05f.4, D19a et future purge.
 
 **2026-12-20 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — E0011 publié ; E0013 ouvert.
 
 ### Suivi
 
-**2026-12-21 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0022 publié ; D05f.3 proposé.
+**2026-12-21 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0023 publié ; D05f.4, planning prévisionnel et D22.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-21 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0022, preuves et bilan P0023.
+**2026-12-21 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0023, cadrage documentaire P0024.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
 ### Documentation technique
 
-**2026-12-19 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Contexte autonome, sources propres aux dépôts et horizon contexte app_core.
+**2026-12-21 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Moteur autonome, D19a avancé et D19b différé.
 
-**2026-12-20 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, catalogue et lien local unique.
+**2026-12-21 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI actuel et cadrage des commandes context, diag et purge.
 
 **2026-12-21 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Supervision ; contrôle global et reprise broker.
 
@@ -74,7 +74,7 @@
 
 **2026-12-21 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Campagnes D17 et protocole comparatif D05f.3.
 
-**2026-12-19 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire, futur livre technique ; MasterContext autonome publié, intégration différée.
+**2026-12-21 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire, futur livre technique ; MasterContext autonome, adaptateur D19a prévu.
 
 **2026-12-19 — [technique/masterstruct/MASTERSTRUCT.md](technique/masterstruct/MASTERSTRUCT.md)** — Inventaire des structures existantes et limites de leur intégration non auditée.
 
@@ -88,7 +88,7 @@
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_SYNCHRONISATION.md](technique/masterihm/MASTERIHM_SYNCHRONISATION.md)** — Contrat de synchronisation des snapshots, révisions et reprise.
 
-**2026-12-21 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05f.2 validé ; D05f.3 contrôle global et réglages.
+**2026-12-21 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05f.3 validé ; contrat proposé de diagnostic général D05f.4.
 
 **2026-12-20 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants et validation du socle, D05e.
 
@@ -96,7 +96,7 @@
 
 ### Configuration, archives et compatibilité
 
-**2026-12-19 — [context.json](context.json)** — Sélection locale ; carnet obligatoire, navigation D20/D21 et quatre références générales partagées.
+**2026-12-21 — [context.json](context.json)** — Sélections D05/D22 ; carnet obligatoire et quatre références générales partagées.
 
 **2026-12-18 — [archives/README.md](archives/README.md)** — Index des archives par tag et règles de conservation.
 
@@ -727,4 +727,38 @@
 >
 > **2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Contrats autonome/intégré ; campagne D17.1–D17.12, E0009, référence et limites.
 >
+> "]
+
+## Historique avant P0024 (21/12/2026 — non actif)
+
+> ["
+> **2026-12-21 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; sources et tests D05f.3.
+> "]
+
+> ["
+> **2026-12-21 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0022 publié ; D05f.3 proposé.
+> "]
+
+> ["
+> **2026-12-21 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0022, preuves et bilan P0023.
+> "]
+
+> ["
+> **2026-12-19 — [technique/mastercontext/MASTERCONTEXT.md](technique/mastercontext/MASTERCONTEXT.md)** — Contexte autonome, sources propres aux dépôts et horizon contexte app_core.
+> "]
+
+> ["
+> **2026-12-20 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, catalogue et lien local unique.
+> "]
+
+> ["
+> **2026-12-21 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05f.2 validé ; D05f.3 contrôle global et réglages.
+> "]
+
+> ["
+> **2026-12-19 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire, futur livre technique ; MasterContext autonome publié, intégration différée.
+> "]
+
+> ["
+> **2026-12-19 — [context.json](context.json)** — Sélection locale ; carnet obligatoire, navigation D20/D21 et quatre références générales partagées.
 > "]
