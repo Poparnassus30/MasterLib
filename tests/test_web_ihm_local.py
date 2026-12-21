@@ -139,6 +139,88 @@ class WebIhmLocalTests(unittest.TestCase):
             self.cli("stop", check=False)
 
     @unittest.skipUnless(os.name == "posix", "Supervision des processus POSIX")
+    def test_model_registry_and_real_cli_app_jobs(self):
+        # La demande métier utilise exactement le profil et l'identité fournis
+        # par le noyau ; le test n'invente ni états ni événements du broker.
+        (self.project / "src").mkdir()
+        (self.project / "src/app.py").write_text("""
+import json, os, time
+from pathlib import Path
+from mastermodule.client import MasterModuleClient
+while not Path("request-job").exists():
+    time.sleep(.05)
+client = MasterModuleClient.connect(
+    os.environ["MASTERLIB_BUS_ENDPOINT_FILE"], os.environ["MASTERLIB_COMPONENT_ID"],
+    node_id=os.environ["MASTERLIB_NODE_ID"], credential=os.environ["MASTERLIB_BUS_CREDENTIAL"])
+try:
+    job = client.submit_job("pyreverse", "pyreverse.analyze", {"source_path":str(Path.cwd()), "mode":"full"})
+    result = client.wait_job(job["job_id"], timeout=45)
+    Path("app-result.json").write_text(json.dumps(result))
+finally:
+    client.close()
+while True:
+    time.sleep(.2)
+""")
+        try:
+            self.cli("start")
+            data = self.wait_endpoint()
+            headers = {"Authorization": "Bearer " + data["token"]}
+            def get(path):
+                code, body = self.get(data, path, headers)
+                self.assertEqual(code, 200, body)
+                return json.loads(body)
+            self.assertEqual(self.get(data, "/model_projection.js")[0], 200)
+            model = get("/api/model")
+            def refs(node):
+                yield node["path"]
+                for child in node["children"]:
+                    yield from refs(child)
+            paths = {root["scope"]: set(refs(root)) for root in model["roots"]}
+            trace = get("/api/trace")
+            cursor, session = trace["next_cursor"], trace["session_id"]
+            self.cli("pyreverse", "--source", str(self.project), "--mode", "full")
+            (self.project / "request-job").touch()
+            events = []
+            deadline = time.monotonic() + 55
+            while time.monotonic() < deadline:
+                page = get(f"/api/trace?after={cursor}&session={session}")
+                self.assertFalse(page["gap"])
+                events.extend(page["events"])
+                cursor = page["next_cursor"]
+                snap = get("/api/snapshot")["snapshot"]
+                entries = list(snap["registry"]["entries"].values())
+                jobs = [e for e in entries if e.get("type") == "job" and e.get("module_id") == "pyreverse"]
+                if len(jobs) == 2 and all(e["state"] == "STOPPED" for e in jobs) and (self.project / "app-result.json").exists() and not page["has_more"]:
+                    break
+                time.sleep(.15)
+            else:
+                self.fail("Jobs CLI/métier non terminés : " + str(jobs))
+            result = json.loads((self.project / "app-result.json").read_text())
+            self.assertEqual(result["state"], "COMPLETED")
+            app = next(e for e in entries if e.get("type") == "subprocess" and e["nom"] == "webtest")
+            self.assertEqual(app["model_ref"], {"scope":"application", "path":""})
+            self.assertEqual(app["state"], "RUNNING")
+            for e in entries:
+                if ref := e.get("model_ref"):
+                    self.assertIn(ref["path"], paths[ref["scope"]], e)
+            module_ref = {"scope":"masterlib", "path":"mastermodule/module/module_pyreverse"}
+            module = next(e for e in entries if e["type"] == "module" and e["module_nom"] == "pyreverse")
+            self.assertEqual(module["model_ref"], module_ref)
+            for e in jobs:
+                self.assertEqual(e["model_ref"], module_ref)
+                proc = next(p for p in entries if p["type"] == "subprocess" and p.get("job_id") == e["job_id"])
+                self.assertEqual(proc["model_ref"], module_ref)
+                self.assertTrue(any(event.get("recipient") == f"webtest.module.pyreverse.{e['job_id']}"
+                                    and event["state"] == "queued" for event in events))
+            requests = [e for e in events if e["topic"] == "masterservice.module.job.submit" and e["state"] == "queued"]
+            self.assertTrue(any(e["source"] == "webtest.app_core" for e in requests))
+            self.assertTrue(any(e["source"].startswith("masterboot.cli.module.") for e in requests))
+            self.assertTrue(all(e["source_node_id"] == snap["identity"]["node_id"] for e in requests))
+            print("D05f.2 : deux jobs réels CLI + app_core, références projetées et identités MasterBus vérifiées")
+        finally:
+            self.cli("stop", check=False)
+
+    @unittest.skipUnless(os.name == "posix", "Supervision des processus POSIX")
     def test_supervision_access_restart_and_stop(self):
         try:
             self.cli("start")

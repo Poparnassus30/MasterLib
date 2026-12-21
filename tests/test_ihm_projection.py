@@ -34,6 +34,30 @@ class IhmProjectionTests(unittest.TestCase):
         self.assertNotIn("secret", str(snapshot))
         self.assertNotIn("/private", str(snapshot))
 
+    def test_model_refs_only_from_reserved_identifiers_and_catalog(self):
+        raw = {
+            "broker": {"type":"subprocess", "nom":"masterbus", "state":"RUNNING"},
+            "fake": {"type":"thread", "nom":"masterbus", "state":"CRASHED"},
+            "app": {"type":"subprocess", "nom":"AnyApp", "meta":{"model_role":"app_core"}},
+            "module": {"type":"module", "nom":"Autre", "module_nom":"different",
+                       "meta":{"model_module_dir":"module_new", "secret":"hidden"}},
+            "job": {"type":"job", "nom":"job", "parent_entry_id":"module",
+                    "meta":{"job_id":"uuid", "module_id":"different"}},
+            "badjob": {"type":"job", "nom":"job2", "parent_entry_id":"module",
+                       "meta":{"job_id":"uuid2", "module_id":"wrong"}},
+            "badmodule": {"type":"module", "nom":"bad","meta":{"model_module_dir":"../../private"}},
+        }
+        projection = self.service._registry_snapshot(raw)
+        self.assertEqual(projection["broker"]["model_ref"]["path"], "masterbus/broker.py")
+        self.assertEqual(projection["broker"]["state"], "RUNNING")
+        self.assertEqual(projection["app"]["model_ref"], {"scope":"application","path":""})
+        self.assertEqual(projection["module"]["model_ref"], projection["job"]["model_ref"])
+        self.assertEqual(projection["job"]["model_ref"]["path"], "mastermodule/module/module_new")
+        for key in ("fake","badjob","badmodule"):
+            self.assertNotIn("model_ref", projection[key])
+        self.assertNotIn("hidden", str(projection))
+        self.assertNotIn("../../private", str(projection))
+
     def test_invalid_artifacts_and_context_are_ignored(self):
         entry = {
             "type": "job", "meta": {"request_context": {"origin": []}},

@@ -11,7 +11,10 @@ class Element {
   constructor(tag = "") {
     this.tag = tag; this.children = []; this.listeners = {};
     this.value = ""; this.textContent = ""; this.disabled = false;
+    this.classList = {toggle: (name, value) => {this[name] = value;}};
+    this.rect = {left:20,top:20,width:100,height:50};
   }
+  getBoundingClientRect() { return this.rect; }
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
   addEventListener(name, fn) { this.listeners[name] = fn; }
@@ -30,30 +33,34 @@ function setup(name, fetch) {
     createElement: tag => new Element(tag),
     createElementNS: (_, tag) => new Element(tag),
     addEventListener: (event, fn) => {listeners[event] = fn;},
-    dispatch: (event, detail) => listeners[event]?.({detail})
+    dispatch: (event, detail) => listeners[event]?.({detail}),
+    dispatchEvent: event => listeners[event.type]?.(event)
   };
   const get = id => doc.getElementById(id);
   get("model-panel").open = true;
   let nextTimer = 0;
   const timers = new Map();
-  vm.runInNewContext(script(name), {
+  const context = vm.createContext({
     document: doc, sessionStorage: {getItem: () => "private"},
+    CustomEvent: class {constructor(type, options) {this.type=type;this.detail=options.detail;}},
     AbortController, setTimeout: fn => {timers.set(++nextTimer, fn); return nextTimer;},
     clearTimeout: id => timers.delete(id),
     performance: {now: () => 0},
     requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
     fetch: async (url, opts) => {calls.push({url, opts}); return fetch(url, opts);}
   });
-  return {get, doc, calls, timers};
+  vm.runInContext(script("model_projection.js"), context);
+  vm.runInContext(script(name), context);
+  return {get, doc, calls, timers, context};
 }
 const node = (kind, name, children = [], extra = {}) => ({kind, name, path:name, children, ...extra});
 const data = (more = []) => ({
   schema_version:1, app_name:"App réelle", generated_at:"2026-12-20T14:00:00Z",
   counts:{file:1,class:1,method:1}, complete:true, omissions:{}, roots:[
     node("root", "MasterLib", [node("directory", "masterbus", [
-      node("file", "broker.py", [node("class", "Broker", [node("method", "route", [], {line:9})])]),
-      ...more])], {scope:"masterlib"}),
-    node("root", "App réelle", [node("file", "main.py")], {scope:"application"})
+      node("file", "broker.py", [node("class", "Broker", [node("method", "route", [], {line:9})])], {path:"masterbus/broker.py"}),
+      ...more],{path:"masterbus"}), node("directory","mastermodule", [node("file","controller.py",[],{path:"mastermodule/controller.py"}),node("directory","module",[node("module","module_nouveau",[],{path:"mastermodule/module/module_nouveau"})],{path:"mastermodule/module"})],{path:"mastermodule"})], {scope:"masterlib",path:""}),
+    node("root", "App réelle", [node("file", "main.py")], {scope:"application",path:""})
   ]
 });
 const choose = (ui, name) => {
@@ -123,4 +130,38 @@ test("trace : fermer le panneau suspend le polling et la réouverture reprend le
   panel.open = true; panel.listeners.toggle(); await flush();
   assert.equal(ui.calls.length, 2);
   assert.match(ui.calls[1].url, /after=123&session=bus/);
+});
+
+test("carte unique : registre réel, module dynamique, flux, états inconnus et pause", async () => {
+  const ui = setup("model.js", async () => ({ok:true,json:async()=>data()}));
+  ui.doc.dispatch("DOMContentLoaded"); await flush();
+  const job = "12345678-1234-1234-1234-123456789abc";
+  const ref = (scope,path) => ({scope,path});
+  const entries = {
+    broker:{nom:"masterbus",type:"subprocess",state:"RUNNING",model_ref:ref("masterlib","masterbus/broker.py")},
+    module:{nom:"Nouveau",type:"module",state:"STOPPED",model_ref:ref("masterlib","mastermodule/module/module_nouveau")},
+    job:{nom:"nouveau:job",type:"job",state:"STOPPED",job_id:job,module_id:"nouveau",parent_entry_id:"module",model_ref:ref("masterlib","mastermodule/module/module_nouveau")},
+    proc:{nom:"processus",type:"subprocess",state:"RUNNING",job_id:job,module_id:"nouveau",parent_entry_id:"module",model_ref:ref("masterlib","mastermodule/module/module_nouveau")},
+    app:{nom:"App",type:"subprocess",state:"RUNNING",model_ref:ref("application","")},
+    other:{nom:"Inconnu",type:"thread",state:"CRASHED"}
+  };
+  const payload = {snapshot:{app:"App réelle",identity:{node_id:"local"},generated_at:new Date().toISOString(),registry:{entries}},availability:{stale:false}};
+  ui.doc.dispatch("masterlib:snapshot",payload);
+  const items = () => all(ui.get("model-map"));
+  assert.ok(items().some(n=>n.textContent==="RUNNING × 1 · STOPPED × 2"));
+  assert.ok(all(ui.get("model-runtime")).some(n=>n.textContent.includes("Inconnu · thread · CRASHED")));
+  const flow = {source:"App réelle.app_core",recipient:"App réelle.module.nouveau."+job,source_node_id:"local",state:"queued"};
+  ui.doc.dispatch("masterlib:trace-view",{events:[flow,{...flow,source_node_id:"distant"}],pulses:[flow],active:true});
+  assert.ok(items().some(n=>n.tag==="animateMotion"));
+  assert.ok(items().some(n=>n.textContent==="2 événement(s) récent(s)"));
+  const app = items().find(n=>n.children.some(c=>c.textContent==="App réelle") && n.tag==="button");
+  assert.ok(app["model-observed"]);
+  choose(ui,"mastermodule"); choose(ui,"module"); choose(ui,"module_nouveau");
+  assert.ok(items().some(n=>n.textContent==="RUNNING × 1 · STOPPED × 2"));
+  assert.ok(items().some(n=>n.textContent==="Hors branche"));
+  ui.doc.dispatch("masterlib:snapshot-unavailable");
+  assert.ok(items().some(n=>n.textContent.startsWith("Dernier état · ")));
+  ui.doc.dispatch("masterlib:trace-view",{events:[],pulses:[],active:false});
+  assert.ok(!items().some(n=>n.tag==="animateMotion"));
+  assert.ok(!items().some(n=>n["model-observed"]));
 });

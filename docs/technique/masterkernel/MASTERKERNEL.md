@@ -61,3 +61,12 @@ Critères bornés au scénario observé, pas une preuve pour tous les descendant
 > D01 : P0017 publié et validé sur périmètre terrain (19/19, 8,67 s) ; E0013 endpoint résiduel intermittent relevé après D02. D02 P0018 publié et validé (19/19, 1,68 s). D18 P0019 proposé ; D08/D10 ouverts. Le ModuleScanner historique n'est pas le chemin de job actif.
 >
 > "]
+
+## 20/12/2026 — D05f.2 / P0022 : identification de l'app_core
+
+Lors de `run_script` de l'application métier, le noyau renseigne le rôle
+`app_core` dans les métadonnées d'entrée de son gestionnaire de processus
+avant le lancement. ServiceIhm peut associer cette entrée à la racine métier,
+même si le lancement échoue après création de l'entrée. Aucun changement de
+l'admission, de l'ordre de démarrage, de l'autorité du registre ou des états.
+La carte de supervision n'est pas un ordonnanceur.

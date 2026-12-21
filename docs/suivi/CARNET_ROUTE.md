@@ -2,12 +2,12 @@
 
 | Référence | Valeur |
 | --- | --- |
-| Ouverture du carnet général | 20 décembre 2026 — P0001 à P0020 publiés ; P0021 proposé |
+| Ouverture du carnet général | 20 décembre 2026 — P0001 à P0021 publiés ; P0022 proposé |
 | Publication de départ | `v0.1.0-alpha-4` (archive figée) |
 | Tag cible courant | `v0.1.0-alpha-5` — supervision web opérationnelle et socle local stabilisé ; publication conditionnée aux critères §6 |
-| Base MasterLib vérifiée | [2be1fbb562744564505f5570e9106e73f1289b21](https://github.com/Poparnassus30/MasterLib/commit/2be1fbb562744564505f5570e9106e73f1289b21) |
+| Base MasterLib vérifiée | [8d6adb7a001ddf469fcf03192f3b76ef41b48611](https://github.com/Poparnassus30/MasterLib/commit/8d6adb7a001ddf469fcf03192f3b76ef41b48611) |
 | Référence ReineRouge (intégration historique) | [43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df](https://github.com/Poparnassus30/reinerouge/commit/43b818e14ae49fd0ac32fd0d1fe2ae37a73df2df) |
-| Chantier fonctionnel suivant | **D05f.1 / P0021** — inventaire structurel, puis registre/flux et réglages. Rétention D18 et E0013 à arbitrer avant alpha-5. |
+| Chantier fonctionnel suivant | **D05f.2 / P0022** — registre et flux sur une carte unique ; puis D05f.3. Rétention D18 et E0013 à arbitrer avant alpha-5. |
 | Méthode et preuves | [Méthode](../methodes/METHODE_PATCHING.md) · [Analyse du code](../analyse_code/ANALYSE_CODE.md) · [Suivi des patchs](SUIVI_PATCHS.md) |
 
 2026-12-19 — Carnet propriétaire des Dxx MasterLib ; les états historiques d’intégration sont conservés. Depuis P0008-r2, les chantiers métier (notamment D16) relèvent du [carnet ReineRouge](https://github.com/Poparnassus30/reinerouge/blob/dev/docs/suivi/CARNET_ROUTE.md). Les preuves historiques et l’archive alpha-4 restent inchangées.
@@ -33,7 +33,7 @@ Tag cible ≠ tag publié ; alpha-5/6/7 abrègent `v0.1.0-alpha-5`, `v0.1.0-alph
 | 5 | D02 | Reprise sur incident | Validé terrain (19/19, P0018 publié) | alpha-5 | Web opérationnel / socle stable | Reprise métriques en 1,68 s ; 3 workers actifs maximum, même broker et web ; E0012 corrigé. |
 | 6 | D18 | Cycle de vie des jobs | P0019 publié, validé 27/27 terrain | alpha-5 | Web opérationnel / socle stable | 9,21 s arrêt, 2 CANCELLED, 1 COMPLETED et artefacts conservés. Rétention à cadrer, livraison durable D21 distincte. |
 | 7 | D05e | Actualiser l’UML depuis l’IHM web | Validé terrain ; P0020 publié | alpha-5 | Web opérationnel / socle stable | `master web` unique, action `uml.refresh` bornée, job full supervisé, anti-doublon, état réel, conservation du graphe ; validation terrain/visuelle réussie. |
-| 7b | D05f | Modélisation de l’application | D05f.1 proposé P0021 ; D05f.2/3 ensuite | alpha-5 (proposition) | Carte du programme | P0021 inventaire code (même inactifs), navigation/titre/panneaux ; P0022 registre et flux ; P0023 ON/OFF trace source et mesure ; [cadrage D05](../technique/masterihm/MASTERIHM_WEB.md#d05f--modélisation-de-lapplication-proposée). |
+| 7b | D05f | Modélisation de l’application | D05f.1 P0021 validé terrain/publié ; D05f.2 P0022 proposé ; D05f.3 ensuite | alpha-5 (proposition) | Carte du programme | P0021 inventaire code (même inactifs), navigation/titre/panneaux ; P0022 registre et flux ; P0023 ON/OFF trace source et mesure ; [cadrage D05](../technique/masterihm/MASTERIHM_WEB.md#d05f--modélisation-de-lapplication-proposée). |
 | 8 | D08 | Modes AUTO / MANUAL / OFF | Ouvert | alpha-5 | Web opérationnel / socle stable | Services éligibles, refus, transitions et sort des jobs actifs ; distinguer mode service/job. |
 | 9 | D09b | Pilotage automatique des modules | À réaliser — après D08 | alpha-5 | Web opérationnel / socle stable | Déclenchements autorisés après D08 ; politique et états, pas de démarrage implicite ; D09 clos après a+b. |
 | 10 | D10 | Rechargement transactionnel de la configuration | Ouvert | alpha-5 | Web opérationnel / socle stable | Nouvelle config validée avant remplacement ; ajout/retrait, erreur et correction. |
@@ -58,7 +58,7 @@ Pour les preuves et limites, consulter [carnet de supervision](CARNET_ROUTE_SUPE
 
 ## 3. Ordre de travail retenu pour la reprise
 
-- **P0020 / D05e publié : 20/20 terrain + preuve visuelle. P0021 / D05f.1 proposé.** D01/D02/D18 acquis sur périmètre mesuré ; D05f.2 et D05f.3 ensuite. E0013 et rétention avant alpha-5.
+- **P0021 / D05f.1 publié : 14/14 terrain + captures navigation/titre. P0022 / D05f.2 proposé.** D01/D02/D18 acquis sur périmètre mesuré ; D05f.3 ensuite. E0013 et rétention avant alpha-5.
 - Ordre : E0009 → D17 (acquis sur périmètre mesuré) → E0008 → D01 → D02 → D18 → D05e → D05f.1 → D05f.2 → D05f.3 → D08 → D09b → D10. D12 transversal. D05e après D18 pour fiabiliser le cycle de vie avant d’ajouter une commande web. D05a–d/D09a acquis.
 - La publication alpha-5 exige validation ou arbitrage explicite des limites §6, régression des acquis, puis archive et tag signé par Nicolas. Aucun chantier simplement différé n'est considéré résolu ; toute modification du tag cible ou de l'ordre doit être datée et motivée avec Nicolas.
 - Ensuite : D20 MasterData (cadre et stockage minimal), puis moteur LLM et intégration D16 ReineRouge ; aucun LLM intégré avant le stockage validé. D19 reste après D09, tag à arbitrer. Les autres horizons restent identifiables, non affectés.
@@ -99,15 +99,16 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 - [ ] Compléter ou accepter explicitement les limites des scénarios dégradés D01/D02/D18 avec D12.
 - [x] Corriger E0008 (P0016 publié, 16/16 terrain).
 - [x] Valider D05e : UML actualisable, accès restreint, jobs et erreurs cohérents, consultation et Rich non régressifs.
-- [ ] Valider D05f.1 : carte stable, code même non intégré, titre, navigation, légendes et panneaux.
-- [ ] Valider D05f.2/3 : registre existant sans états inventés, flux observés, activation à la source sans perte de fonctionnement normal, réglages et coût.
+- [x] Valider D05f.1 : carte stable, code même non intégré, titre, navigation, légendes et panneaux (P0021).
+- [ ] Valider D05f.2 : registre existant sans états inventés, flux observés sur la même carte (P0022).
+- [ ] Valider D05f.3 : activation à la source sans perte de fonctionnement normal, réglages et coût (P0023).
 - [ ] Valider D08, D09b et D10 ; consolider les preuves D12. Toute exclusion du périmètre alpha-5 nécessite un report daté et accepté par Nicolas.
 - [ ] Vérifier les contrats et la supervision validés, l'installation, les droits locaux, les artefacts et fichiers générés à publier.
 - [ ] Contrôler les deux têtes `dev`, les documents communs et leurs liens, figer les archives de publication et renseigner les messages des tags signés croisés.
 
 ## 7. Point de reprise
 
-20 décembre 2026 — P0020 publié/vérifié, D05e validé terrain. P0021 propose D05f.1 ; puis D05f.2/P0022 et D05f.3/P0023 avant D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
+20 décembre 2026 — P0021 publié/vérifié, D05f.1 validé terrain. P0022 propose D05f.2 (carte structurelle, états du snapshot, flux réels) ; valider terrain puis D05f.3/P0023 avant D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
 
 ## Historique de l’ouverture du document
 
@@ -573,5 +574,27 @@ Pour toute nouvelle optimisation, reproduire le protocole sur instance temporair
 > - [ ] Arbitrer puis valider D05f : carte stable, provenance, flux observés et panneaux repliables.
 >
 > 20 décembre 2026 — P0019 publié/vérifié. P0020 propose D05e conformément au contrat validé ; terrain attendu. Puis D05f → D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
+>
+> "]
+
+## Historique avant P0022
+
+> ["
+>
+> | Ouverture du carnet général | 20 décembre 2026 — P0001 à P0020 publiés ; P0021 proposé |
+>
+> | Base MasterLib vérifiée | [2be1fbb562744564505f5570e9106e73f1289b21](https://github.com/Poparnassus30/MasterLib/commit/2be1fbb562744564505f5570e9106e73f1289b21) |
+>
+> | Chantier fonctionnel suivant | **D05f.1 / P0021** — inventaire structurel, puis registre/flux et réglages. Rétention D18 et E0013 à arbitrer avant alpha-5. |
+>
+> D05f.1 proposé P0021 ; D05f.2/3 ensuite
+>
+> - **P0020 / D05e publié : 20/20 terrain + preuve visuelle. P0021 / D05f.1 proposé.** D01/D02/D18 acquis sur périmètre mesuré ; D05f.2 et D05f.3 ensuite. E0013 et rétention avant alpha-5.
+>
+> - [ ] Valider D05f.1 : carte stable, code même non intégré, titre, navigation, légendes et panneaux.
+>
+> - [ ] Valider D05f.2/3 : registre existant sans états inventés, flux observés, activation à la source sans perte de fonctionnement normal, réglages et coût.
+>
+> 20 décembre 2026 — P0020 publié/vérifié, D05e validé terrain. P0021 propose D05f.1 ; puis D05f.2/P0022 et D05f.3/P0023 avant D08 → D09b → D10 ; D12 transversal. Rétention D18 et E0013 à arbitrer avant tag. LLM après D20.
 >
 > "]

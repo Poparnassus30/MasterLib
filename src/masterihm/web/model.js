@@ -9,6 +9,10 @@
     file: "Fichier", manifest: "Manifeste", class: "Classe", function: "Fonction", method: "Méthode"};
   const PAGE = 48;
   let model = null, index = new Map(), current = "", page = 0, pending = null;
+  let snapshot = null, stale = true, projection = null, cards = new Map();
+  let view = {events: [], pulses: [], active: false}, layer = null, flowNote = null, pulseTimer = null;
+  const svgNS = "http://www.w3.org/2000/svg";
+  const runtime = byId("runtime");
 
   function element(tag, value = "", className = "") {
     const node = document.createElement(tag);
@@ -73,6 +77,10 @@
       control.append(element("small", entry.children.length + " élément(s) · ouvrir"));
     if (node.line) control.append(element("small", "Ligne " + node.line));
     if (extra) control.append(element("small", entry.rootName + " / " + node.path));
+    const badge = element("small", "", "model-registry-state");
+    const activity = element("small", "", "model-activity");
+    control.append(badge, activity);
+    cards.set(entry.id, {control, badge, activity});
     control.title = entry.rootName + " / " + node.path + (node.line ? ":" + node.line : "");
     return control;
   }
@@ -100,6 +108,8 @@
   }
   function render() {
     map.replaceChildren();
+    cards = new Map();
+    layer = null;
     breadcrumb.replaceChildren(button("Ensemble", () => select("")));
     details.textContent = "";
     if (!model) return;
@@ -110,20 +120,40 @@
         [e.node.name, e.node.path, e.rootName].some(value => value.toLocaleLowerCase().includes(query)));
       details.textContent = matches.length + " résultat(s) dans l’inventaire.";
       showPage(map, matches, e => card(e, true));
+      finishRender();
       return;
     }
     if (!current || !index.has(current)) {
-      const branches = element("div", "", "model-branches");
-      for (const entry of index.values()) {
-        if (entry.parent) continue;
-        const branch = element("div", "", "model-branch");
-        branch.append(card(entry));
-        if (entry.children.length) branch.append(tiles(entry.children.slice(0, PAGE)));
-        if (entry.children.length > PAGE) branch.append(button("Voir toute la branche", () => select(entry.id)));
-        if (!entry.children.length) branch.append(element("p", "Aucune source recensée dans ce périmètre."));
-        branches.append(branch);
+      const library = [...index.values()].find(e => !e.parent && e.scope === "masterlib");
+      const app = [...index.values()].find(e => !e.parent && e.scope === "application");
+      const children = library ? library.children.map(id => index.get(id)) : [];
+      const overview = element("div", "", "model-overview");
+      if (library) overview.append(card(library));
+      const actors = element("div", "", "model-actors");
+      for (const name of ["masterboot", "masterihm"]) {
+        const entry = children.find(e => e.node.name === name);
+        if (entry) {
+          const item = card(entry);
+          item.append(element("small", name === "masterboot" ? "Utilisateur · CLI" : "Utilisateur · interfaces"));
+          actors.append(item);
+        }
       }
-      map.append(branches);
+      if (app) {
+        const item = card(app);
+        item.append(element("small", "APP_CORE"));
+        actors.append(item);
+      }
+      overview.append(actors);
+      const bus = children.find(e => e.node.name === "masterbus");
+      if (bus) {
+        const hub = card(bus);
+        hub.append(element("small", "Broker · échanges observés"));
+        overview.append(hub);
+      }
+      const others = children.filter(e => !["masterboot", "masterihm", "masterbus"].includes(e.node.name));
+      if (others.length) overview.append(tiles(others.map(e => e.id)));
+      map.append(overview);
+      finishRender();
       return;
     }
     const entry = index.get(current);
@@ -135,6 +165,174 @@
     const node = entry.node;
     details.textContent = entry.rootName + " / " + node.path + (node.line ? " · ligne " + node.line : "")
       + (node.detail ? " · " + node.detail : "");
+    finishRender();
+  }
+
+  function svg(tag, attrs = {}) {
+    const n = document.createElementNS(svgNS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    return n;
+  }
+  function finishRender() {
+    const aux = element("div", "", "model-aux");
+    for (const [id, label] of [["@outside", "Hors branche"], ["@unknown", "Non associés"]]) {
+      const control = element("div", "", "model-node model-aux-node");
+      const activity = element("small", "", "model-activity");
+      control.append(element("span", label, "model-node-name"), activity);
+      control.hidden = true;
+      cards.set(id, {control, activity});
+      aux.append(control);
+    }
+    map.append(aux);
+    layer = svg("svg", {class: "model-flows", "aria-hidden": "true"});
+    map.append(layer);
+    flowNote = element("p", "", "model-flow-note");
+    map.append(flowNote);
+    updateLive();
+  }
+  function updateLive() {
+    if (!model || !layer || !panel.open || document.hidden) return;
+    projection = MasterModelProjection.build(index, snapshot);
+    for (const [id, card] of cards) {
+      if (!card.badge) continue;
+      const rows = projection.rollup.get(id) || [];
+      const states = new Map();
+      for (const {entry} of rows) {
+        if (typeof entry.state === "string")
+          states.set(entry.state, (states.get(entry.state) || 0) + 1);
+      }
+      card.badge.textContent = rows.length
+        ? (stale ? "Dernier état · " : "") + [...states].sort().map(([s,n])=>s+" × "+n).join(" · ")
+        : "";
+    }
+    renderRuntime();
+    renderFlows();
+  }
+  function renderRuntime() {
+    runtime.replaceChildren();
+    runtime.append(element("p", !snapshot ? "Registre en attente." :
+      (stale ? "Dernier registre reçu (connexion interrompue)." : "Registre · " + new Date(snapshot.snapshot.generated_at).toLocaleString()),
+      "model-runtime-status"));
+    if (!snapshot) return;
+    const rows = current ? projection.rollup.get(current) || [] :
+      [...projection.rollup.entries()].filter(([id]) => !index.get(id)?.parent).flatMap(([,r]) => r);
+    const section = element("details", "", "model-runtime-list");
+    section.append(element("summary", "Entrées du registre dans la branche ("+rows.length+")"));
+    const entries = snapshot.snapshot.registry.entries;
+    function describe(row) {
+      const e = row.entry, parent = entries[e.parent_entry_id], m = row.metric;
+      const parts = [e.nom, e.type, e.state, e.desired_state ? "souhaité : "+e.desired_state : "",
+        parent ? "supervisé par : "+parent.nom : "", e.job_id ? "job : "+e.job_id : "",
+        e.type === "job" && e.status ? "résultat du registre : "+e.status : "",
+        e.pid != null ? "PID : "+e.pid : "", e.tid != null ? "TID : "+e.tid : "",
+        m?.cpu_percent != null ? "CPU : "+m.cpu_percent+" %" : "",
+        m?.memory_rss_bytes != null ? "RSS : "+(m.memory_rss_bytes/1048576).toFixed(1)+" Mio" : ""];
+      return element("li", parts.filter(Boolean).join(" · "));
+    }
+    function appendRows(container, list) {
+      const items = element("ul");
+      for (const row of list.slice(0,40)) items.append(describe(row));
+      container.append(items);
+      if (list.length > 40) container.append(element("p", "40 premières entrées · voir le registre complet ci-dessus."));
+    }
+    appendRows(section, rows);
+    const unknown = element("details", "", "model-runtime-list");
+    unknown.append(element("summary", "Entrées sans association structurelle ("+projection.unknown.length+")"));
+    appendRows(unknown, projection.unknown);
+    // Garder les détails ouverts lors des mises à jour successives.
+    section.open = runtimeOpen[0]; unknown.open = runtimeOpen[1];
+    section.addEventListener("toggle", () => {runtimeOpen[0] = section.open;});
+    unknown.addEventListener("toggle", () => {runtimeOpen[1] = unknown.open;});
+    runtime.append(section, unknown);
+  }
+  const runtimeOpen = [false, false];
+
+  function renderFlows(pulses = []) {
+    if (!layer || !projection) return;
+    clearTimeout(pulseTimer);
+    pulseTimer = null;
+    layer.replaceChildren();
+    const visible = new Set([...cards.keys()].filter(id => !id.startsWith("@")));
+    const hub = projection.lookup("masterlib", "masterbus");
+    const target = (name, event) => projection.visibleTarget(projection.endpoint(name, event.source_node_id), visible);
+    const groups = new Map(), counts = new Map();
+    const events = view.active && panel.open && !document.hidden ? view.events : [];
+    function mark(id) { if (id) counts.set(id, (counts.get(id) || 0) + 1); }
+    for (const event of events) {
+      const a = event.source ? target(event.source, event) : null;
+      const b = event.recipient ? target(event.recipient, event) : null;
+      // Toute observation provient du broker ; aucun appel interne n'est déduit.
+      for (const id of new Set([a,b,visible.has(hub) ? hub : null])) mark(id);
+      if (a && b && a !== b) {
+        const key = JSON.stringify([a,b]);
+        groups.delete(key);
+        groups.set(key, {a,b,event});
+      }
+    }
+    for (const [id, item] of cards) {
+      const count = counts.get(id) || 0;
+      if (id.startsWith("@")) item.control.hidden = !count;
+      item.activity.textContent = count ? count+" événement(s) récent(s)" : "";
+      item.control.classList.toggle("model-observed", count > 0);
+      item.control.classList.toggle("model-pulsing", false);
+    }
+    flowNote.textContent = view.active ? events.length+" événements récents (30 s) · "
+      +Math.min(40,groups.size)+"/"+groups.size+" flux distincts affichés" : "Échanges non observés dans cette vue.";
+    if (!events.length) return;
+    const rect = map.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    layer.setAttribute("viewBox", "0 0 "+rect.width+" "+rect.height);
+    function geometry(id) {
+      const r = cards.get(id)?.control.getBoundingClientRect();
+      return r ? {x:r.left-rect.left+r.width/2,y:r.top-rect.top+r.height/2,w:r.width/2,h:r.height/2} : null;
+    }
+    function boundary(a,b) {
+      const dx=b.x-a.x,dy=b.y-a.y;
+      const t=Math.min(dx ? a.w/Math.abs(dx) : Infinity,dy ? a.h/Math.abs(dy) : Infinity,1);
+      return (a.x+dx*t)+" "+(a.y+dy*t);
+    }
+    function path(a,b) {
+      const first=geometry(a),last=geometry(b);
+      if (!first || !last) return null;
+      const middle=visible.has(hub) && a!==hub && b!==hub ? geometry(hub) : null;
+      return "M "+boundary(first,middle||last)+(middle ? " L "+middle.x+" "+middle.y : "")+" L "+boundary(last,middle||first);
+    }
+    const defs=svg("defs");
+    const colors={queued:"#9a6300",processing:"#315eb3",handled:"#168153",failed:"#ad3434",rejected:"#ad3434",discarded:"#ad3434"};
+    const defaultColor="#607d92";
+    for (const [i,color] of [...new Set([defaultColor,...Object.values(colors)])].entries()) {
+      const marker=svg("marker",{id:"model-arrow-"+i,markerWidth:8,markerHeight:8,refX:8,refY:4,orient:"auto"});
+      marker.append(svg("path",{d:"M0 0 L8 4 L0 8 Z",fill:color}));
+      defs.append(marker);
+    }
+    layer.append(defs);
+    const palette=[...new Set([defaultColor,...Object.values(colors)])];
+    for (const {a,b,event} of [...groups.values()].slice(-40)) {
+      const d=path(a,b); if (!d) continue;
+      const color=colors[event.state]||defaultColor;
+      const edge=svg("path",{d,fill:"none",stroke:color,"stroke-width":2,
+        "marker-end":"url(#model-arrow-"+palette.indexOf(color)+")",
+        "stroke-dasharray":["queued","rejected","discarded","failed"].includes(event.state) ? "6 3" : "none"});
+      layer.append(edge);
+    }
+    const animated=svg("g"), pulsing = new Set();
+    for (const event of (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? [] : pulses.slice(-30))) {
+      if (!event.source || !event.recipient || event.state!=="queued") continue;
+      const a=target(event.source,event), b=target(event.recipient,event);
+      for (const id of [a,b,hub]) if (cards.has(id)) pulsing.add(cards.get(id).control);
+      const d=a!==b ? path(a,b) : null;
+      if (!d) continue;
+      const dot=svg("circle",{r:4,fill:"#e49816",stroke:"white"});
+      dot.append(svg("animateMotion",{path:d,dur:"0.8s",fill:"freeze"}));
+      animated.append(dot);
+    }
+    layer.append(animated);
+    for (const control of pulsing) control.classList.toggle("model-pulsing", true);
+    if (pulses.length) pulseTimer=setTimeout(()=>{
+      animated.replaceChildren();
+      for (const control of pulsing) control.classList.toggle("model-pulsing", false);
+      pulseTimer=null;
+    },850);
   }
 
   function accept(data) {
@@ -187,14 +385,26 @@
         refresh.disabled = false;
         status.textContent = model ? "Dernière structure conservée." : "Inventaire en pause.";
       }
+      view = {events: [], pulses: [], active: false};
+      renderFlows();
     } else if (!model) load();
+    else updateLive();
   }
   refresh.addEventListener("click", load);
   search.addEventListener("input", () => { page = 0; render(); });
   panel.addEventListener("toggle", visibility);
   document.addEventListener("visibilitychange", visibility);
   document.addEventListener("masterlib:snapshot", event => {
-    if (!model) setTitle(event.detail?.snapshot?.app);
+    snapshot = event.detail;
+    stale = snapshot?.availability?.stale === true;
+    if (!model) setTitle(snapshot?.snapshot?.app);
+    updateLive();
   });
+  document.addEventListener("masterlib:snapshot-unavailable", () => { stale = true; updateLive(); });
+  document.addEventListener("masterlib:trace-view", event => {
+    view = event.detail;
+    renderFlows(view.pulses);
+  });
+  globalThis.addEventListener?.("resize", () => renderFlows());
   document.addEventListener("DOMContentLoaded", visibility);
 })();

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/uml.js" defer></script>
   <script src="/trace.js" defer></script>
+  <script src="/model_projection.js" defer></script>
   <script src="/model.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
@@ -45,32 +46,34 @@
         <label>Rechercher <input id="model-search" type="search" maxlength="160" placeholder="Composant, fichier, classe…"></label>
       </div>
       <p id="model-status" role="status">Inventaire en attente…</p>
-      <nav id="model-breadcrumb" aria-label="Chemin dans la structure"></nav>
-      <div id="model-map" class="model-map" aria-label="Carte hiérarchique du code"></div>
-      <p id="model-detail"></p>
-      <p class="model-legend"><span class="model-key directory">Brique / dossier</span>
-        <span class="model-key module">Module</span>
-        <span class="model-key file">Fichier</span>
-        <span class="model-key symbol">Classe / fonction / méthode</span>
-        <span>Traits : appartenance dans le code, pas communication.</span></p>
-      <p class="uml-legend">Présence dans les sources, indépendamment du registre.
-        Un manifeste présent n’est pas une preuve d’admission.
-        Les états réels restent dans le registre ; leur association aux briques est la prochaine étape.</p>
-    <div class="model-trace">
-      <h3 id="trace-title">Échanges MasterBus observés (vue actuelle)</h3>
       <div class="controls">
-        <label><input id="trace-enabled" type="checkbox"> Observer les échanges</label>
+        <label><input id="trace-enabled" type="checkbox"> Observer les échanges (lecture)</label>
         <label><input id="trace-supervision" type="checkbox"> Afficher la supervision</label>
         <label><input id="trace-latest" type="checkbox" checked> Dernier état par destinataire</label>
         <button id="trace-clear-filter" type="button" disabled>Effacer le filtre</button>
       </div>
       <p id="trace-status" role="status">Observation désactivée.</p>
       <p id="trace-filter"></p>
-      <div id="trace-canvas" class="trace-canvas" hidden>
-        <svg id="trace-graph" xmlns="http://www.w3.org/2000/svg" aria-label="Échanges observés"></svg>
-      </div>
-      <p id="trace-legend" class="uml-legend" hidden>Une impulsion représente une mise en boîte observée.
-        Cliquer sur un composant ou une trace pour filtrer les événements.</p>
+      <nav id="model-breadcrumb" aria-label="Chemin dans la structure"></nav>
+      <div id="model-map" class="model-map" aria-label="Carte hiérarchique du code"></div>
+      <p id="model-detail"></p>
+      <div id="model-runtime"></div>
+      <p class="model-legend"><span class="model-key directory">Brique / dossier</span>
+        <span class="model-key module">Module</span>
+        <span class="model-key file">Fichier</span>
+        <span class="model-key symbol">Classe / fonction / méthode</span>
+        <span>Traits gris : appartenance dans le code · halo orange : activité récente · flèches : échanges observés via MasterBus.</span></p>
+      <p class="model-legend"><span class="model-flow-key queued">Orange pointillé : mise en boîte</span>
+        <span class="model-flow-key processing">Bleu : traitement</span>
+        <span class="model-flow-key handled">Vert : gestionnaire terminé</span>
+        <span class="model-flow-key failed">Rouge pointillé : échec/refus/retrait</span>
+        <span class="model-flow-key other">Gris-bleu : autres étapes</span></p>
+      <p class="uml-legend">Présence dans les sources, indépendamment du registre.
+        Un manifeste présent n’est pas une preuve d’admission. Les états affichés sont ceux du registre, agrégés par branche.
+        Les liens de supervision sont consultables dans le détail ; impulsion = mise en boîte observée, pas exécution confirmée.
+        L’interrupteur suspend la lecture et l’animation, pas encore l’enregistrement du broker.</p>
+    <div class="model-trace">
+      <h3 id="trace-title">Journal des échanges observés</h3>
       <div id="trace-results" class="table-wrap" hidden>
         <table id="trace-table">
           <thead><tr><th>Heure</th><th>Séquence</th><th>Source</th><th>Destinataire</th>

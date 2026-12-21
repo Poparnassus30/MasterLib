@@ -65,7 +65,7 @@ class ModuleController:
 
     def _register_catalog(self) -> None:
         """Expose les modules déclarés dans le registre sans démarrer leur code."""
-        for module_id, (manifest, _module_root) in self.modules.items():
+        for module_id, (manifest, module_root) in self.modules.items():
             existing = self.system.registre.get_by_name(manifest.name)
             if existing:
                 entry = next((item for item in existing if item.type == "module"), None)
@@ -80,6 +80,7 @@ class ModuleController:
                 entry.set_state(EntryState.STOPPED)
                 entry.meta.update({
                     "version": manifest.version,
+                    "model_module_dir": module_root.name,
                     "description": manifest.description,
                     "capabilities": list(manifest.capabilities),
                     "job_available": manifest.job_available,
@@ -93,6 +94,7 @@ class ModuleController:
                 entry.execution_mode = manifest.execution_mode
                 entry.meta.update({
                     "version": manifest.version,
+                    "model_module_dir": module_root.name,
                     "description": manifest.description,
                     "capabilities": list(manifest.capabilities),
                     "job_available": manifest.job_available,

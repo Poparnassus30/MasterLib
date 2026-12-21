@@ -112,3 +112,14 @@ Limites : pas de commande d'annulation unitaire nouvelle, pas de garantie de ré
 20/12/2026 — D18 P0019 publié, 27/27 ThinkPad ; arrêt 9,21 s, deux clients CANCELLED et un COMPLETED, rapports préservés. E0011 corrigé localement ; rétention et D21 restent ouverts.
 
 D05e/P0020 : adaptateur de commande fixe `module.uml.refresh` réservé au relais et à l'acteur web UML de l'instance. Le contrôleur réutilise un job d'actualisation actif, sinon fixe le job Pyreverse full avec racine app_core et applique l'admission générale. Aucun changement de manifeste ou moteur. [Contrat web](../masterihm/MASTERIHM_WEB.md#d05e--actualisation-uml-proposée-20122026).
+
+## 20/12/2026 — D05f.2 / P0022 : association automatique à la carte
+
+ModuleController conserve le nom du dossier effectivement admis par le
+catalogue dans `model_module_dir`, métadonnée de l'entrée module existante.
+ServiceIhm en projette la référence relative ; job et processus sont associés
+si leur module_id correspond au parent module. Ainsi un nouveau module
+conforme n'a pas à ajouter une fonction de traçage pour apparaître dans les
+échanges MasterBus. Une référence non résolue (code absent, ambiguïté) est
+signalée ; le manifeste seul ne confirme ni admission ni exécution.
+Aucun changement des commandes, du runtime de job ou du contrôle de droits.

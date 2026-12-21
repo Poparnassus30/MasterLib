@@ -25,6 +25,7 @@ _ASSETS = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/uml.js": ("uml.js", "text/javascript; charset=utf-8"),
+    "/model_projection.js": ("model_projection.js", "text/javascript; charset=utf-8"),
     "/model.js": ("model.js", "text/javascript; charset=utf-8"),
     "/trace.js": ("trace.js", "text/javascript; charset=utf-8"),
 }

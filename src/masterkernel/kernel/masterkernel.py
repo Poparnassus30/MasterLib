@@ -550,6 +550,7 @@ class Kernel:
                     "MASTERLIB_KERNEL_PID": str(os.getpid()),
                 },
                 kill_descendants=True,
+                model_role="app_core",
             )
             self._app_core_process = process
             self._app_core_entry = entry

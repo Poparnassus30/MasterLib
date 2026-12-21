@@ -64,3 +64,13 @@ explicitement, ne le transforme pas en succès de nettoyage universel.
 > | `src/masterihm/web/supervisor.py`, `src/masterihm/web/runtime.py`, `src/masterihm/web/server.py` | Processus web local supervisé, serveur HTTP, profils de lecture. |
 >
 > "]
+
+## 20/12/2026 — D05f.2 / P0022 : référence structurelle
+
+ServiceIhm enrichit la projection existante du registre par `model_ref`
+(scope + chemin relatif) pour les seules entrées associables aux identités
+réservées ou au catalogue/rôle renseignés par leurs gestionnaires.
+`model_links.py` n'expose ni le dictionnaire meta, ni la localisation absolue,
+ni un état supplémentaire. Rich et les métriques continuent de consommer
+la même source de vérité ; la projection web agrège les valeurs, pas les états.
+Voir [contrat et limites D05f.2](MASTERIHM_WEB.md#d05f2--p0022--registre-et-flux-sur-la-carte-unique-20122026).

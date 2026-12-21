@@ -35,6 +35,7 @@ class ManagerSubprocess:
         env: dict[str, str] | None = None,
         expected_exit_codes: tuple[int, ...] = (),
         kill_descendants: bool = False,
+        model_role: str | None = None,
     ) -> tuple[subprocess.Popen, SubprocessEntry]:
         """Lance un point d'entrée Python arbitraire sans contrôle de socket de module.
 
@@ -89,6 +90,8 @@ class ManagerSubprocess:
             "expected_exit_codes": list(expected_exit_codes),
             "kill_descendants": bool(kill_descendants),
         })
+        if model_role is not None:
+            entry.meta["model_role"] = model_role
         try:
             child_env = os.environ.copy()
             # Les secrets du parent ne sont jamais transmis implicitement aux enfants.

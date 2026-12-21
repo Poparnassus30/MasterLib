@@ -15,6 +15,7 @@ from typing import Any, Callable
 import psutil
 
 from masterbus import BusEnvelope, MasterBusClient
+from masterihm.model_links import project_model_links
 from masterservice.errors import ErrorCodes, MasterLibError
 
 
@@ -460,6 +461,7 @@ class ServiceIhm:
             fields = {field: entry[field] for field in self.REGISTRY_FIELDS if field in entry}
             fields.update(self._public_links(entry))
             projected[str(entry_id)] = fields
+        project_model_links({str(key): value for key, value in registry.items()}, projected)
         return projected
 
     @classmethod

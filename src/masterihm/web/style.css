@@ -55,20 +55,6 @@ button:disabled { cursor: default; opacity: .6; }
 .uml-legend { color: #526170; font-size: .9rem; }
 #uml-detail { overflow-wrap: anywhere; }
 #uml-detail li { margin: .25rem 0; }
-.trace-canvas { border: 1px solid #dce5ed; border-radius: .5rem; overflow: auto; }
-#trace-graph { display: block; width: 100%; min-width: 360px; }
-.trace-empty { fill: #526170; font: 16px system-ui, sans-serif; }
-.trace-node { cursor: pointer; }
-.trace-node rect { fill: #e4f1fa; stroke: #52758d; stroke-width: 1.5; }
-.trace-node:hover rect, .trace-node:focus rect, .trace-node.selected rect { stroke: #125c8c; stroke-width: 3; }
-.trace-node text { fill: #172635; font: 12px system-ui, sans-serif; pointer-events: none; }
-.trace-edge { fill: none; stroke: #607d92; stroke-width: 1.8; }
-.trace-state-queued { stroke: #9a6300; stroke-dasharray: 6 3; }
-.trace-state-processing { stroke: #315eb3; }
-.trace-state-handled { stroke: #168153; }
-.trace-state-failed, .trace-state-rejected, .trace-state-discarded { stroke: #ad3434; }
-.trace-arrow { fill: #607d92; }
-.trace-pulse { fill: #e49816; stroke: white; stroke-width: 1.5; pointer-events: none; }
 #trace-filter, #trace-table td { overflow-wrap: anywhere; }
 #trace-table button { padding: .2rem .4rem; }
 
@@ -101,3 +87,34 @@ button:disabled { cursor: default; opacity: .6; }
 .model-trace h3 { font-size: 1rem; }
 #model-search { font: inherit; max-width: 100%; padding: .35rem; }
 @media (max-width: 700px) { .model-branches { grid-template-columns: 1fr; } .panel { padding: 1rem; } }
+
+/* Sur la carte unique, les traits de flux ne prennent jamais le focus. */
+.model-map { position: relative; }
+.model-overview { display: grid; gap: 1.65rem; }
+.model-overview > .model-node { justify-self: center; width: min(100%, 24rem); align-items: center; text-align: center; }
+.model-actors { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(12rem,100%),1fr)); gap: 1.2rem; }
+.model-actors .model-node { align-items: center; text-align: center; }
+.model-overview > .model-children { gap: 1.2rem; }
+.model-node { position: relative; z-index: 2; background-clip: padding-box; }
+.model-branch { background: transparent; }
+.model-aux { display: flex; gap: .6rem; margin-top: 1rem; flex-wrap: wrap; }
+.model-aux-node { background: #fff4dc; border-color: #b38a38; cursor: default; }
+.model-aux-node[hidden] { display: none; }
+.model-node.model-observed { box-shadow: 0 0 0 2px #c28b28; }
+.model-node .model-registry-state { font-weight: 600; color: #233d54; }
+.model-node .model-activity { color: #855b0d; }
+.model-node small:empty { display: none; }
+.model-flows { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: hidden; }
+.model-flow-note, .model-runtime-status { font-size: .85rem; color: #526170; margin: .5rem 0 0; }
+.model-runtime-list { margin-top: .5rem; overflow-wrap: anywhere; font-size: .85rem; }
+.model-runtime-list summary { cursor: pointer; }
+
+.model-flow-key { border-bottom: 2px solid #607d92; padding: .2rem .35rem; }
+.model-flow-key.queued { border-color: #9a6300; border-bottom-style: dashed; }
+.model-flow-key.processing { border-color: #315eb3; }
+.model-flow-key.handled { border-color: #168153; }
+.model-flow-key.failed { border-color: #ad3434; border-bottom-style: dashed; }
+
+@keyframes model-pulse { 50% { box-shadow: 0 0 0 4px #e49816; } }
+.model-node.model-pulsing { animation: model-pulse .8s ease-out; }
+@media (prefers-reduced-motion: reduce) { .model-node.model-pulsing { animation: none; } }
