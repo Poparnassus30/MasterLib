@@ -6,7 +6,7 @@ import hmac
 class LocalWebAuthorization:
     """Le lien privé master web donne les droits explicites de l'opérateur local."""
 
-    PERMISSIONS = frozenset({"supervision.read", "uml.refresh"})
+    PERMISSIONS = frozenset({"supervision.read", "uml.refresh", "trace.set"})
 
     def __init__(self, token: str):
         self._token = ("Bearer " + token).encode()

@@ -41,7 +41,7 @@ Un autre processus du même compte, ou root, peut accéder au secret. Ne pas
 partager le lien ni exposer ce serveur par un tunnel. L’accès distant demandera
 une authentification, un transport sécurisé et une politique de filtrage.
 
-La page observe l’instance ; D05e ajoute exclusivement l’action UML autorisée. Elle ne pilote pas les services en général.
+La page observe l’instance ; seules les actions dédiées UML (D05e) et contrôle global de trace (D05f.3) sont autorisées. Elle ne pilote pas les services en général.
 
 ## D05b — registre et actualisation
 
@@ -57,7 +57,7 @@ L’actualisation automatique interroge le serveur toutes les cinq secondes
 lorsque l’onglet est visible. La case permet de l’arrêter et le bouton conserve
 l’actualisation manuelle. Après des erreurs HTTP, le délai augmente jusqu’à
 30 secondes. Une réponse conditionnelle évite de retransmettre un état inchangé.
-Le navigateur ne reçoit aucun jeton MasterBus. L'action HTTP UML D05e est restreinte et demande au noyau (voir ci-dessous).
+Le navigateur ne reçoit aucun jeton MasterBus. Les actions HTTP UML et trace sont restreintes et demandent au noyau (voir ci-dessous).
 
 ## Étapes et périmètre
 
@@ -67,16 +67,16 @@ Le navigateur ne reçoit aucun jeton MasterBus. L'action HTTP UML D05e est restr
 | D05b | Registre, services, processus, incidents et mises à jour de l’état | Validé et publié dans 7a3aca0 |
 | D05c | Graphes de classes et paquets Pyreverse full, navigation repliable | Validé et publié dans cd5a235 |
 | D05d | Échanges observés sur MasterBus, horodatage et animation activable | Publié et validé sur le périmètre observé |
-| D05e | Actualisation UML par demande de job | P0020 proposé, validation terrain attendue |
+| D05e | Actualisation UML par demande de job | P0020 publié et validé terrain |
+| D05f.1–2 | Inventaire structurel, registre et flux sur la carte | P0021–22 publiés et validés terrain |
+| D05f.3 | Contrôle source du journal et réglages | P0023 proposé, validation terrain attendue |
 
 Le graphe Pyreverse décrit les relations du code analysé. Le registre décrit
 les éléments observés à l’exécution. Les traces MasterBus décrivent les échanges
 effectivement enregistrés. La vue devra signaler les éléments inconnus et la
 fraîcheur de chaque source.
 
-L’animation sera désactivée par défaut. Quand elle est coupée, la page cessera
-de demander les traces destinées à l’animation. La journalisation propre à D03
-restera indépendante de cet interrupteur.
+Le traçage global démarre OFF (P0023). Lorsque le panneau est replié ou l'onglet masqué, seules les lectures et animations locales sont suspendues. Le choix global est distinct de cette pause locale.
 
 ## D05c — navigation UML
 
@@ -120,13 +120,12 @@ Les coûts de charge et la persistance des anciens jobs restent à étudier en D
 
 ## D05d — échanges MasterBus
 
-Cocher « Animer les échanges » démarre la lecture locale du journal D03.
+Dans D05d historique, cocher « Animer les échanges » démarrait la lecture locale du journal D03 ; depuis D05f.3 le contrôle est global (voir contrat ci-dessous).
 Chaque onglet part de la séquence courante puis lit les événements suivants.
 Une impulsion représente une mise en boîte observée. Le retrait de la boîte
 ne confirme pas l’exécution du gestionnaire. Les états de traitement viennent
 des composants instrumentés. Les messages et leurs destinataires sont
-consultables dans le tableau. Décocher l’option arrête les demandes de trace.
-Un onglet masqué met également ses demandes en pause.
+consultables dans le tableau. En OFF le broker n'enregistre plus d'événements et la page ne lit que l'état global lors de contrôles espacés. Un onglet masqué met ses demandes en pause.
 
 Le filtre de supervision masque par défaut les sujets de snapshot et de
 métriques. « Dernier état par destinataire » regroupe les étapes d’un message.
@@ -140,7 +139,7 @@ Le serveur utilise un jeton `web_trace` distinct du jeton `web`. Ce profil
 autorise la lecture du journal uniquement. Le client de trace est fermé après
 cinq secondes sans demande. Un redémarrage du broker ou une perte signalée par le journal
 indique un écart. Le navigateur reprend avec le curseur disponible. Le journal
-peut perdre des événements par éviction et reste indépendant de l’interrupteur.
+peut perdre des événements par éviction ; les transitions globales ON/OFF changent la génération.
 La lecture est effectuée à la demande de chaque onglet visible. La charge
 avec plusieurs onglets et un bus très actif reste à mesurer en D17.
 Aucune exposition distante n’est activée.
@@ -208,12 +207,17 @@ P0021 validé sur ThinkPad (14/14 Python, captures navigation et titre). P0022 p
 - ServiceIhm projette des références relatives `model_ref` (scope + chemin) dans les entrées existantes. Identités réservées connues par type et nom ; rôle app_core renseigné par MasterKernel/ManagerSubprocess ; dossier issu du catalogue réellement chargé par ModuleController, hérité par le job et son processus si parent et module_id concordent. Un nouveau module conforme n'exige pas de règle dédiée. Pas de métadonnée complète, chemin absolu, token ni nouvelle permission. Une référence absente/ambiguë reste non associée.
 - `model_projection.js` associe uniquement des chemins présents dans l'inventaire ; les classes/méthodes ne reçoivent pas l'état du processus par supposition. Les badges comptent les états exacts du registre par branche ; la fiche donne les états et états souhaités individuels, le parent de supervision, UUID du job, métriques par entrée si disponibles (aucune somme CPU/RAM entre processus/threads). Dernière projection conservée et signalée si connexion interrompue ; données datées, ni fraîcheur continue ni état dérivé d'un message.
 - Le lecteur trace existant fournit les événements récents (30 s, 250 maximum) et conserve le journal consultable (600 événements côté navigateur, 120 lignes affichées). Identités bus vérifiées : routeur `masterkernel.service.manager.bus`, forwarder, services IHM, contrôleur, CLI, Rich, app_core, lecteurs web et sessions de job par UUID complet issu du registre. Pas de rapprochement lexical d'un ID inconnu ; autres nœuds/non associés/hors branche signalés. Projection sur le plus proche ancêtre visible, avec MasterBus comme passage pour les échanges vus par le broker. Au plus 40 flux distincts, dernier événement par paire, 30 impulsions fraîches de mise en boîte (halo animé et déplacement, désactivés avec préférence de mouvement réduit) ; agrégation et limites affichées. Rouge pointillé pour erreurs/refus/retraits : ne signifie pas livraison. Si deux extrémités sont dans la même branche, activité agrégée, pas de fausse flèche interne. Journal et filtres trace_id/identité/corrélation restent accessibles. Ni événements de classe arbitraires ni retransmission historique animée garantie.
-- Le contrôle d'observation suspend le lecteur et l'animation du navigateur (panneau fermé/onglet masqué : pause avec curseur conservé ; désactivation : réinitialisation de la vue). Le journal du broker reste actif : **D05f.3/P0023** traitera l'arrêt à la source et les mesures. Pas de modification des boîtes, de la sécurité, des règles d'admission, de Pyreverse ou de ReineRouge.
+- Le contrôle d'observation P0022 suspendait seulement le lecteur et l'animation. P0023 remplace ce comportement par l'action globale D05f.3 ci-dessous ; la fermeture du panneau reste une pause locale. Aucune modification des boîtes, des règles d'admission, de Pyreverse ou de ReineRouge.
 - Tests : projections Python, scripts JS réels en fixture DOM, HTTP réel avec CLI et app_core autorisé (deux jobs Pyreverse full, correspondance module/job/processus et identités du bus), tests de régression. Le navigateur graphique n'est pas disponible dans l'environnement de préparation : placement des traits, lisibilité et fluidité à vérifier sur ThinkPad.
 
-### D05f.3 — suite approuvée, non implémentée
+### D05f.3 — P0023 : contrôle global et réglages (21/12/2026)
 
-- P0023 prévu : **un contrôle ON/OFF** utilisateur pour l'observation ; ambition validée de désactiver aussi l'enregistrement à la source via action dédiée arbitrée par le noyau (contrat et comportement des autres consommateurs à cadrer). Actuellement le journal borné de 4096 événements en mémoire du broker est distinct des boîtes de messages et reste actif même sans IHM. Préserver la livraison, le registre et l'observation statique ; signaler les discontinuités, ne pas inventer les traces manquantes. Vérifier la notification des clients (le profil actuel de trace est reçu à l'inscription), la reprise, les autres lecteurs et les coûts via Benchmark. Fréquence de lecture réglable, vitesse/filtres et niveaux de détail ; ne pas modifier la réception événementielle du bus pour régler le navigateur.
+P0022 publié et validé terrain (19/19 Python ; job CLI COMPLETED, captures de la carte, associations et activité). Captures : 158 fichiers, 101 classes, 698 fonctions/méthodes ; deux entrées non associées après le job, détails fermés. Une cause vérifiée dans le code : ManagerThread choisit le créateur réel, ici masterkernel.modules.bus, et garde sa relation au service contrôleur. P0023 rattache le thread de job à controller.py seulement si parent et relation concordent. Les inconnus restants ne sont pas devinés.
+
+- Interrupteur unique « Traçage MasterBus (ON/OFF global) » : OFF par défaut sur nouveau noyau, état réel via GET /api/trace ; POST /api/trace/set authentifié (même origine, seul booléen enabled). MasterService demande au noyau ; le noyau décide, seul le broker modifie le journal. Confirmation obligatoire, contrôle désactivé pendant demande ; refus ou incertitude signalés, réconciliation par lecture. Les autres onglets voient l'état réel au prochain relevé. Ne jamais fermer ni purger les boîtes de messages.
+- Toute transition réinitialise le journal et le curseur (nouvelle génération), pas les états réels du registre. Recliquer le même état est idempotent. Aucun historique de OFF, et pas de garantie de conserver toutes les étapes à la frontière. Réinscription non nécessaire pour les clients courants ; dernière décision confirmée conservée lors d'un redémarrage du broker uniquement. Voir [trace](../masterbus/MASTERBUS_TRACE.md).
+- Réglages locaux proposés : actualisation trace 1/2/5 s (1 par défaut), fenêtre visible 10/30/60 s (30), déplacement des impulsions 250/500/800 ms (800). Niveaux par navigation déjà en place, filtre supervision et dernier état par destinataire conservés. Limites 600 événements, 250 récents, 120 lignes et 40 flux toujours applicables. OFF : vérification d'état espacée à 5 s si panneau ouvert, pas de flux d'événements. Repli ou masquage : pause locale, jamais de commande globale implicite. Les flèches entre cartes de même rang contournent les cartes intermédiaires ; lisibilité réelle à valider sur ThinkPad.
+- Tests IPC/HTTP et DOM : autorisations, OFF/ON/OFF sans reconnexion des clients, deux relances broker, journal vide, file pleine inchangée, générations et réglages. Benchmark comparatif distinct du débit/rendu navigateur. Terrain attendu : activer, lancer un job, couper, vérifier le registre et UML opérationnels puis ouvrir un second onglet ; vérifier OFF/ON et réglages, tester repli et reprise. Voir [Benchmark](../mastermodule/benchmark/BENCHMARK.md).
 - Nouveau module conforme : le runtime MasterModule enveloppe déjà execute par bus.processing, et le broker trace le routage pour tous les destinataires. Le résultat réel et les états de job restent dans le registre/résultats. Les méthodes internes, KernelBus et les traitements app_core non instrumentés ne sont pas automatiquement observés : D13 instrumentation ciblée, activable et mesurée plutôt que code de trace dupliqué dans chaque classe. À terme, analyse LLM après D20, à partir de la structure complète, du code versionné, états, traces, incidents et Benchmark ; aucune action non autorisée. Outils à la demande : Pyreverse, Benchmark, contexte et futurs modules, via admission existante ; pas de nouvelle commande générique depuis cette carte.
 
 ### Horizon LLM — complément d'idée, non engagé
@@ -265,5 +269,34 @@ D20 avant premier LLM intégré ; D19 et choix du moteur restent des chantiers s
 > ### D05f.2 / D05f.3 — suites approuvées, non implémentées
 >
 > - P0022 prévu : projeter directement les états et métriques du registre existant via le snapshot partagé (comme Rich), sans inventer des états pour les composants non inscrits. Association identités explicites et relations réelles ; conserver les inconnus séparément. Acteur utilisateur/CLI, IHM et app_core nommé en parallèle communiquent via MasterBus ; le noyau supervise. Animation des messages corrélés par trace_id/job_id sur les branches, agrégation au niveau replié, légendes distinctes de structure, supervision et flux. Faire vérifier l'exemple demande CLI puis demande app_core autorisée vers Pyreverse ; aucun chemin supposé.
+>
+> "]
+
+## Historique avant P0023
+
+> ["
+>
+> La page observe l’instance ; D05e ajoute exclusivement l’action UML autorisée. Elle ne pilote pas les services en général.
+>
+> L'action HTTP UML D05e est restreinte et demande au noyau (voir ci-dessous).
+>
+> | D05e | Actualisation UML par demande de job | P0020 proposé, validation terrain attendue |
+>
+> L’animation sera désactivée par défaut. Quand elle est coupée, la page cessera
+> de demander les traces destinées à l’animation. La journalisation propre à D03
+> restera indépendante de cet interrupteur.
+>
+> Cocher « Animer les échanges » démarre la lecture locale du journal D03.
+>
+> Décocher l’option arrête les demandes de trace.
+> Un onglet masqué met également ses demandes en pause.
+>
+> peut perdre des événements par éviction et reste indépendant de l’interrupteur.
+>
+> ### D05f.3 — suite approuvée, non implémentée
+>
+> - P0023 prévu : **un contrôle ON/OFF** utilisateur pour l'observation ; ambition validée de désactiver aussi l'enregistrement à la source via action dédiée arbitrée par le noyau (contrat et comportement des autres consommateurs à cadrer). Actuellement le journal borné de 4096 événements en mémoire du broker est distinct des boîtes de messages et reste actif même sans IHM. Préserver la livraison, le registre et l'observation statique ; signaler les discontinuités, ne pas inventer les traces manquantes. Vérifier la notification des clients (le profil actuel de trace est reçu à l'inscription), la reprise, les autres lecteurs et les coûts via Benchmark. Fréquence de lecture réglable, vitesse/filtres et niveaux de détail ; ne pas modifier la réception événementielle du bus pour régler le navigateur.
+>
+> Le contrôle d'observation suspend le lecteur et l'animation du navigateur (panneau fermé/onglet masqué : pause avec curseur conservé ; désactivation : réinitialisation de la vue). Le journal du broker reste actif : **D05f.3/P0023** traitera l'arrêt à la source et les mesures. Pas de modification des boîtes, de la sécurité, des règles d'admission, de Pyreverse ou de ReineRouge.
 >
 > "]

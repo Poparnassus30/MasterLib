@@ -276,7 +276,7 @@
       item.control.classList.toggle("model-observed", count > 0);
       item.control.classList.toggle("model-pulsing", false);
     }
-    flowNote.textContent = view.active ? events.length+" événements récents (30 s) · "
+    flowNote.textContent = view.active ? events.length+" événements récents ("+(view.seconds || 30)+" s) · "
       +Math.min(40,groups.size)+"/"+groups.size+" flux distincts affichés" : "Échanges non observés dans cette vue.";
     if (!events.length) return;
     const rect = map.getBoundingClientRect();
@@ -295,6 +295,11 @@
       const first=geometry(a),last=geometry(b);
       if (!first || !last) return null;
       const middle=visible.has(hub) && a!==hub && b!==hub ? geometry(hub) : null;
+      if (!middle && Math.abs(first.y-last.y) < Math.min(first.h,last.h)) {
+        const y = Math.max(first.y+first.h,last.y+last.h)+9;
+        return "M "+first.x+" "+(first.y+first.h)+" L "+first.x+" "+y+
+          " L "+last.x+" "+y+" L "+last.x+" "+(last.y+last.h);
+      }
       return "M "+boundary(first,middle||last)+(middle ? " L "+middle.x+" "+middle.y : "")+" L "+boundary(last,middle||first);
     }
     const defs=svg("defs");
@@ -316,6 +321,7 @@
       layer.append(edge);
     }
     const animated=svg("g"), pulsing = new Set();
+    const animationMs = [250,500,800].includes(view.animationMs) ? view.animationMs : 800;
     for (const event of (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? [] : pulses.slice(-30))) {
       if (!event.source || !event.recipient || event.state!=="queued") continue;
       const a=target(event.source,event), b=target(event.recipient,event);
@@ -323,7 +329,7 @@
       const d=a!==b ? path(a,b) : null;
       if (!d) continue;
       const dot=svg("circle",{r:4,fill:"#e49816",stroke:"white"});
-      dot.append(svg("animateMotion",{path:d,dur:"0.8s",fill:"freeze"}));
+      dot.append(svg("animateMotion",{path:d,dur:(animationMs/1000)+"s",fill:"freeze"}));
       animated.append(dot);
     }
     layer.append(animated);
@@ -332,7 +338,7 @@
       animated.replaceChildren();
       for (const control of pulsing) control.classList.toggle("model-pulsing", false);
       pulseTimer=null;
-    },850);
+    },animationMs+50);
   }
 
   function accept(data) {

@@ -70,3 +70,7 @@ avant le lancement. ServiceIhm peut associer cette entrée à la racine métier,
 même si le lancement échoue après création de l'entrée. Aucun changement de
 l'admission, de l'ordre de démarrage, de l'autorité du registre ou des états.
 La carte de supervision n'est pas un ordonnanceur.
+
+## 21/12/2026 — D05f.3 / P0023
+
+Le Kernel décide des demandes locales de traçage (MasterService), refuse si arrêt ou broker indisponible, applique via identité de contrôle dédiée et mémorise le dernier choix confirmé. La création du broker et la commande de trace sont sérialisées ; la relance du broker reprend ce choix, un nouveau Kernel initialise OFF. Aucun nouveau thread permanent ni nouvel état du registre, aucun accès générique d'écriture. Le gestionnaire retire aussi le jeton web de contrôle de trace avant injection explicite ; voir [bus](../masterbus/MASTERBUS_TRACE.md).

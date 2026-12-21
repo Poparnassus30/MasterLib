@@ -26,15 +26,29 @@ class BusTraceJournal:
         "processing": frozenset({"handled", "failed"}),
     }
 
-    def __init__(self, capacity: int = 4096) -> None:
+    def __init__(self, capacity: int = 4096, *, enabled: bool = True) -> None:
         if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 0:
             raise ValueError("La capacité de trace doit être un entier positif ou nul.")
         self.capacity = capacity
+        self.enabled = bool(capacity and enabled)
         self.session_id = str(uuid.uuid4())
         self._events = deque(maxlen=capacity)
         self._states = OrderedDict()
         self._sequence = 0
         self._lock = threading.RLock()
+
+    def configure(self, enabled: bool) -> dict:
+        """Change de génération uniquement si l'état effectif change."""
+        if type(enabled) is not bool or (enabled and not self.capacity):
+            raise ValueError("État de trace indisponible ou invalide.")
+        with self._lock:
+            if enabled != self.enabled:
+                self.enabled = enabled
+                self.session_id = str(uuid.uuid4())
+                self._events.clear()
+                self._states.clear()
+                self._sequence = 0
+            return {"enabled": self.enabled, "session_id": self.session_id}
 
     def _append(self, event: dict) -> None:
         self._sequence += 1
@@ -55,10 +69,11 @@ class BusTraceJournal:
     def record(
         self, envelope: BusEnvelope, recipient: str | None, state: str,
         *, code: str | None = None,
-    ) -> None:
-        """Enregistre une étape de routage par destinataire."""
-        if not self.capacity:
-            return
+    ) -> str | None:
+        """Enregistre une étape ; retourne sa génération ou None si OFF."""
+        if not self.enabled:
+            return None
+        generation = self.session_id
         job_id = envelope.payload.get("job_id")
         try:
             job_id = str(uuid.UUID(job_id)) if isinstance(job_id, str) and len(job_id) <= 36 else None
@@ -79,14 +94,19 @@ class BusTraceJournal:
             "code": _label(code),
         }
         with self._lock:
+            if not self.enabled or self.session_id != generation:
+                return None
             self._append(event)
+            return self.session_id
 
-    def progress(self, message_id: str, recipient: str, state: str) -> bool:
+    def progress(self, message_id: str, recipient: str, state: str, session_id: str) -> bool:
         """Accepte uniquement une transition connue pour ce destinataire."""
-        if not self.capacity:
+        if not self.enabled:
             return False
         key = (_label(message_id), _label(recipient))
         with self._lock:
+            if not self.enabled or session_id != self.session_id:
+                return False
             previous = self._states.get(key)
             if previous is None or state not in self.TRANSITIONS.get(previous["state"], ()):
                 return False
@@ -124,7 +144,7 @@ class BusTraceJournal:
             return {
                 "schema_version": 1,
                 "session_id": self.session_id,
-                "enabled": bool(self.capacity),
+                "enabled": self.enabled,
                 "capacity": self.capacity,
                 "oldest_sequence": oldest,
                 "latest_sequence": self._sequence,

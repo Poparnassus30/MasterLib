@@ -90,7 +90,7 @@ class _BrokerThreadManager:
 class MasterBusBroker:
     """Route les messages locaux; ne lance aucun traitement métier."""
 
-    def __init__(self, endpoint_file: str, node_id: str, *, authority: BusAuthority, mailbox_limit: int = 1000, trace_capacity: int = 4096) -> None:
+    def __init__(self, endpoint_file: str, node_id: str, *, authority: BusAuthority, mailbox_limit: int = 1000, trace_capacity: int = 4096, trace_enabled: bool = True) -> None:
         """Crée le broker, ses boîtes temporaires et son endpoint local."""
         self.endpoint_file = endpoint_file
         self.node_id = str(node_id)
@@ -102,7 +102,7 @@ class MasterBusBroker:
         self._clients: dict[str, dict[str, Any]] = {}
         self._lock = threading.RLock()
         self._mailbox_limit = mailbox_limit
-        self.trace = BusTraceJournal(trace_capacity)
+        self.trace = BusTraceJournal(trace_capacity, enabled=trace_enabled)
         self._stop = threading.Event()
         self._thread_manager = _BrokerThreadManager(self.logger)
         self.transport = TransportIpc(
@@ -138,6 +138,7 @@ class MasterBusBroker:
             "bus.wake": self._wake,
             "bus.rich_monitors": self._rich_monitors,
             "bus.trace.read": self._trace_read,
+            "bus.trace.set": self._trace_set,
             "bus.trace.progress": self._trace_progress,
         }
         handler = handlers.get(topic)
@@ -280,7 +281,7 @@ class MasterBusBroker:
                 "rich_created_at": rich_created_at, "credential": credential, "profile": profile,
                 "subject": component_id,
             }
-        return {"registered": True, "node_id": self.node_id, "trace_enabled": bool(self.trace.capacity)}
+        return {"registered": True, "node_id": self.node_id, "trace_enabled": self.trace.enabled}
 
     @staticmethod
     def _denied(operation: str) -> MasterLibError:
@@ -305,7 +306,7 @@ class MasterBusBroker:
                 allowed = allowed and destination.endswith("." + client["subject"].rsplit(".", 1)[-1])
         elif operation == "publish":
             allowed = self._permits(permissions["publish"], topic)
-        elif operation in ("reply", "trace", "observers"):
+        elif operation in ("reply", "trace", "trace_control", "observers"):
             allowed = permissions[operation]
         if not allowed:
             raise self._denied(operation)
@@ -366,8 +367,21 @@ class MasterBusBroker:
                 item = client["inbox"].get_nowait()
             except queue.Empty:
                 return
-            if isinstance(item, dict) and "_masterbus_control" not in item:
+            if self.trace.enabled and isinstance(item, dict) and "_masterbus_control" not in item:
                 self.trace.record(BusEnvelope.from_dict(item), component_id, "discarded")
+
+    def _trace_set(self, message: dict[str, Any]) -> dict[str, Any]:
+        component, client = self._client(message, "trace.set")
+        self._require(client, "trace_control")
+        if component != "masterkernel.trace.control":
+            raise self._denied("trace.set")
+        data = message.get("data")
+        if not isinstance(data, dict) or set(data) != {"enabled"} or type(data["enabled"]) is not bool:
+            raise MasterLibError(ErrorCodes.KERNEL_BUS_ENVELOPE_INVALID,
+                                 "État de trace invalide.", component="masterbus.broker",
+                                 operation="trace.set")
+        with self._lock:
+            return self.trace.configure(data["enabled"])
 
     def _trace_read(self, message: dict[str, Any]) -> dict[str, Any]:
         _, client = self._client(message, "trace.read")
@@ -398,7 +412,10 @@ class MasterBusBroker:
                 ErrorCodes.KERNEL_BUS_ENVELOPE_INVALID, "Progression de trace invalide.",
                 component="masterbus.broker", operation="trace.progress",
             )
-        return {"recorded": self.trace.progress(message_id, component_id, state)}
+        session_id = data.get("session_id")
+        if not isinstance(session_id, str) or len(session_id) != 36:
+            return {"recorded": False}
+        return {"recorded": self.trace.progress(message_id, component_id, state, session_id)}
 
     def _envelope(self, message: dict[str, Any], operation: str) -> tuple[str, BusEnvelope]:
         """Valide le message et vérifie que sa source correspond au client inscrit."""
@@ -565,12 +582,14 @@ class MasterBusBroker:
                     break
         if isinstance(result, dict) and result.get("_masterbus_control") == "wake":
             return {"message": None, "woken": True}
-        if isinstance(result, dict):
+        trace_session = None
+        if isinstance(result, dict) and self.trace.enabled:
             # La boîte est dépilée. Le traitement applicatif reste inconnu
             # tant que le destinataire ne le signale pas explicitement.
             with self._lock:
-                self.trace.record(BusEnvelope.from_dict(result), component_id, "dequeued")
-        return {"message": result, "woken": False}
+                if self.trace.enabled:
+                    trace_session = self.trace.record(BusEnvelope.from_dict(result), component_id, "dequeued")
+        return {"message": result, "woken": False, "trace_session": trace_session}
 
     def _wake(self, message: dict[str, Any]) -> dict[str, Any]:
         """Réveille le consommateur inscrit pour lui permettre de s'arrêter."""

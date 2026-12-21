@@ -14,3 +14,5 @@ Les dossiers historiques `network`, `node`, `storage`, `service` et `framework` 
 20/12/2026 — D18/P0019 : le noyau conserve le routeur disponible durant la phase de finalisation des jobs, pour permettre la consultation des états jusqu'à l'arrêt du service. Routes, forwarding, profils de droits et schéma de réponse inchangés. [D18](../mastermodule/MASTERMODULE.md#d18--annulation-et-résultat-terminal).
 
 20/12/2026 — D05e/P0020 : `masterservice.uml.refresh` accepte seulement un objet vide de l'identité web UML de l'instance ; transmet `module.uml.refresh` avec acteur authentifié par le transport. Le contrôleur fixe le traitement et vérifie le relais. Une transmission interrompue est non confirmée. Pas de changement aux routes générales submit/status.
+
+21/12/2026 — D05f.3/P0023 : seul `masterservice.trace.set` depuis l'identité web de contrôle de l'instance, objet contenant enabled booléen strict. Appel du callback Kernel lié au routeur lors de sa création, pas de transfert au contrôleur de modules. Réponse confirmée, refus ou résultat non confirmé ; le broker possède le journal. Aucune commande générique.

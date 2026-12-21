@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from dataclasses import replace
 import logging
 import os
 import threading
@@ -43,7 +44,6 @@ class MasterBusClient:
         self._credential = credential if credential is not None else os.environ.get("MASTERLIB_BUS_CREDENTIAL")
         self._connected = False
         self._connection_generation = 0
-        self._trace_enabled = False
         self._subscriptions: list[str] | None = None
         self._pending_messages: deque[BusEnvelope] = deque()
         self._receive_lock = threading.Lock()
@@ -140,7 +140,6 @@ class MasterBusClient:
             )
         self._connected = True
         self._connection_generation += 1
-        self._trace_enabled = response.get("trace_enabled") is True
         return self.node_id
 
     def rich_monitors(self) -> list[dict[str, Any]]:
@@ -296,7 +295,16 @@ class MasterBusClient:
                 operation="receive",
             )
         raw_message = response.get("message")
-        return BusEnvelope.from_dict(raw_message) if raw_message is not None else None
+        if raw_message is None:
+            return None
+        message = BusEnvelope.from_dict(raw_message)
+        session = response.get("trace_session")
+        return replace(message, _trace_session=session) if isinstance(session, str) else message
+
+    def set_trace(self, enabled: bool) -> dict:
+        """Réservé au contrôleur du noyau ; le broker vérifie le profil signé."""
+        self._require_connection()
+        return self._call("bus.trace.set", {"enabled": enabled})
 
     def read_trace(
         self, *, after: int = 0, session_id: str | None = None, limit: int = 200,
@@ -309,14 +317,15 @@ class MasterBusClient:
 
     def _trace_progress(self, message: BusEnvelope, state: str) -> None:
         """L'observation ne doit pas bloquer un traitement en cas de panne du journal."""
-        if not self._connected or not self._trace_enabled:
+        if not self._connected or not message._trace_session:
             return
         try:
             TransportIpc.request(
                 self.endpoint_file,
                 {"topic": "bus.trace.progress", "source": self.component_id, "credential": self._credential,
                  "data": {"component_id": self.component_id, "pid": os.getpid(),
-                          "message_id": message.message_id, "state": state}},
+                          "message_id": message.message_id, "state": state,
+                          "session_id": message._trace_session}},
                 timeout=min(self.timeout, 0.25),
             )
         except Exception:

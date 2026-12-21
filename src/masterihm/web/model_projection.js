@@ -60,7 +60,7 @@ globalThis.MasterModelProjection = (() => {
       if (typeof instance === "string") {
         if (name === instance + ".app_core") return lookup("application", "");
         if (name === instance + ".masterihm.web") return lookup("masterlib", "masterihm/web/snapshot_feed.py");
-        if (name === instance + ".masterihm.web.uml") return lookup("masterlib", "masterihm/web/actions.py");
+        if (name === instance + ".masterihm.web.uml" || name === instance + ".masterihm.web.trace.control") return lookup("masterlib", "masterihm/web/actions.py");
       }
       return null;
     }

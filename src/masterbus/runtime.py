@@ -28,7 +28,8 @@ def main() -> int:
     except (KeyError, ValueError):
         logging.getLogger("MasterBus").error("Autorité locale MasterBus absente ou invalide.")
         return 2
-    broker = MasterBusBroker(endpoint, node_id, authority=authority)
+    broker = MasterBusBroker(endpoint, node_id, authority=authority,
+                             trace_enabled=os.environ.get("MASTERLIB_TRACE_ENABLED", "0") == "1")
     signal.signal(signal.SIGTERM, lambda *_args: broker.stop())
     signal.signal(signal.SIGINT, lambda *_args: broker.stop())
     broker.serve_forever()

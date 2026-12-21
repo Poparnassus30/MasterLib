@@ -182,3 +182,17 @@ Empreintes des dix nouveaux fichiers terrain D17.8–D17.12 :
 >
 > Référence nominale acquise, pas de modification du runtime justifiée par ces essais ; comparer les futurs patchs au même protocole. E0009 corrigé dans la proposition P0014 et testé isolément sur HTTP réel ; rejouer la sonde sur ThinkPad pour validation terrain. Demande d'amélioration de convivialité : indicateur de progression autonome (relevés effectués, durée estimée/restante, fin/erreur), sans modifier le résultat JSON ni multiplier les événements du bus ; à cadrer séparément. Mesurer les volumes/fréquences de trace, curseur et pertes, multi-navigateurs visibles (distincts de sondes HTTP), rétention/saturation contrôlée, longue durée ; aucun seuil, report ou clôture complète D17 décidé. Voir [carnet](../../../suivi/CARNET_ROUTE.md) et [analyse du code](../../../analyse_code/ANALYSE_CODE.md).
 > "]
+
+## 21/12/2026 — P0023 / D05f.3 : coût du journal ON/OFF
+
+Mesure exploratoire locale sur copie isolée de P0023 (base P0022 publiée `9a0b4fff33931e293a45b31bb68118bbf2858769`, modifications non commitées lors de la mesure). Projet temporaire minimal sans app métier, vrai Kernel, broker, web et ServiceIhm ; pas de navigateur, pas de job, pas d'autre charge injectée. Même PID noyau et descendants, même endpoint, 2 s de stabilisation après chaque demande réelle via HTTP au noyau, 10 s à intervalle 0,5 s par phase, un probe HTTP snapshot par relevé, lecture de la trace seulement avant/après. Linux x86_64, Python 3.12.16, psutil 7.2.2, 9 CPU logiques visibles. Aucun signal ou changement de politique par Benchmark.
+
+| Phase | Relevés / HTTP 200 | CPU total médiane / p95 (% d'un cœur) | RSS totale médiane (Mio) | Threads médians | Séquence avant → après |
+| --- | --- | --- | ---: | ---: | --- |
+| OFF 1 | 20/20 | 0,00 / 16,00 | 57,57 | 17 | 0 → 0 |
+| ON | 20/20 | 2,00 / 4,00 | 57,62 | 17 | 10 → 50 |
+| OFF 2 | 20/20 | 0,00 / 6,00 | 57,71 | 17 | 0 → 0 |
+
+60/60 HTTP réussies ; 19 deltas CPU disponibles par phase. OFF supprime effectivement l'historique et ses ajouts, et le trafic périodique métier/supervision continue. CPU faible/quantifiée, p95 variable, RSS incluant des pages partagées ; pas de gain chiffré robuste ni seuil de performance établi par ces courtes phases. Mémoire allouée par Python pas nécessairement rendue immédiatement au système. Aucun résultat de rendu ni mesure du débit maximal. Les rapports privés ne sont pas intégrés au dépôt.
+
+**Terrain recommandé** : instance temporaire dédiée (ne pas couper la trace d'une instance active utilisée par d'autres). Même noyau et application pour trois phases 30–60 s ou plus, avec charge identique si répétée, sans Pyreverse ni navigateur différent au milieu. Depuis `master web`, cliquer OFF puis ON puis OFF, attendre confirmation ; pour isoler le coût de la source, replier le panneau ou fermer l'onglet après chaque confirmation (cela ne modifie pas le choix global). Relever la séquence réelle avant/après et les réponses HTTP. Pour chaque phase, utiliser le CLI Benchmark avec `--pid PID_NOYAU --phase D05f3-OFF1` (puis ON, OFF2) `--duration 60 --interval 0.5 --web-endpoint "$WEB_ENDPOINT" --repo "$ML" --output "$REPORT"` (chemin nouveau à chaque fois). Comparer p50/p95 CPU, RSS, threads, latences et compteurs. Mesurer séparément la lecture/animation avec onglet visible et les réglages de fréquence. Ne pas traiter une mesure isolée comme preuve d'un SLA ; le contrôle ON/OFF n'a aucun effet sur la capacité des files de messages.

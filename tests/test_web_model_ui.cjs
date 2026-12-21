@@ -122,7 +122,8 @@ test("trace : fermer le panneau suspend le polling et la réouverture reprend le
     session_id:"bus", next_cursor:123, events:[], enabled:true, has_more:false
   })}));
   const enabled = ui.get("trace-enabled"), panel = ui.get("model-panel");
-  enabled.checked = true; enabled.listeners.change(); await flush();
+  ui.doc.dispatch("DOMContentLoaded"); await flush();
+  assert.equal(enabled.checked,true);
   assert.equal(ui.calls.length, 1);
   panel.open = false; panel.listeners.toggle();
   assert.equal(ui.timers.size, 0);
@@ -164,4 +165,31 @@ test("carte unique : registre réel, module dynamique, flux, états inconnus et 
   ui.doc.dispatch("masterlib:trace-view",{events:[],pulses:[],active:false});
   assert.ok(!items().some(n=>n.tag==="animateMotion"));
   assert.ok(!items().some(n=>n["model-observed"]));
+});
+
+
+test("trace : lecture de l'état réel et demande ON/OFF explicite, sans POST lors du repli", async () => {
+  let enabled = false, session = "off", fail = false;
+  const ui = setup("trace.js", async (url, opts) => {
+    if (opts.method==="POST") {
+      if (fail) return {ok:false,status:503};
+      enabled=JSON.parse(opts.body).enabled; session=enabled?"on":"off2";
+      return {ok:true,json:async()=>({accepted:true,enabled,session_id:session})};
+    }
+    return {ok:true,json:async()=>({enabled,session_id:session,next_cursor:0,events:[],has_more:false})};
+  });
+  const control = ui.get("trace-enabled");
+  ui.doc.dispatch("DOMContentLoaded"); await flush();
+  assert.equal(control.checked,false);
+  assert.match(ui.get("trace-status").textContent,/OFF/);
+  control.checked=true; await control.listeners.change(); await flush();
+  assert.equal(ui.calls[1].opts.method,"POST");
+  assert.equal(ui.calls[1].opts.body,'{"enabled":true}');
+  assert.equal(control.checked,true);
+  fail=true;
+  control.checked=false; await control.listeners.change(); await flush();
+  assert.equal(control.checked,true); // le GET constate que la demande n'a pas abouti
+  ui.get("model-panel").open=false; ui.get("model-panel").listeners.toggle();
+  assert.equal(ui.calls.filter(call=>call.opts.method==="POST").length,2);
+  assert.equal(ui.timers.size,0);
 });

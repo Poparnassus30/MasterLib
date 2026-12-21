@@ -36,27 +36,27 @@
 
 **2026-12-19 — [methodes/REGLES_DEVELOPPEMENT.md](methodes/REGLES_DEVELOPPEMENT.md)** — Règles générales d’architecture, code, sécurité, permissions et versionnement.
 
-**2026-12-20 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle ; actions web spécifiquement autorisées D05e.
+**2026-12-21 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle ; actions web dédiées UML et traçage OFF par défaut.
 
 **2026-12-19 — [methodes/REGLES_APP_CORE.md](methodes/REGLES_APP_CORE.md)** — Contrat public de toute application utilisant MasterLib, futur contexte app_core D19.
 
 ### Analyse du code et erreurs
 
-**2026-12-20 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D05f.2 : registre et flux sur la carte structurelle.
+**2026-12-21 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D05f.3 : contrôle source, génération et preuve de relation du thread job.
 
 **2026-12-20 — [analyse_code/ARCHITECTURE.md](analyse_code/ARCHITECTURE.md)** — Composants et action UML dédiée P0020.
 
-**2026-12-20 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; sources et tests D05f.2.
+**2026-12-21 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; sources et tests D05f.3.
 
 **2026-12-20 — [analyse_erreur/ANALYSE_ERREUR.md](analyse_erreur/ANALYSE_ERREUR.md)** — E0011 publié ; E0013 ouvert.
 
 ### Suivi
 
-**2026-12-20 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0021 publié ; D05f.2–3.
+**2026-12-21 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0022 publié ; D05f.3 proposé.
 
 **2026-12-19 — [suivi/CARNET_ROUTE_SUPERVISION_WEB.md](suivi/CARNET_ROUTE_SUPERVISION_WEB.md)** — Carnet historique jusqu’à D05d : preuves, décisions et journal conservés ; l’état courant est désormais dans CARNET_ROUTE.md.
 
-**2026-12-20 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0021, preuves et bilan P0022.
+**2026-12-21 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0022, preuves et bilan P0023.
 
 **2026-12-19 — [suivi/SUIVI_VERSIONS.md](suivi/SUIVI_VERSIONS.md)** — Versions du dépôt, preuves et références de compatibilité.
 
@@ -66,29 +66,29 @@
 
 **2026-12-20 — [technique/masterboot/MASTERBOOT.md](technique/masterboot/MASTERBOOT.md)** — CLI, catalogue et lien local unique.
 
-**2026-12-20 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Noyau, D18 terrain, secrets web dédiés, rôle app_core pour la carte.
+**2026-12-21 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Supervision ; contrôle global et reprise broker.
 
-**2026-12-20 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routeur, contrat et action UML dédiée.
+**2026-12-21 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routage fixe et contrôle trace via décision noyau.
 
 **2026-12-20 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Modules, contrat v1, D18 terrain, admission UML et localisation catalogue.
 
-**2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Contrats autonome/intégré ; campagne D17.1–D17.12, E0009, référence et limites.
+**2026-12-21 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Campagnes D17 et protocole comparatif D05f.3.
 
 **2026-12-19 — [technique/mastermodule/MASTERDOC.md](technique/mastermodule/MASTERDOC.md)** — Squelette documentaire, futur livre technique ; MasterContext autonome publié, intégration différée.
 
 **2026-12-19 — [technique/masterstruct/MASTERSTRUCT.md](technique/masterstruct/MASTERSTRUCT.md)** — Inventaire des structures existantes et limites de leur intégration non auditée.
 
-**2026-12-19 — [technique/masterbus/MASTERBUS.md](technique/masterbus/MASTERBUS.md)** — Repères sources, trace et sécurité ; étude D21 de livraison et fiabilité proposée.
+**2026-12-21 — [technique/masterbus/MASTERBUS.md](technique/masterbus/MASTERBUS.md)** — Repères sources, contrôle trace P0023 ; étude D21 de livraison distincte.
 
-**2026-12-20 — [technique/masterbus/MASTERBUS_SECURITE.md](technique/masterbus/MASTERBUS_SECURITE.md)** — Profils, droit UML, horizon YubiKey et identités.
+**2026-12-21 — [technique/masterbus/MASTERBUS_SECURITE.md](technique/masterbus/MASTERBUS_SECURITE.md)** — Profils, identité de contrôle trace dédiée P0023.
 
-**2026-12-18 — [technique/masterbus/MASTERBUS_TRACE.md](technique/masterbus/MASTERBUS_TRACE.md)** — Contrat de trace des échanges et traitements, rétention, limites et sécurité.
+**2026-12-21 — [technique/masterbus/MASTERBUS_TRACE.md](technique/masterbus/MASTERBUS_TRACE.md)** — Contrat de trace, rétention, contrôle global OFF/ON, générations.
 
-**2026-12-20 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — ServiceIhm, projection action UML et références structurelles.
+**2026-12-21 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — Snapshot et workers ; actions dédiées, trace source indépendante.
 
 **2026-12-18 — [technique/masterihm/MASTERIHM_SYNCHRONISATION.md](technique/masterihm/MASTERIHM_SYNCHRONISATION.md)** — Contrat de synchronisation des snapshots, révisions et reprise.
 
-**2026-12-20 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05f.1 validé ; D05f.2 projection sur une carte unique, D05f.3 planifié.
+**2026-12-21 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05f.2 validé ; D05f.3 contrôle global et réglages.
 
 **2026-12-20 — [technique/masterlib/MASTERLIB.md](technique/masterlib/MASTERLIB.md)** — Composants et validation du socle, D05e.
 
@@ -694,5 +694,37 @@
 > **2026-12-20 — [technique/mastermodule/MASTERMODULE.md](technique/mastermodule/MASTERMODULE.md)** — Modules, contrat v1, D18 terrain et admission UML.
 >
 > **2026-12-20 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — ServiceIhm et projection action UML.
+>
+> "]
+
+## Historique avant P0023
+
+> ["
+>
+> **2026-12-20 — [methodes/REGLES_MASTERLIB.md](methodes/REGLES_MASTERLIB.md)** — Invariants du socle ; actions web spécifiquement autorisées D05e.
+>
+> **2026-12-20 — [analyse_code/ANALYSE_CODE.md](analyse_code/ANALYSE_CODE.md)** — D05f.2 : registre et flux sur la carte structurelle.
+>
+> **2026-12-20 — [analyse_code/INDEX_CHANTIERS.md](analyse_code/INDEX_CHANTIERS.md)** — Navigation D01–D21 ; sources et tests D05f.2.
+>
+> **2026-12-20 — [suivi/CARNET_ROUTE.md](suivi/CARNET_ROUTE.md)** — P0021 publié ; D05f.2–3.
+>
+> **2026-12-20 — [suivi/SUIVI_PATCHS.md](suivi/SUIVI_PATCHS.md)** — Publication P0021, preuves et bilan P0022.
+>
+> **2026-12-19 — [technique/masterbus/MASTERBUS.md](technique/masterbus/MASTERBUS.md)** — Repères sources, trace et sécurité ; étude D21 de livraison et fiabilité proposée.
+>
+> **2026-12-20 — [technique/masterbus/MASTERBUS_SECURITE.md](technique/masterbus/MASTERBUS_SECURITE.md)** — Profils, droit UML, horizon YubiKey et identités.
+>
+> **2026-12-18 — [technique/masterbus/MASTERBUS_TRACE.md](technique/masterbus/MASTERBUS_TRACE.md)** — Contrat de trace des échanges et traitements, rétention, limites et sécurité.
+>
+> **2026-12-20 — [technique/masterihm/MASTERIHM.md](technique/masterihm/MASTERIHM.md)** — ServiceIhm, projection action UML et références structurelles.
+>
+> **2026-12-20 — [technique/masterihm/MASTERIHM_WEB.md](technique/masterihm/MASTERIHM_WEB.md)** — D05f.1 validé ; D05f.2 projection sur une carte unique, D05f.3 planifié.
+>
+> **2026-12-20 — [technique/masterkernel/MASTERKERNEL.md](technique/masterkernel/MASTERKERNEL.md)** — Noyau, D18 terrain, secrets web dédiés, rôle app_core pour la carte.
+>
+> **2026-12-20 — [technique/masterservice/MASTERSERVICE.md](technique/masterservice/MASTERSERVICE.md)** — Routeur, contrat et action UML dédiée.
+>
+> **2026-12-19 — [technique/mastermodule/benchmark/BENCHMARK.md](technique/mastermodule/benchmark/BENCHMARK.md)** — Contrats autonome/intégré ; campagne D17.1–D17.12, E0009, référence et limites.
 >
 > "]

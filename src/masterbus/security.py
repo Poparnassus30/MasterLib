@@ -13,10 +13,10 @@ import stat
 import tempfile
 
 
-def _permissions(*, send=(), publish=(), subscribe=(), reply=False, trace=False, observers=False):
+def _permissions(*, send=(), publish=(), subscribe=(), reply=False, trace=False, trace_control=False, observers=False):
     return {
         "send": list(send), "publish": list(publish), "subscribe": list(subscribe),
-        "reply": reply, "trace": trace, "observers": observers,
+        "reply": reply, "trace": trace, "trace_control": trace_control, "observers": observers,
     }
 
 
@@ -28,11 +28,12 @@ _SUBMISSIONS = (
 )
 _EVENTS = ("module.job.completed", "module.job.failed")
 _UML_REFRESH = ("masterservice.uml.refresh", _SERVICE)
+_TRACE_SET = ("masterservice.trace.set", _SERVICE)
 
 # Les sujets et destinations autorisés sont définis par MasterLib.
 # Le broker ne déduit jamais les droits du nom déclaré par un client.
 PROFILES = {
-    "service": _permissions(subscribe=(topic for topic, _ in (*_SUBMISSIONS, _UML_REFRESH)), reply=True),
+    "service": _permissions(subscribe=(topic for topic, _ in (*_SUBMISSIONS, _UML_REFRESH, _TRACE_SET)), reply=True),
     "forwarder": _permissions(send=(("module.job.submit", _CONTROLLER),
                                     ("module.job.status", _CONTROLLER),
                                     ("module.uml.refresh", _CONTROLLER))),
@@ -47,6 +48,8 @@ PROFILES = {
     "web": _permissions(send=(("ihm.snapshot", "masterihm.service"),),
                         subscribe=("ihm.snapshot.changed", "ihm.metrics")),
     "web_trace": _permissions(trace=True),
+    "web_trace_control": _permissions(send=(_TRACE_SET,)),
+    "kernel_trace": _permissions(trace_control=True),
     "web_uml": _permissions(send=(_UML_REFRESH,)),
     "rich": _permissions(send=(("ihm.snapshot", "masterihm.service"),),
                          subscribe=("ihm.snapshot.changed", "ihm.metrics")),

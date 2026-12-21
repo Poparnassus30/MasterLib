@@ -58,6 +58,8 @@ class Kernel:
         self._app_restart_window = 60.0
         self._app_restart_delays = (1.0, 2.0, 4.0)
         # MasterBus est un processus enfant distinct, supervisé par le Kernel.
+        self._trace_control_lock = threading.Lock()
+        self._trace_requested = False
         self._masterbus_process_key = "masterbus"
         self._masterbus_process = None
         self._masterbus_entry = None
@@ -157,6 +159,7 @@ class Kernel:
         )
         self.master_service = MasterService(
             self.system, self.kernel_entry, self.masterbus_endpoint,
+            trace_control=self._set_masterbus_trace,
         )
 
         self.logger.info("Démarrage du KernelBus et du transport local.")
@@ -314,7 +317,39 @@ class Kernel:
         self._shutdown_event.wait(0.2)
         self.stop(reason=reason)
 
+    def _set_masterbus_trace(self, enabled: bool) -> dict:
+        """Décision locale du noyau ; le broker reste propriétaire du journal."""
+        with self._trace_control_lock:
+            if type(enabled) is not bool or self.stopping or not self._masterbus_ready:
+                return {"accepted": False, "error": "Contrôle du traçage indisponible."}
+            process = self._masterbus_process
+            if process is None or process.poll() is not None:
+                return {"accepted": False, "error": "Broker indisponible."}
+            client = MasterBusClient(
+                self.masterbus_endpoint, "masterkernel.trace.control",
+                credential=self.system.bus_authority.issue("masterkernel.trace.control", "kernel_trace"),
+                timeout=1.5,
+            )
+            try:
+                client.connect()
+                result = client.set_trace(enabled)
+                if (result.get("enabled") is not enabled or process is not self._masterbus_process
+                        or process.poll() is not None):
+                    raise RuntimeError("État du traçage non confirmé.")
+                self._trace_requested = enabled
+                return {"accepted": True, "enabled": enabled, "session_id": result["session_id"]}
+            finally:
+                try:
+                    client.close()
+                except Exception:
+                    self.logger.debug("Fermeture du contrôleur de trace impossible.")
+
     def _launch_masterbus(self) -> None:
+        """Sérialise la création du broker et la décision de contrôle du journal."""
+        with self._trace_control_lock:
+            self._launch_masterbus_locked()
+
+    def _launch_masterbus_locked(self) -> None:
         """Lance le broker sans bloquer la boucle principale sur son initialisation."""
         try:
             self.system.bus_authority.write_local_access(self.masterbus_endpoint)
@@ -329,6 +364,7 @@ class Kernel:
                     "MASTERLIB_BUS_ENDPOINT_FILE": str(self.masterbus_endpoint),
                     "MASTERLIB_NODE_ID": str(self.system.uuid_noeud),
                     "MASTERLIB_BUS_AUTHORITY_KEY": self.system.bus_authority.key,
+                    "MASTERLIB_TRACE_ENABLED": "1" if self._trace_requested else "0",
                 },
             )
             self._masterbus_process = process

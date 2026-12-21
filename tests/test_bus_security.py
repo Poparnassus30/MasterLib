@@ -122,6 +122,24 @@ class BusSecurityTests(unittest.TestCase):
                                      credential=self.authority.issue("web-trace-sub", "web_trace"))
         self.denied(lambda: subscriber.connect(("ihm.metrics",)))
 
+    def test_trace_control_profiles_are_scoped(self):
+        web = self.connect("fixture.masterihm.web.trace.control", "web_trace_control")
+        reader = self.connect("reader", "web_trace")
+        diagnostic = self.connect("diagnostic", "diagnostic")
+        kernel = self.connect("masterkernel.trace.control", "kernel_trace")
+        service = self.connect("masterkernel.service.manager.bus", "service")
+        for client in (web, reader, diagnostic, service):
+            self.denied(lambda: client.set_trace(False))
+        self.denied(web.read_trace)
+        self.denied(kernel.read_trace)
+        self.denied(lambda: web.send(service.component_id,"masterservice.module.job.submit"))
+        self.denied(lambda: diagnostic.send(service.component_id,"masterservice.trace.set"))
+        web.send(service.component_id, "masterservice.trace.set", {"enabled": False})
+        self.assertEqual(service.receive(timeout=2).payload, {"enabled":False})
+        self.assertFalse(kernel.set_trace(False)["enabled"])
+        self.assertFalse(reader.read_trace()["enabled"])
+        self.assertTrue(kernel.set_trace(True)["enabled"])
+
     def test_reply_must_match_request_and_recipient(self):
         cli = self.connect("cli", "cli")
         service = self.connect("masterkernel.service.manager.bus", "service")

@@ -53,7 +53,14 @@ def project_model_links(raw: dict, projected: dict) -> None:
         elif kind == "thread" and re.fullmatch(r"module\.job\.[0-9a-f]{8}", name):
             parent_id = entry.get("parent_entry_id")
             parent = projected.get(parent_id, {}) if isinstance(parent_id, str) else {}
-            if parent.get("type") == "service" and parent.get("nom") == "masterkernel.modules":
+            relations = entry.get("relations")
+            services = (projected.get(r, {}) for r in relations if isinstance(r, str)) if isinstance(relations, list) else ()
+            # ManagerThread conserve le créateur réel (thread bus) comme parent
+            # et la relation au service contrôleur demandée par ModuleController.
+            if ((parent.get("type") == "service" and parent.get("nom") == "masterkernel.modules")
+                    or ((parent.get("type"), parent.get("nom")) == ("thread", "masterkernel.modules.bus")
+                        and any((r.get("type"), r.get("nom")) == ("service", "masterkernel.modules")
+                                for r in services))):
                 ref = {"scope": "masterlib", "path": "mastermodule/controller.py"}
         if ref is not None:
             entry["model_ref"] = ref

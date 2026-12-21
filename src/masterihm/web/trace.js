@@ -6,7 +6,13 @@
   const clear = byId("clear-filter"), status = byId("status"), filter = byId("filter");
   const table = document.querySelector("#trace-table tbody");
   const panel = document.getElementById("model-panel");
-  const visible = () => enabled.checked && !document.hidden && panel.open;
+  const interval = byId("interval"), windowSize = byId("window"), speed = byId("speed");
+  const visible = () => !document.hidden && panel.open;
+  const observing = () => visible() && confirmed === true && !changing;
+  const setting = (control, options, fallback) => options.includes(Number(control.value)) ? Number(control.value) : fallback;
+  const delay = () => setting(interval, [1000,2000,5000], 1000);
+  const seconds = () => setting(windowSize, [10,30,60], 30);
+  const animation = () => setting(speed, [250,500,800], 800);
   const labels = {
     queued: "En attente", dequeued: "Retiré de la boîte", processing: "Traitement",
     handled: "Gestionnaire terminé", failed: "Échec du gestionnaire",
@@ -16,7 +22,7 @@
   const noise = new Set(["ihm.snapshot", "ihm.snapshot.changed", "ihm.metrics"]);
   let session = null, cursor = null, events = [], gaps = 0, selectedTrace = null;
   let selectedComponent = null, selectedEvent = null, timer = null, controller = null;
-  let generation = 0, available = false;
+  let generation = 0, available = false, confirmed = null, changing = false;
 
   function text(tag, value) {
     const node = document.createElement(tag);
@@ -40,17 +46,17 @@
       && (!selectedComponent || event.source === selectedComponent || event.recipient === selectedComponent);
   }
   function publishView(incoming = []) {
-    const recent = visible() && available ? events.filter(isVisible).filter(event => {
+    const recent = observing() && available ? events.filter(isVisible).filter(event => {
       const age = Date.now() - Date.parse(event.timestamp);
-      return Number.isFinite(age) && age >= -5000 && age <= 30000;
+      return Number.isFinite(age) && age >= -5000 && age <= seconds()*1000;
     }).slice(-250) : [];
-    const pulses = visible() && available ? incoming.filter(event => {
+    const pulses = observing() && available ? incoming.filter(event => {
       const age = Date.now() - Date.parse(event.timestamp);
       return event.state === "queued" && event.source && event.recipient && isVisible(event)
-        && Number.isFinite(age) && age >= -1000 && age <= 3000;
+        && Number.isFinite(age) && age >= -1000 && age <= Math.max(3000, delay()+1000);
     }).slice(-30) : [];
     document.dispatchEvent(new CustomEvent("masterlib:trace-view", {
-      detail: {events: recent, pulses, active: visible() && available}
+      detail: {events: recent, pulses, active: observing() && available, seconds: seconds(), animationMs: animation()}
     }));
   }
   function clearView() {
@@ -121,8 +127,14 @@
   }
   function render() { renderTable(); publishView(); }
   function accept(page) {
+    if (typeof page.enabled !== "boolean" || typeof page.session_id !== "string")
+      throw new Error("État du journal invalide.");
+    confirmed = page.enabled;
+    enabled.checked = confirmed;
+    enabled.disabled = changing;
+    byId("results").hidden = !confirmed;
     const changed = session !== null && session !== page.session_id;
-    if (changed) {
+    if (changed || !confirmed) {
       events = []; selectedTrace = null; selectedComponent = null; selectedEvent = null;
       clearView();
     }
@@ -130,18 +142,18 @@
     session = page.session_id;
     cursor = page.next_cursor;
     const incoming = Array.isArray(page.events) ? page.events : [];
-    events = events.concat(incoming).slice(-600);
+    events = confirmed ? events.concat(incoming).slice(-600) : [];
     renderTable();
     if (page.enabled) { available = true; publishView(!page.gap && !changed ? incoming : []); }
     else clearView();
     const suffix = gaps ? " · " + gaps + " interruption(s) ou perte(s) d’historique" : "";
     status.textContent = page.enabled
-      ? "Observation active · séquence " + cursor + suffix
-      : "Journal MasterBus désactivé." + suffix;
+      ? "Traçage ON · séquence " + cursor + suffix
+      : "Traçage OFF à la source · état vérifié" + suffix;
     return page.has_more === true;
   }
   async function poll() {
-    if (!visible() || controller) return;
+    if (!visible() || controller || changing) return;
     const current = generation, request = new AbortController();
     controller = request;
     const timeout = setTimeout(() => request.abort(), 8000);
@@ -156,10 +168,11 @@
       });
       if (!response.ok) throw new Error("Trace indisponible (HTTP " + response.status + ").");
       const page = await response.json();
-      if (current !== generation || !enabled.checked) return;
+      if (current !== generation || changing) return;
       more = accept(page);
     } catch (error) {
-      if (current === generation && enabled.checked) {
+      if (current === generation) {
+        confirmed = null; enabled.disabled = true;
         status.textContent = (error.message || "Trace indisponible.") + " Nouvelle tentative.";
         clearView();
       }
@@ -167,34 +180,67 @@
       clearTimeout(timeout);
       if (controller === request) controller = null;
       if (current === generation && visible()) {
-        timer = setTimeout(poll, more ? 750 : 1000);
+        timer = setTimeout(poll, confirmed === true ? (more ? 750 : delay()) : 5000);
       }
     }
   }
-  enabled.addEventListener("change", () => {
+  enabled.addEventListener("change", async () => {
+    if (confirmed === null || changing) { enabled.checked = confirmed === true; return; }
+    const requested = enabled.checked;
+    // Le contrôle reflète la dernière confirmation, jamais la seule intention du clic.
+    enabled.checked = confirmed;
+    changing = true; enabled.disabled = true;
     cancelRequest();
-    reset();
-    byId("results").hidden = !enabled.checked;
-    if (visible()) {
-      status.textContent = "Connexion au journal…";
-      poll();
-    } else status.textContent = enabled.checked ? "Observation en pause." : "Observation désactivée.";
+    status.textContent = "Demande " + (requested ? "ON" : "OFF") + " au noyau…";
+    const action = new AbortController();
+    const timeout = setTimeout(() => action.abort(), 8000);
+    try {
+      const token = sessionStorage.getItem("masterlib.web.token");
+      const response = await fetch("/api/trace/set", {
+        method: "POST", headers: {Authorization: "Bearer " + token, "Content-Type": "application/json"},
+        credentials: "omit", cache: "no-store", signal: action.signal,
+        body: JSON.stringify({enabled: requested})
+      });
+      if (!response.ok) throw new Error("Action non confirmée (HTTP " + response.status + ").");
+      const result = await response.json();
+      if (result.accepted !== true || result.enabled !== requested) throw new Error("Action non confirmée.");
+      confirmed = result.enabled;
+      enabled.checked = confirmed;
+      status.textContent = confirmed ? "Traçage ON confirmé · lecture en reprise…" : "Traçage OFF confirmé.";
+    } catch (error) {
+      confirmed = null;
+      status.textContent = (error.message || "Action non confirmée.") + " Vérification de l’état réel.";
+    } finally {
+      clearTimeout(timeout);
+      // Toute mutation, même à résultat inconnu, impose une relecture du nouvel état.
+      reset(); clearView();
+      byId("results").hidden = confirmed !== true;
+      changing = false;
+      enabled.disabled = confirmed === null;
+      if (visible()) poll();
+    }
   });
+  interval.addEventListener("change", () => { cancelRequest(); if (visible()) poll(); });
+  windowSize.addEventListener("change", render);
+  speed.addEventListener("change", () => publishView());
   supervision.addEventListener("change", render);
   latest.addEventListener("change", renderTable);
   clear.addEventListener("click", () => {
     selectedTrace = null; selectedComponent = null; selectedEvent = null; render();
   });
-  document.addEventListener("visibilitychange", () => {
-    if (!enabled.checked) return;
+  function visibility() {
     cancelRequest();
-    if (!visible()) status.textContent = "Observation en pause.";
-    else { status.textContent = "Reprise de l’observation…"; poll(); }
-  });
-  panel.addEventListener("toggle", () => {
-    if (!enabled.checked) return;
-    cancelRequest();
-    if (visible()) { status.textContent = "Reprise de l’observation…"; poll(); }
-    else status.textContent = "Observation en pause (panneau replié).";
-  });
+    if (changing) return;
+    if (visible()) {
+      enabled.disabled = true;
+      status.textContent = "Vérification de l’état du journal…";
+      poll();
+    } else {
+      enabled.disabled = true;
+      status.textContent = "Lecture en pause ; le traçage global n’est pas modifié.";
+    }
+  }
+  document.addEventListener("visibilitychange", visibility);
+  panel.addEventListener("toggle", visibility);
+  document.addEventListener("DOMContentLoaded", visibility);
 })();

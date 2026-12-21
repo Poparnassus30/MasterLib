@@ -47,12 +47,17 @@
       </div>
       <p id="model-status" role="status">Inventaire en attente…</p>
       <div class="controls">
-        <label><input id="trace-enabled" type="checkbox"> Observer les échanges (lecture)</label>
+        <label><input id="trace-enabled" type="checkbox" disabled> Traçage MasterBus (ON/OFF global)</label>
         <label><input id="trace-supervision" type="checkbox"> Afficher la supervision</label>
         <label><input id="trace-latest" type="checkbox" checked> Dernier état par destinataire</label>
         <button id="trace-clear-filter" type="button" disabled>Effacer le filtre</button>
       </div>
-      <p id="trace-status" role="status">Observation désactivée.</p>
+      <div class="controls">
+        <label>Actualisation <select id="trace-interval"><option value="1000" selected>1 s</option><option value="2000">2 s</option><option value="5000">5 s</option></select></label>
+        <label>Fenêtre <select id="trace-window"><option value="10">10 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></label>
+        <label>Animation <select id="trace-speed"><option value="250">Rapide</option><option value="500">Normale</option><option value="800" selected>Lente</option></select></label>
+      </div>
+      <p id="trace-status" role="status">État du traçage en attente…</p>
       <p id="trace-filter"></p>
       <nav id="model-breadcrumb" aria-label="Chemin dans la structure"></nav>
       <div id="model-map" class="model-map" aria-label="Carte hiérarchique du code"></div>
@@ -71,7 +76,7 @@
       <p class="uml-legend">Présence dans les sources, indépendamment du registre.
         Un manifeste présent n’est pas une preuve d’admission. Les états affichés sont ceux du registre, agrégés par branche.
         Les liens de supervision sont consultables dans le détail ; impulsion = mise en boîte observée, pas exécution confirmée.
-        L’interrupteur suspend la lecture et l’animation, pas encore l’enregistrement du broker.</p>
+        OFF arrête l’enregistrement à la source et efface le journal de trace, pas les messages. Replier la vue suspend uniquement la lecture de cet onglet.</p>
     <div class="model-trace">
       <h3 id="trace-title">Journal des échanges observés</h3>
       <div id="trace-results" class="table-wrap" hidden>

@@ -22,11 +22,13 @@ class MasterService:
     MODULE_CONTROLLER_ID = "masterkernel.modules"
     MODULE_SUBMIT_TOPIC = "module.job.submit"
     UML_REFRESH_TOPIC = "masterservice.uml.refresh"
+    TRACE_SET_TOPIC = "masterservice.trace.set"
     MODULE_UML_REFRESH_TOPIC = "module.uml.refresh"
 
-    def __init__(self, system, kernel_entry, bus_endpoint) -> None:
+    def __init__(self, system, kernel_entry, bus_endpoint, *, trace_control=None) -> None:
         self.system = system
         self.bus_endpoint = bus_endpoint
+        self._trace_control = trace_control
         self.entry = self.system.registre.creer_composant_runtime(
             "masterservice", "service", source="kernel",
             parent_id=kernel_entry.id,
@@ -67,7 +69,7 @@ class MasterService:
             timeout=10.0,
         )
         try:
-            client.connect((self.REQUEST_TOPIC, self.STATUS_TOPIC, self.UML_REFRESH_TOPIC))
+            client.connect((self.REQUEST_TOPIC, self.STATUS_TOPIC, self.UML_REFRESH_TOPIC, self.TRACE_SET_TOPIC))
             forwarder.connect()
             self.client = client
             self.forwarder = forwarder
@@ -130,7 +132,7 @@ class MasterService:
                         )
                     self._stop_event.wait(0.2)
                     try:
-                        client.connect((self.REQUEST_TOPIC, self.STATUS_TOPIC, self.UML_REFRESH_TOPIC))
+                        client.connect((self.REQUEST_TOPIC, self.STATUS_TOPIC, self.UML_REFRESH_TOPIC, self.TRACE_SET_TOPIC))
                     except Exception:
                         continue
                     continue
@@ -138,7 +140,7 @@ class MasterService:
                 last_bus_error = None
                 if message is None:
                     continue
-                if message.kind != "request" or message.topic not in (self.REQUEST_TOPIC, self.STATUS_TOPIC, self.UML_REFRESH_TOPIC):
+                if message.kind != "request" or message.topic not in (self.REQUEST_TOPIC, self.STATUS_TOPIC, self.UML_REFRESH_TOPIC, self.TRACE_SET_TOPIC):
                     client.ignore(message)
                     continue
                 with client.processing(message):
@@ -166,6 +168,23 @@ class MasterService:
                 "accepted": False,
                 "error": "La demande de service doit être un objet.",
             })
+            return
+
+        if message.topic == self.TRACE_SET_TOPIC:
+            if (message.source_component_id != f"{self.system.app_name}.masterihm.web.trace.control"
+                    or set(payload) != {"enabled"} or type(payload["enabled"]) is not bool
+                    or self._stop_event.is_set() or self._trace_control is None):
+                result = {"accepted": False, "error": "Action trace non autorisée."}
+            else:
+                try:
+                    result = self._trace_control(payload["enabled"])
+                except Exception:
+                    self.system.logger.exception("Contrôle du journal MasterBus non confirmé.")
+                    result = {"accepted": False, "uncertain": True}
+            try:
+                client.reply(message, result)
+            except Exception:
+                self.system.logger.exception("Réponse de contrôle du journal MasterBus impossible.")
             return
 
         forwarded_payload = dict(payload)

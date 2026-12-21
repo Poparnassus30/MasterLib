@@ -42,8 +42,8 @@ Une application métier connaît les interfaces publiques nécessaires (découve
 
 ## Observation et exploitation
 
-- ServiceIhm projette le registre et les incidents par génération/révision sur changement ; la mesure CPU/RAM est séparée. Préserver snapshot initial, reprise sur rupture, saut de révision, changement de génération, absence de données et pertes. Rich reste en lecture seule. Décision Nicolas 20/12 : une seule IHM locale `master web` avec actions explicitement autorisées (D05e : `uml.refresh`) ; chaque action est une demande via MasterBus/MasterService, arbitrée et supervisée par MasterKernel. Pas d'exécution directe, de commande générique web, ni d'autorisation implicite. Authentification réelle locale aujourd'hui ; identité humaine, identité nœud et attribution maître distinctes à préparer.
-- Conserver l'abonnement web partagé et la lecture de trace à la demande ; distinguer activité observée, graphes UML statiques et liens inconnus. La trace broker existe même lorsqu'un onglet n'affiche pas l'animation. Ne pas déduire une instance d'une classe. Voir [MasterIhm](../technique/masterihm/MASTERIHM.md).
+- ServiceIhm projette le registre et les incidents par génération/révision sur changement ; la mesure CPU/RAM est séparée. Préserver snapshot initial, reprise sur rupture, saut de révision, changement de génération, absence de données et pertes. Rich reste en lecture seule. Décision Nicolas 20/12 : une seule IHM locale `master web` avec actions explicitement autorisées (D05e : `uml.refresh`, D05f.3 : `trace.set`) ; chaque action est une demande via MasterBus/MasterService, arbitrée et supervisée par MasterKernel. Pas d'exécution directe, de commande générique web, ni d'autorisation implicite. Authentification réelle locale aujourd'hui ; identité humaine, identité nœud et attribution maître distinctes à préparer.
+- Conserver l'abonnement web partagé et la lecture de trace à la demande ; distinguer activité observée, graphes UML statiques et liens inconnus. Décision Nicolas 21/12 : traçage broker OFF à chaque nouveau démarrage du noyau ; seule une demande autorisée et confirmée peut changer ce choix global. Fermer ou masquer un onglet ne change pas ce choix. Le registre et le transport restent opérationnels en OFF ; changement de génération, aucune retenue de trace OFF. Ne pas déduire une instance d'une classe. Voir [MasterIhm](../technique/masterihm/MASTERIHM.md).
 - Préserver l'installation hors dépôt, les ressources packagées et les points d'entrée du logiciel. `pyproject.toml` déclare actuellement Python >=3.10 ; tout nouveau code doit respecter ce minimum ou une migration validée. Les modèles distribués, MasterChaine et la mise à jour automatique restent des chantiers futurs ; ne pas les activer implicitement.
 
 
@@ -80,5 +80,15 @@ Une application métier connaît les interfaces publiques nécessaires (découve
 > ["
 >
 > - ServiceIhm projette le registre et les incidents par génération/révision sur changement ; la mesure CPU/RAM est séparée. Préserver snapshot initial, reprise sur rupture, saut de révision, changement de génération, absence de données et pertes. Rich et l'IHM web MasterLib sont des observateurs en lecture seule ; le pilotage local relève des commandes et services autorisés, pas d'un élargissement implicite des droits web.
+>
+> "]
+
+## Historique avant P0023
+
+> ["
+>
+> (D05e : `uml.refresh`)
+>
+> La trace broker existe même lorsqu'un onglet n'affiche pas l'animation.
 >
 > "]

@@ -1,6 +1,6 @@
 # Trace de MasterBus
 
-Le broker local conserve les dernières étapes de routage en mémoire. La capacité par défaut est de 4 096 événements. Une nouvelle session commence au redémarrage du broker. Les commandes de contrôle du journal ne produisent pas de messages métier et ne sont pas tracées. KernelBus et les échanges hors MasterBus restent hors périmètre.
+Le broker local peut conserver les dernières étapes de routage en mémoire. La capacité par défaut est de 4 096 événements, distincte des boîtes de messages. Depuis P0023 (21/12/2026), le journal est **OFF par défaut au démarrage d'une instance**. Une nouvelle génération commence au redémarrage du broker et à chaque changement effectif ON/OFF. Les opérations IPC internes de contrôle et lecture ne sont pas tracées ; la demande web de contrôle emprunte MasterService et peut apparaître pendant ON. KernelBus et les échanges hors MasterBus restent hors périmètre.
 
 ## Enveloppe et causalité
 
@@ -32,7 +32,7 @@ Un événement publié peut avoir plusieurs destinataires et plusieurs résultat
 
 MasterService, ModuleController, le runtime des modules, ServiceIhm et Rich signalent les étapes de traitement de leurs gestionnaires. Pour une application cliente comme ReineRouge, le traitement reste inconnu tant que son gestionnaire n’utilise pas `with client.processing(message):`. Le client peut appeler `client.ignore(message)` pour un message sans gestionnaire. Les réponses retournées par `request` restent observées jusqu’à `dequeued` sans indication du traitement ultérieur par l’appelant.
 
-Le signalement du traitement est effectué au mieux par un court appel IPC. Une panne, une expiration ou l’éviction du journal peut laisser une étape inconnue. Une boîte dont le processus disparaît peut rester marquée en attente jusqu’à ce que sa disparition soit détectée. Aucune garantie de livraison ou d’exécution n’est ajoutée.
+Lorsque le message dépilé porte une génération de trace (métadonnée locale, hors enveloppe transportée), le signalement du traitement est effectué au mieux par un court appel IPC. En OFF, un message dépilé sans génération ne provoque aucun de ces appels. Une progression déjà en vol peut parvenir après OFF/ON ; elle est ignorée si la génération a changé. Une panne, une expiration ou l’éviction du journal peut laisser une étape inconnue. Une boîte dont le processus disparaît peut rester marquée en attente jusqu’à ce que sa disparition soit détectée. Aucune garantie de livraison ou d’exécution n’est ajoutée.
 
 ## Lecture locale
 
@@ -66,7 +66,7 @@ La trace contient les identifiants, sujets, états, horodatages et codes, sans c
 
 ## Coût et limites
 
-Chaque destinataire produit des étapes, y compris pour les événements de supervision. Des appels IPC supplémentaires signalent le traitement instrumenté. Mesurer la charge et la rétention dans D17. Les traces ne recensent pas les objets Python en mémoire ni les liens que l’application n’a pas déclarés.
+En ON chaque destinataire peut produire des étapes, y compris pour les événements de supervision. Des appels IPC supplémentaires signalent le traitement instrumenté. En OFF, pas d'insertion, de construction d'événement ni d'historique de progression ; le test rapide d'activation et la transmission normale subsistent. Les métadonnées de corrélation restent dans les enveloppes. Mesurer la charge et la rétention dans D17 et D05f.3. Les traces ne recensent pas les objets Python en mémoire ni les liens que l’application n’a pas déclarés.
 
 ## Lecture par l’IHM web
 
@@ -77,5 +77,26 @@ produisent pas de messages métier tracés.
 
 Chaque onglet commence au dernier numéro de séquence connu. Il poursuit avec
 son curseur et l’identifiant de session du broker. Un écart signale une perte
-possible ou un redémarrage. Le journal reste borné en mémoire. Les identifiants
+possible, une bascule ON/OFF ou un redémarrage. Le journal reste borné en mémoire. Les identifiants
 et sujets affichés peuvent être sensibles.
+
+## 21/12/2026 — D05f.3 / P0023 : contrôle global de la source
+
+- Décision Nicolas : OFF à chaque nouveau démarrage du noyau ; le dernier choix confirmé est conservé si le seul broker est relancé. Pas de persistance entre deux démarrages du noyau. Le constructeur de broker isolé garde ON pour les usages de test explicites/historiques, mais le runtime supervisé démarre OFF.
+- L’IHM demande `masterservice.trace.set` avec un booléen ; routeur authentifié, callback MasterKernel, opération IPC bornée `bus.trace.set` réservée à l’identifiant signé `masterkernel.trace.control`. Le broker est propriétaire de l'état réel. Refus si arrêt/indisponibilité ; timeout = résultat non confirmé, relire. Le noyau mémorise uniquement l'état confirmé.
+- Transition atomique : vider événements/index de progression, repartir à séquence zéro avec un UUID nouveau. Répéter le même choix ne vide pas l'historique. OFF : latest_sequence=0 et events=[], même si les messages continuent à circuler. Aucun changement de la maille des files, aucun flush des boîtes. Lors de ON, pas de reconstitution de l'historique OFF ; un message déjà en boîte peut être dépilé dans la nouvelle génération sans trace initiale de mise en boîte. Les clients de cette version n'ont pas besoin de se réinscrire pour recevoir la bonne génération.
+- Le lecteur reçoit `enabled`, `session_id` et `gap`. Le panneau fermé ou onglet masqué ne fait que suspendre son lecteur ; il ne change pas le choix global de tous les utilisateurs. Les anciens clients sans génération peuvent continuer à transporter les messages mais leurs progressions ne sont pas associées à la nouvelle génération ; la trace complète nécessite des clients MasterLib de même version. Pas d'audit durable ni de trace automatique de chaque méthode Python. Voir [D05f.3 web](../masterihm/MASTERIHM_WEB.md#d05f3--p0023--contrôle-global-et-réglages-21122026).
+
+## Historique avant P0023
+
+> ["
+>
+> Le broker local conserve les dernières étapes de routage en mémoire. La capacité par défaut est de 4 096 événements. Une nouvelle session commence au redémarrage du broker. Les commandes de contrôle du journal ne produisent pas de messages métier et ne sont pas tracées. KernelBus et les échanges hors MasterBus restent hors périmètre.
+>
+> Le signalement du traitement est effectué au mieux par un court appel IPC.
+>
+> Chaque destinataire produit des étapes, y compris pour les événements de supervision. Des appels IPC supplémentaires signalent le traitement instrumenté. Mesurer la charge et la rétention dans D17.
+>
+> possible ou un redémarrage. Le journal reste borné en mémoire. Les identifiants
+>
+> "]

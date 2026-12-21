@@ -57,10 +57,10 @@ class WebIhmLocalTests(unittest.TestCase):
         log = self.project / "data/logs/masterkernel.log"
         self.fail("Serveur web absent. Journal : " + (log.read_text()[-5000:] if log.exists() else "absent"))
 
-    def request(self, data, path, headers=None, method="GET"):
+    def request(self, data, path, headers=None, method="GET", body=None):
         connection = http.client.HTTPConnection("127.0.0.1", data["port"], timeout=8)
         try:
-            connection.request(method, path, headers=headers or {})
+            connection.request(method, path, body=body, headers=headers or {})
             response = connection.getresponse()
             return response.status, response.read(), dict(response.getheaders())
         finally:
@@ -176,7 +176,13 @@ while True:
                 for child in node["children"]:
                     yield from refs(child)
             paths = {root["scope"]: set(refs(root)) for root in model["roots"]}
+            self.assertFalse(get("/api/trace")["enabled"])
+            code, body, _ = self.request(data, "/api/trace/set", {
+                **headers, "Origin": f"http://127.0.0.1:{data['port']}", "Content-Type":"application/json",
+            }, method="POST", body='{"enabled":true}')
+            self.assertEqual(code, 200, body)
             trace = get("/api/trace")
+            self.assertTrue(trace["enabled"])
             cursor, session = trace["next_cursor"], trace["session_id"]
             self.cli("pyreverse", "--source", str(self.project), "--mode", "full")
             (self.project / "request-job").touch()
@@ -210,6 +216,9 @@ while True:
                 self.assertEqual(e["model_ref"], module_ref)
                 proc = next(p for p in entries if p["type"] == "subprocess" and p.get("job_id") == e["job_id"])
                 self.assertEqual(proc["model_ref"], module_ref)
+                worker = next(p for p in entries if p["type"] == "thread"
+                              and p["nom"] == "module.job." + e["job_id"][:8])
+                self.assertEqual(worker["model_ref"], {"scope":"masterlib", "path":"mastermodule/controller.py"})
                 self.assertTrue(any(event.get("recipient") == f"webtest.module.pyreverse.{e['job_id']}"
                                     and event["state"] == "queued" for event in events))
             requests = [e for e in events if e["topic"] == "masterservice.module.job.submit" and e["state"] == "queued"]

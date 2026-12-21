@@ -46,3 +46,7 @@ Distinguer admission au broker, réception par le destinataire, traitement et r�
 - Inventorier catégories actuelles d'enveloppes et producteurs/consommateurs, erreurs, retries, délais, atomiques et cas de succès partiel. Définir les contrats et responsabilités avant code.
 - Sur instance isolée et composants réels : file pleine, destinataire lent, reprise après lecture, saturation multiclients, priorité sans famine, expiration, envoi répété/timeout/réponse perdue, fan-out partiel, arrêt/panne du broker et destinataire, récupération durable si retenue, droits et absence de doublon d'effet pour les commandes prévues. Prouver limites mémoire/disque, débit, latence, pertes explicites, absence de blocage en supervision ; comparer à D17.
 - D21 n'est pas un correctif déclenché par une régression D17. La politique de livraison des usages futurs devra être validée avant flux IA critiques et déploiement multi-nœuds ; stockage durable éventuellement lié à D20. Tag et séquence précise à arbitrer après alpha-5. D04 distant/D12/D18 conservent leurs périmètres, pas de réouverture de la campagne nominale ni modification de runtime ici.
+
+## 21/12/2026 — D05f.3 / P0023
+
+Le journal de trace est désormais activable globalement, OFF par défaut dans le runtime supervisé ; les boîtes de messages ne changent pas. Voir [contrat et générations](MASTERBUS_TRACE.md#21122026--d05f3--p0023--contrôle-global-de-la-source). D21 (types de message, priorité, backpressure et garanties de livraison) reste une étude séparée.

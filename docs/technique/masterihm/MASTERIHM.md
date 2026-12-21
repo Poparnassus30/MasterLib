@@ -16,7 +16,7 @@ Description issue du [guide d’intégration](../masterlib/UTILISER_MASTERLIB.md
 | `src/masterihm/service_ihm.py` | `ServiceIhm`, trois workers : bus, notify, metrics ; snapshots, notifications, mesures séparées. |
 | `src/masterihm/synchronization.py` | Reprise de génération/révision et reconnexion. |
 | `src/masterihm/console/kernel_ihm.py` | Client Rich externe, `master monitor`. |
-| `src/masterihm/web/supervisor.py`, `runtime.py`, `server.py`, `authorization.py`, `actions.py` | Processus web local supervisé, serveur HTTP, session locale, action UML dédiée ; pas de pilotage direct. |
+| `src/masterihm/web/supervisor.py`, `runtime.py`, `server.py`, `authorization.py`, `actions.py` | Processus web local supervisé, serveur HTTP, session locale, actions UML et trace dédiées ; pas de pilotage direct. |
 | `src/masterihm/web/snapshot_feed.py`, `src/masterihm/web/trace_feed.py`, `src/masterihm/web/uml.py` | Abonnement partagé, lecture de trace par curseur, rapports UML contrôlés. |
 | `src/masterihm/web/app.js`, `src/masterihm/web/trace.js`, `src/masterihm/web/uml.js` | Rendu et navigation ; distinction entre trace observée et UML statique. |
 
@@ -74,3 +74,15 @@ réservées ou au catalogue/rôle renseignés par leurs gestionnaires.
 ni un état supplémentaire. Rich et les métriques continuent de consommer
 la même source de vérité ; la projection web agrège les valeurs, pas les états.
 Voir [contrat et limites D05f.2](MASTERIHM_WEB.md#d05f2--p0022--registre-et-flux-sur-la-carte-unique-20122026).
+
+## 21/12/2026 — D05f.3 / P0023
+
+Le contrôle global du journal est OFF par défaut ; le registre et les métriques continuent d'être publiés via MasterBus. Fermer le panneau ne commande pas le broker. Repli, états existants, inventaire et UML restent indépendants de la décision de trace. Voir [web](MASTERIHM_WEB.md).
+
+## Historique avant P0023
+
+> ["
+>
+> session locale, action UML dédiée ; pas de pilotage direct.
+>
+> "]

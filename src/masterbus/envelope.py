@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, ClassVar
 import uuid
@@ -24,6 +24,9 @@ class BusEnvelope:
     correlation_id: str | None = None
     trace_id: str | None = None
     causation_id: str | None = None
+
+    # Indication locale fournie au dépilage par le broker, jamais sérialisée.
+    _trace_session: str | None = field(default=None, repr=False, compare=False)
 
     CURRENT_SCHEMA_VERSION: ClassVar[int] = 1
     VALID_KINDS: ClassVar[frozenset[str]] = frozenset({"event", "request", "response"})

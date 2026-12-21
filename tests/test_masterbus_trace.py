@@ -139,6 +139,50 @@ class TraceIntegrationTests(unittest.TestCase):
         self.assertEqual(sender.publish("ihm.snapshot.changed"), 0)
         self.assertEqual(inspector.read_trace()["events"][-1]["state"], "no_subscribers")
 
+    def test_toggle_existing_clients_and_inflight_generation(self):
+        from unittest.mock import patch
+        from masterservice.transport.ipc.transport_ipc import TransportIpc
+        sender = self.client("sender", "cli")
+        receiver = self.client("masterkernel.service.manager.bus", "service")
+        inspector = self.client("inspector", "diagnostic")
+        control = self.client("masterkernel.trace.control", "kernel_trace")
+        sender.send(receiver.component_id, "masterservice.module.job.submit")
+        old = receiver.receive(timeout=2)
+        session = inspector.read_trace()["session_id"]
+        with receiver.processing(old):
+            off = control.set_trace(False)
+            self.assertNotEqual(off["session_id"], session)
+            sender.send(receiver.component_id, "masterservice.module.job.submit")
+            message = receiver.receive(timeout=2)
+            with patch.object(TransportIpc, "request", wraps=TransportIpc.request) as ipc:
+                with receiver.processing(message):
+                    pass
+                self.assertEqual(ipc.call_count, 0)
+            self.assertEqual(inspector.read_trace()["latest_sequence"], 0)
+            self.assertEqual(inspector.read_trace()["events"], [])
+            # Une queue pleine reste une queue pleine, même sans observation.
+            sender.send(receiver.component_id, "masterservice.module.job.submit")
+            with self.assertRaises(MasterLibError):
+                sender.send(receiver.component_id, "masterservice.module.job.submit")
+            self.assertEqual(inspector.read_trace()["latest_sequence"], 0)
+            on = control.set_trace(True)
+            self.assertNotEqual(on["session_id"], off["session_id"])
+        # L'ancienne fin de traitement ne réapparaît pas dans la nouvelle génération.
+        self.assertEqual(inspector.read_trace()["events"], [])
+        pending = receiver.receive(timeout=2)
+        with receiver.processing(pending):
+            pass
+        sender.send(receiver.component_id, "masterservice.module.job.submit")
+        fresh = receiver.receive(timeout=2)
+        with receiver.processing(fresh):
+            pass
+        page = inspector.read_trace(after=1, session_id=session)
+        self.assertTrue(page["gap"])
+        self.assertEqual([e["state"] for e in page["events"] if e["message_id"] == fresh.message_id],
+                         ["queued","dequeued","processing","handled"])
+        self.assertFalse(any(e["message_id"] == old.message_id for e in page["events"]))
+        self.assertNotIn("_trace_session", fresh.to_dict())
+
     def test_cursor_gap_and_session_change(self):
         sender = self.client("sender", "cli")
         receiver = self.client("masterkernel.service.manager.bus", "service")

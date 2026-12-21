@@ -58,6 +58,19 @@ class IhmProjectionTests(unittest.TestCase):
         self.assertNotIn("hidden", str(projection))
         self.assertNotIn("../../private", str(projection))
 
+    def test_job_thread_uses_actual_creator_and_service_relationship(self):
+        raw = {
+            "controller": {"type": "service", "nom": "masterkernel.modules"},
+            "bus": {"type": "thread", "nom": "masterkernel.modules.bus"},
+            "job": {"type": "thread", "nom": "module.job.1234abcd",
+                    "parent_entry_id": "bus", "relations": ["bus", "controller"]},
+            "unknown": {"type": "thread", "nom": "module.job.5678abcd",
+                        "parent_entry_id": "bus", "relations": ["bus"]},
+        }
+        projection = self.service._registry_snapshot(raw)
+        self.assertEqual(projection["job"]["model_ref"]["path"], "mastermodule/controller.py")
+        self.assertNotIn("model_ref", projection["unknown"])
+
     def test_invalid_artifacts_and_context_are_ignored(self):
         entry = {
             "type": "job", "meta": {"request_context": {"origin": []}},

@@ -12,7 +12,7 @@ import signal
 import threading
 from urllib.parse import parse_qs, urlsplit
 
-from masterihm.web.actions import WebUmlActions
+from masterihm.web.actions import WebTraceActions, WebUmlActions
 from masterihm.web.authorization import LocalWebAuthorization
 from masterihm.web.endpoint import endpoint_path, remove_endpoint, write_endpoint
 from masterihm.web.model import build_model
@@ -37,10 +37,11 @@ class WebServer(HTTPServer):
     """Le serveur écoute uniquement sur IPv4 loopback."""
 
     def __init__(self, feed: WebSnapshotFeed, token: str, data_dir: Path, trace: WebTraceReader,
-                 actions: WebUmlActions, app_root: Path, app_name: str):
+                 actions: WebUmlActions, app_root: Path, app_name: str, trace_actions: WebTraceActions):
         self.feed = feed
         self.authorization = LocalWebAuthorization(token)
         self.actions = actions
+        self.trace_actions = trace_actions
         self.data_dir = data_dir
         self.trace = trace
         self.app_root = app_root
@@ -80,8 +81,9 @@ class WebHandler(BaseHTTPRequestHandler):
                       "application/json; charset=utf-8")
 
     def do_POST(self):
-        # Seule mutation HTTP autorisée ; aucune API de soumission générique.
-        if self.path != "/api/uml/refresh":
+        # Actions bornées, aucune API de soumission générique.
+        trace_action = self.path == "/api/trace/set"
+        if self.path != "/api/uml/refresh" and not trace_action:
             self._json(405, {"error": "Action non autorisée."})
             return
         host = f"127.0.0.1:{self.server.server_port}"
@@ -90,7 +92,7 @@ class WebHandler(BaseHTTPRequestHandler):
                 or self.headers.get("Sec-Fetch-Site") == "cross-site"):
             self._json(403, {"error": "Origine refusée."})
             return
-        if not self.server.authorization.permits(self.headers.get("Authorization", ""), "uml.refresh"):
+        if not self.server.authorization.permits(self.headers.get("Authorization", ""), "trace.set" if trace_action else "uml.refresh"):
             self._json(401, {"error": "Authentification locale requise."})
             return
         lengths = self.headers.get_all("Content-Length", [])
@@ -98,12 +100,32 @@ class WebHandler(BaseHTTPRequestHandler):
                 or self.headers.get_content_type() != "application/json"
                 or len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,3}", lengths[0])
                 or not 2 <= int(lengths[0]) <= 64):
-            self._json(400, {"error": "Un objet JSON vide est requis."})
+            self._json(400, {"error": "Objet JSON borné requis."})
             return
         try:
             payload = json.loads(self.rfile.read(int(lengths[0])))
         except (ValueError, UnicodeError, OSError):
             self._json(400, {"error": "Requête invalide."})
+            return
+        if trace_action:
+            if not isinstance(payload, dict) or set(payload) != {"enabled"} or type(payload["enabled"]) is not bool:
+                self._json(400, {"error": "Un booléen enabled est requis."})
+                return
+            try:
+                result = self.server.trace_actions.set_enabled(payload["enabled"])
+                if result.get("uncertain"):
+                    raise RuntimeError
+                if not result.get("accepted"):
+                    self._json(409, {"error": "Action trace refusée par le noyau."})
+                    return
+                if (result.get("enabled") is not payload["enabled"]
+                        or not WebTraceReader._valid_cursor(0, result.get("session_id"))):
+                    raise RuntimeError
+            except Exception:
+                self._json(503, {"error": "État non confirmé ; consulter le journal."})
+                return
+            self._json(200, {"accepted": True, "enabled": result["enabled"],
+                             "session_id": result["session_id"]})
             return
         if payload != {}:
             self._json(400, {"error": "Aucun paramètre d'exécution n'est accepté."})
@@ -223,6 +245,11 @@ def main() -> int:
         os.environ["MASTERLIB_COMPONENT_ID"] + ".uml",
         os.environ.pop("MASTERLIB_WEB_UML_CREDENTIAL"),
     )
+    trace_actions = WebTraceActions(
+        os.environ["MASTERLIB_BUS_ENDPOINT_FILE"],
+        os.environ["MASTERLIB_COMPONENT_ID"] + ".trace.control",
+        os.environ.pop("MASTERLIB_WEB_TRACE_CONTROL_CREDENTIAL"),
+    )
     parent_pid = int(os.environ["MASTERLIB_WEB_PARENT_PID"])
     stop = threading.Event()
     def request_stop(_signum, _frame):
@@ -238,7 +265,7 @@ def main() -> int:
         token = secrets.token_hex(32)
         server = WebServer(feed, token, Path(os.environ["MASTERLIB_WEB_DATA_DIR"]), trace, actions,
                            Path(os.environ["MASTERLIB_WEB_APP_ROOT"]).resolve(),
-                           os.environ["MASTERLIB_WEB_APP_NAME"])
+                           os.environ["MASTERLIB_WEB_APP_NAME"], trace_actions)
         write_endpoint(path, port=server.server_port, token=token, pid=os.getpid())
         while not stop.is_set():
             if os.name == "posix" and os.getppid() != parent_pid:
