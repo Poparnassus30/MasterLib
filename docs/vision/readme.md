@@ -1,41 +1,5 @@
-### 1) Objectif :
 
-MasterLib est un dépôt global fournissant un châssis logiciel unifié pour les applications Poparnassus.
-
-Il regroupe :
-- un lanceur d’instance (masterboot)
-- un noyau superviseur (masterkernel)
-- un bus interprocessus local (masterbus)
-- des interfaces système (masterihm)
-- une structure contractuelle fixe (masterstruct)
-- des services partagés (masterservice)
-- des outils génériques (masterlib)
-- des modules métiers encapsulables (mastermodule)
-
-L’objectif n’est pas de créer une “grosse app monolithique”, mais un système fractalisé :
-- chaque application peut être autonome, tout en pouvant être pilotée, observée et étendue par un MasterKernel.
-
-
-### 2) Philosophie (important à lire) :
-
-Pas de cascade d’exécution :
-- Les modules ne s’appellent pas les uns les autres de manière incontrôlée.
-
-Fractalisation :
-- Un masterkernel peut exécuter des modules codés avec masterkernel sans s’imbriquer récursivement.
-
-Unification :
-- Le KernelBus route les requêtes internes au processus Kernel.
-- MasterBus transporte les messages entre processus locaux.
-
-Séparation stricte :
-- Structure
-- Kernel
-- Services
-- Modules
-- Application métier
-chacun a son rôle, ses responsabilités, et ses frontières.
-
+24/12/2026: CE FICHIER DOIT ETRE PASSER EN REVU LIGNE PAR LIGNE , ET DISPATCHER LES INFOS DANS LES BO NDOCUMENT
 
 
 ### 3) Cartographie du dépôt :
@@ -256,7 +220,7 @@ Les squelettes `JobCore`, `kernel_services`, le service Nmap et certains points 
 ### 6) Activation des services :
 
 Les services sont pilotés par configuration, pas par code.
-Exemple : conf_service.ini
+Exemple : conf_service.ini  FAUX, cest la commande master "xxx" qui lance un module, sinon cest implémenter.
 
 [service.wrapper]
     service_nmap = True
