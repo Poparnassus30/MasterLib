@@ -7,9 +7,9 @@
 - Une section de niveau 2 par identifiant de patch (révision réelle incluse). Un même patch peut être associé à plusieurs Dxx, sous-chantiers et Exxxx. Les références d'index historiques et les anomalies simplement citées ne sont pas assimilées à des corrections. DOC = documentaire, hors identifiant Dxx. Le titre indexe la nature, les Dxx (identifiants communs chantier/diagnostic), les sous-chantiers, les Exxxx, la date et l'objet ; les champs détaillés suivent. Les titres historiques d'origine sont des sous-sections : leur statut décrit l'événement de l'époque, pas son état actuel.
 - Un patch proposé puis publié conserve les deux étapes. Ne pas attribuer une date de déploiement à partir d'une simple date de commit. Dates de commit en UTC ; date d'application, date de validation, date de push et environnement sont consignés séparément lorsque connus. Ne pas inventer les données absentes.
 - Version publiée de départ du cycle : `v0.1.0-alpha-4`. Cible du socle local : `v0.1.0-alpha-5`, non déclarée publiée par ce journal. D20, D21, D22, D19b et les horizons LLM conservent leurs cibles prévisionnelles ou à arbitrer dans les documents de référence. Une publication de commit sur dev ne crée pas un tag.
-- Le référentiel stable est [CHANTIER_INDEX.md](CHANTIER_INDEX.md). Les priorités, critères et orientations restent dans [CARNET_ROUTE.md](CARNET_ROUTE.md) pour le moment ; les chantiers en cours et les versions publiées ont leurs fichiers propres. Ne pas confondre ces rôles avec le journal.
+- Le référentiel stable est [CHANTIER_INDEX.md](CHANTIER_INDEX.md). Les priorités, critères et orientations restent dans [CARNET_ROUTE.md](CARNET_ROUTE.md) pour le moment ; les chantiers en cours ont leur fichier propre. Depuis P0029, les informations de version publiées et de compatibilité sont regroupées dans la section [Versions publiées — inventaire historique](#versions-publiées--inventaire-historique) de ce journal, sans confondre un tag publié avec un patch.
 - Toute ancienne formulation ou preuve transférée est conservée à sa place sous le patch concerné ; les blocs « Historique avant Pxxxx » sont des états anciens non actifs. Les balises de provenance donnent le fichier, les lignes d'origine, le décalage de niveau des titres et le SHA-256 du texte avant déplacement. La base figée des sources est [6020e3dbedb705afb00baee40a75d7864dcd952d](https://github.com/Poparnassus30/MasterLib/commit/6020e3dbedb705afb00baee40a75d7864dcd952d). Les anciens noms de fichiers et renvois dans les blocs transférés sont gardés comme témoignages de leur époque.
-- Le nouveau format doit permettre une extraction sélective par patch, Dxx, sous-chantier ou Exxxx. La stratégie de contexte n'est pas refondue ici. Le manifeste conserve provisoirement la sélection limitée aux deux dernières sections du journal, comme auparavant ; aucune injection intégrale de cet historique n'est demandée.
+- Le nouveau format doit permettre une extraction sélective par patch, Dxx, sous-chantier ou Exxxx. La stratégie de contexte n'est pas refondue ici. Le manifeste conserve provisoirement la sélection limitée aux deux dernières sections du journal et propose séparément l'extrait facultatif « Versions publiées — inventaire historique » ; aucune injection intégrale de cet historique n'est demandée.
 
 <!-- source: CHANTIER_HISTORIQUE.md | lignes: 1-6 | decalage-titres: 1 | sha256: fd68ea01fc26cb2b1bc5c9469b4522d533c1ea483148fa0ae9f727a47eda1b85 -->
 
@@ -25,6 +25,58 @@
 
 Un événement daté par étape : proposition, vérification isolée, résultat utilisateur, publication. Indiquer Pxxxx/révision/Dxx, bases exactes, objet et fichiers, tests exécutés ou exclus, preuves, limites, commits signés des deux dépôts, relation aux erreurs et version cible, puis suite. Les anciens événements restent lisibles jusqu’au tag ; après archive vérifiée, une synthèse remplace les détails résolus sans réutiliser les identifiants.
 
+<!-- fin-source -->
+
+## Versions publiées — inventaire historique
+
+2026-12-26 — P0029 (proposition documentaire). Transfert intégral de VERSIONS_SUIVI.md vers ce journal. Les tags, dates de tagger, SHA, observations de compatibilité inter-dépôts et réserves sont conservés dans le texte d'origine ci-dessous. Les quatre tags y sont recensés à la date historique de vérification du 19/12/2026 ; ce transfert ne crée ni tag ni nouvelle preuve de validation. Les futures publications sont consignées dans cette section sous leur identifiant de tag exact, sans inventer de Pxxxx ; les déploiements, si documentés, portent leur date/heure, environnement, version, description et preuve. Git reste la référence pour les tags et leurs signatures.
+
+Le texte transféré est conservé comme preuve datée, avec ses anciens renvois. Pour les patchs publiés, consulter les sections Pxxxx de ce journal ; pour les priorités, le [carnet de route](CARNET_ROUTE.md). Les réserves de compatibilité (notamment alpha.3), les limites et les règles de publication restent consultables ; ne pas assimiler tag signé et validation fonctionnelle.
+
+<!-- source: VERSIONS_SUIVI.md | lignes: 1-43 | decalage-titres: 2 | sha256: 48150b03f95d146dadd10a86ed009a24d43f761826cb83afea03c422d8c09d90 -->
+### Suivi des versions — MasterLib
+
+2026-12-19 — P0008-r2 : document propre à MasterLib. Les observations et références croisées antérieures restent des preuves datées ; les évolutions métier relèvent du dépôt ReineRouge.
+
+2026-12-19 — Inventaire vérifié sur GitHub des tags annotés existants. Tous les tags listés ont une signature vérifiée par GitHub. Les noms sont repris exactement, y compris les différences de ponctuation. Les dates de publication ci-dessous proviennent des taggers (UTC) ; elles correspondent au même jour en Europe/Paris. Ne jamais déduire une fonctionnalité validée du seul nom d’un tag.
+
+| Tag | Date | MasterLib — commit ciblé | ReineRouge — commit ciblé | Périmètre / preuve |
+| --- | --- | --- | --- | --- |
+| `v0.1.0-alpha.1` | 2026-11-19 | [`3bd2dc2`](https://github.com/Poparnassus30/MasterLib/commit/3bd2dc2d09ddfde22e28f4b526550a27a4b52953) | Aucun tag de ce nom | Message : état après intégration des historiques des modules. |
+| `v0.1.0-alpha.2` | 2026-11-20 | [`ffefd08`](https://github.com/Poparnassus30/MasterLib/commit/ffefd08bc6c87b76ed7283a639b98427c76d23b5) | Aucun tag de ce nom | Message de version uniquement ; périmètre fonctionnel à documenter si nécessaire. |
+| `v0.1.0-alpha.3` | 2026-12-12 | [`f10cd83`](https://github.com/Poparnassus30/MasterLib/commit/f10cd831dbe8800ba73bfd86cb3905dc3eb0e606) | [`3a8ffcf`](https://github.com/Poparnassus30/reinerouge/commit/3a8ffcf275634268eef35d92e07b452064dfcfbe) | Tags signés ; voir réserve de référence croisée ci-dessous. |
+| `v0.1.0-alpha-4` | 2026-12-17 | [`17418d4`](https://github.com/Poparnassus30/MasterLib/commit/17418d4ab019c3f33fa8cb07c5d90848a29def84) | [`e071dd4`](https://github.com/Poparnassus30/reinerouge/commit/e071dd4a28016ff60d6531cfcc33dde92c8654ea) | Références croisées exactes dans les messages signés ; [diagnostic figé](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md). |
+
+Pour alpha.3, le message du tag ReineRouge indique une validation avec MasterLib `71358bb`, alors que le tag MasterLib `v0.1.0-alpha.3` vise `f10cd83`. Noter l’écart de références sans conclure à une incompatibilité ni modifier les tags. La validation exacte de cette ancienne paire n’est pas réétablie par cet inventaire.
+
+#### État de développement depuis alpha-4
+
+- P0001 est publié sur `dev` : MasterLib `6b4ab4969ab692b2af8aea437c12705a3577edb7`, ReineRouge `80d12270d3b5b9ac608ed4afad08d558da3e1e8d`. Réorganisation documentaire uniquement ; voir [suivi des patchs](SUIVI_PATCHS.md).
+- `v0.1.0-alpha-5` n’existe dans aucun des deux dépôts à la date de vérification. La cible reste à confirmer selon le [carnet de route](CARNET_ROUTE.md). Aucune nouvelle version ne résulte de P0002.
+
+#### Publication suivante
+
+Avant un nouveau tag MasterLib : fixer le périmètre, vérifier les tests et limites, préparer et vérifier l’archive locale, consigner le tag signé et les SHA/versions des consommateurs réellement testés. Un tag ReineRouge distinct n’est nécessaire que si son cycle de publication le justifie. Après archive vérifiée, alléger selon la [méthode documentaire](../methodes/METHODE_DOCUMENTATION.md).
+
+#### Historique de l’ouverture du document
+
+> ["
+>
+> 2026-12-18 — Point de départ : `v0.1.0-alpha-4` ; la cible alpha suivante n’est pas publiée par P0001-r2. Les preuves et références de la version de départ sont dans le [diagnostic archivé](../archives/v0.1.0-alpha-4/TAG_v0.1.0-alpha-4_DIAGNOSTIC_CARNET_ROUTE_SUPERVISION_WEB.md) et le [carnet de supervision](CARNET_ROUTE_SUPERVISION_WEB.md).
+>
+> À consolider : inventaire des tags vérifiés, commits associés des deux dépôts, périmètres, résultats, limites et liens d’archives. À chaque nouveau tag, archiver avant d’alléger les documents actifs conformément à la [méthode documentaire](../methodes/METHODE_DOCUMENTATION.md).
+>
+> "]
+
+#### Historique antérieur à P0008-r2 (non actif)
+
+> ["
+> # Suivi des versions
+> "]
+
+> ["
+> Avant tout nouveau tag : fixer le périmètre, vérifier les tests et les limites, préparer et vérifier l’archive du cycle, contrôler les deux révisions associées, puis consigner les messages croisés signés et leurs références. Après archivage vérifié, alléger les documents actifs selon la [méthode documentaire](../methodes/METHODE_DOCUMENTATION.md). Mettre à jour ce registre avec les SHA et preuves vérifiés après publication.
+> "]
 <!-- fin-source -->
 
 ## P0001-r2 | DOC | D : — | Sous : — | E : — | 2026-12-18 UTC | Réorganisation documentaire et création des index
@@ -1130,3 +1182,17 @@ Nicolas : 14/14 Python terrain (modèle 3, web 5, UML 5, trace 1) ; captures ré
 - **Bilan documentaire :** fusion dans `docs/suivi/CHANTIER_HISTORIQUE.md`, retrait du doublon `docs/suivi/PATCHS_SUIVI.md` ; actualisation du chemin du journal dans `docs/context.json` (sélection limitée existante maintenue) et de sa désignation dans `docs/docs.ini`. Aucun changement des deux carnets, de CHANTIER_INDEX, CHANTIER_EN_COURS, VERSIONS_SUIVI, des fiches, des méthodes communes ni du code et des tests. Les renvois obsolètes antérieurs dans les autres documents et les autres chemins périmés des configurations relèvent de la révision documentaire ultérieure.
 - **Contrôles prévus pour la livraison :** comparaison de toutes les lignes transférées via leurs empreintes et reconstitution exacte des deux fichiers sources, contrôle des titres uniques, du JSON et de la configuration, application/réversion du diff Git en copie isolée sur les blobs de la base vérifiée. Le générateur de contexte et les tests runtime ne sont pas exécutés : périmètre documentaire, dossier src/ non consulté. Aucune validation de MasterContext D19c ni nouvelle fonction MasterData n'est affirmée.
 - **Suite :** poursuivre la révision manuelle, valider la taxonomie et les profils de contexte avant automatisation. Ajouter à ce journal les dates et preuves de validation/publication lorsque disponibles.
+
+
+### Publication P0028 — 26/12/2026
+
+- Nicolas a effectivement poussé P0028 ; contrôle GitHub du 26/12/2026 : commit [d604021b8f987d946e5380885ee8bffd868cc27e](https://github.com/Poparnassus30/MasterLib/commit/d604021b8f987d946e5380885ee8bffd868cc27e), date du commit 11:28:23 UTC, parent `6020e3dbedb705afb00baee40a75d7864dcd952d`, arbre `1c7808a8028288a1c19ef9a94291a12166664cf3`, signature GitHub vérifiée (valid). Comparaison : un commit, quatre fichiers conformes au diff livré, arbre exactement identique à l'arbre testé. Les 27 entrées de patchs publiés antérieures et l'entrée P0028 sont présentes ; les 72 blocs transférés ont été vérifiés lors de la production du patch et les deux sources reconstituées à l'octet près. Aucune modification du code ni nouveau tag ; aucun test runtime ni validation du générateur de contextes affirmés. Heure d'application locale non renseignée.
+
+## P0029 | DOC | D : D19 | Sous : D19c (préparation documentaire) | E : — | 2026-12-26 (proposition) | Fusion du suivi des versions dans l’historique des chantiers
+
+- **État :** proposé ; application, validation par Nicolas, commit et push à venir. Aucun nouveau tag ni changement fonctionnel.
+- **Base exacte :** MasterLib dev `d604021b8f987d946e5380885ee8bffd868cc27e`, arbre `1c7808a8028288a1c19ef9a94291a12166664cf3`. ReineRouge non modifiée.
+- **Objet :** transférer intégralement VERSIONS_SUIVI.md dans la section distincte « Versions publiées — inventaire historique » de CHANTIER_HISTORIQUE.md. Préserver les quatre tags historiques, leurs dates, références Git, références croisées, réserves, règles de publication et rédactions antérieures ; pas de second journal. Git reste la source de vérité des tags. Le futur stockage MasterData n'est pas implémenté.
+- **Bilan documentaire :** transfert vers `docs/suivi/CHANTIER_HISTORIQUE.md`, retrait de `docs/suivi/VERSIONS_SUIVI.md` ; actualisation de `docs/docs.ini` et de la sélection facultative de versions dans `docs/context.json` (extrait limité à la section dédiée ; sélection des deux patchs récents conservée). Les carnets, l'index, CHANTIER_EN_COURS, les fiches et méthodes communes, le code et les tests restent inchangés. Les anciens noms de fichiers et renvois obsolètes antérieurs sont à réviser ultérieurement ; les textes transférés restent des preuves datées.
+- **Contrôles prévus pour la livraison :** reconstruction byte-à-byte de VERSIONS_SUIVI.md, maintien des 72 blocs antérieurs, contrôle des titres et configurations, application/réversion sur copie isolée des blobs vérifiés. Aucun test de génération de contexte ni runtime prévu ; le dossier src/ n'est pas consulté. Aucune validation D19c ni nouvelle fonction MasterData n'est affirmée.
+- **Suite :** poursuivre la révision manuelle, puis enregistrer les résultats et la publication de P0029 à la prochaine intervention.

@@ -77,10 +77,14 @@
       ]
     },
     {
-      "path": "docs/suivi/SUIVI_VERSIONS.md",
+      "path": "docs/suivi/CHANTIER_HISTORIQUE.md",
       "priority": 1,
       "required": false,
-      "shared": false
+      "shared": false,
+      "mode": "headings",
+      "headings": [
+        "Versions publiées — inventaire historique"
+      ]
     },
     {
       "path": "docs/analyse_erreur/ANALYSE_ERREUR.md",
