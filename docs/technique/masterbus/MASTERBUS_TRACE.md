@@ -1,3 +1,13 @@
+---
+id: "masterbus_trace"
+title: "Trace de MasterBus"
+description: "Enveloppes, corrélation, causalité, états observables, journal borné, coût et lecture de la trace."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterbus"
+---
+
 # Trace de MasterBus
 
 Le broker local peut conserver les dernières étapes de routage en mémoire. La capacité par défaut est de 4 096 événements, distincte des boîtes de messages. Depuis P0023 (21/12/2026), le journal est **OFF par défaut au démarrage d'une instance**. Une nouvelle génération commence au redémarrage du broker et à chaque changement effectif ON/OFF. Les opérations IPC internes de contrôle et lecture ne sont pas tracées ; la demande web de contrôle emprunte MasterService et peut apparaître pendant ON. KernelBus et les échanges hors MasterBus restent hors périmètre.

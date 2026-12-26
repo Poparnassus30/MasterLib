@@ -1,3 +1,12 @@
+---
+id: "vision_readme"
+title: "Ancien README — revue à effectuer"
+description: "Texte de travail à répartir entre les documents responsables ; mêle anciennes descriptions techniques, cartographie et horizons du projet."
+category: "vision"
+role: "brouillon"
+shared: false
+---
+
 
 24/12/2026: CE FICHIER DOIT ETRE PASSER EN REVU LIGNE PAR LIGNE , ET DISPATCHER LES INFOS DANS LES BO NDOCUMENT
 

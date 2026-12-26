@@ -1,3 +1,13 @@
+---
+id: "masterstruct"
+title: "MasterStruct"
+description: "Inventaire des structures, schémas et énumérations ; repères à analyser sans présumer leur activation."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterstruct"
+---
+
 # MasterStruct
 
 2026-12-19 — Package de structures présent dans le dépôt. L'inventaire montre `src/masterstruct/core/` (intent, prompt, result), `src/masterstruct/enums/` et `src/masterstruct/schemas/` (errors, events, knowledge, policy), ainsi que `src/masterstruct/version.py`. Les noms de fichiers constituent des repères de lecture, pas une spécification de contrats métier exécutés.

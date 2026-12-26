@@ -1,3 +1,12 @@
+---
+id: "methode_validation"
+title: "Méthode de validation"
+description: "Niveaux de preuve, stratégie de non-régression, exécution et conservation des résultats."
+category: "methode"
+role: "methode"
+shared: true
+---
+
 # Méthode de validation
 
 2026-12-19 — Révision proposée P0003. Un résultat est une preuve datée, pour une révision, un environnement et un périmètre précis. L'absence d'erreur apparente ou d'un test exécuté n'est pas une validation.

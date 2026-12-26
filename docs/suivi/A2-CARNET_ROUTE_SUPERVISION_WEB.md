@@ -1,3 +1,12 @@
+---
+id: "a2"
+title: "Carnet de route — Supervision web"
+description: "Carnet historique de la supervision jusqu’à D05d : décisions, diagnostics et preuves d’époque ; ne définit pas la feuille de route actuelle."
+category: "suivi"
+role: "historique"
+shared: false
+---
+
 # Carnet de route vivant — Supervision web
 
 2026-12-19 — Carnet historique conservé jusqu’à D05d. À compter de P0002 publié, l’état actif des chantiers se trouve dans [CARNET_ROUTE.md](CARNET_ROUTE.md) et les nouveaux patchs dans [SUIVI_PATCHS.md](SUIVI_PATCHS.md). Le journal et les preuves ci-dessous restent intacts.

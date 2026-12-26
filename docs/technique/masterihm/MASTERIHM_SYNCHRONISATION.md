@@ -1,3 +1,13 @@
+---
+id: "masterihm_synchronisation"
+title: "Synchronisation de la supervision"
+description: "Snapshots, révisions et générations, resynchronisation, continuité et limites des lecteurs de supervision."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterihm"
+---
+
 # Synchronisation de la supervision
 
 ServiceIhm projette l'état du registre, du noyau, du transport et des incidents. Les mesures CPU et mémoire circulent séparément. Le contrat concerne le MasterBus local. Les identités restent déclaratives en attendant D04.

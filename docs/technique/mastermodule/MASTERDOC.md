@@ -1,3 +1,13 @@
+---
+id: "masterdoc"
+title: "MasterDoc — point d’extension documentaire"
+description: "Squelette documentaire réservé aux modules et horizon de relation avec MasterContext ; pas de fonction runtime actuelle."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "mastermodule"
+---
+
 # MasterDoc — point d'extension documentaire
 
 2026-12-19 — `src/mastermodule/masterdoc.py` contient la classe `MasterDoc`, volontairement vide (`pass`), réservée à la documentation standardisée des modules. Elle n'intervient pas dans le runtime V1 et n'est pas un générateur de contexte fonctionnel.

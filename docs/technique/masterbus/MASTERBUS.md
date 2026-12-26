@@ -1,3 +1,13 @@
+---
+id: "masterbus"
+title: "MasterBus"
+description: "Architecture du bus IPC local, client, broker, boîtes, routage, dépendances et étude de fiabilité de livraison."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterbus"
+---
+
 # MasterBus
 
 2026-12-18 — MasterBus transporte les messages entre composants locaux. Le client et le broker constituent le circuit de communication inter-processus ; le broker IPC est lancé et supervisé comme processus enfant du Kernel. Il se distingue du KernelBus interne au processus noyau. Voir le [guide d’intégration](../masterlib/UTILISER_MASTERLIB.md).

@@ -1,3 +1,13 @@
+---
+id: "masterservice"
+title: "MasterService"
+description: "Routage local des demandes autorisées, corrélation, forwarding, cycle de vie et mécanismes de transport et d’erreurs."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterservice"
+---
+
 # MasterService
 
 2026-12-19 — Routeur local des demandes publiques autorisées. Le service consomme les demandes puis les transmet via MasterBus à la brique responsable ; le parcours actif de jobs cible ModuleController. Le routeur corrèle la réponse et distingue source initiale/acteur et relais (forwarder). Il n'exécute pas le code métier du module.

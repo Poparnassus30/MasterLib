@@ -1,3 +1,12 @@
+---
+id: "analyse_erreur"
+title: "Analyse des erreurs — MasterLib"
+description: "Registre des anomalies Exxxx, symptômes, reproductions, causes, corrections, preuves et limites."
+category: "analyse"
+role: "diagnostic_erreur"
+shared: false
+---
+
 # Analyse des erreurs — MasterLib
 
 2026-12-19 — P0008-r2 : document propre à MasterLib. Les observations et références croisées antérieures restent des preuves datées ; les évolutions métier relèvent du dépôt ReineRouge.

@@ -1,3 +1,12 @@
+---
+id: "analyse_code"
+title: "Analyse du code et des contrats — MasterLib"
+description: "Constats de revue du code, fonctionnement actif, contrats, points de pression et preuves datées."
+category: "analyse"
+role: "analyse_code"
+shared: false
+---
+
 # Analyse du code et des contrats — MasterLib
 
 2026-12-19 — P0008-r2 : document propre à MasterLib. Les observations et références croisées antérieures restent des preuves datées ; les évolutions métier relèvent du dépôt ReineRouge.

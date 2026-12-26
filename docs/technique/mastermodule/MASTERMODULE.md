@@ -1,3 +1,13 @@
+---
+id: "mastermodule"
+title: "MasterModule"
+description: "Framework déclaratif des modules, découverte, commandes, soumission, exécution, états, annulation et progression des jobs."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "mastermodule"
+---
+
 # MasterModule
 
 2026-12-19 — Framework de découverte et d'exécution des modules. Un job ponctuel est distinct d'un service de longue durée. Une demande autorisée passe par MasterService puis ModuleController ; le contrôleur accepte/refuse, attribue un UUID, lance un processus géré, attend son inscription, envoie la commande et enregistre le résultat terminal. Le runtime charge le point d'entrée déclaré, exécute le traitement et renvoie le résultat. La consultation se fait via les interfaces prévues, pas par contrôle direct du processus.

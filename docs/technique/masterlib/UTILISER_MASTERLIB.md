@@ -1,3 +1,13 @@
+---
+id: "utiliser_masterlib"
+title: "Utiliser MasterLib dans une application"
+description: "Guide d’intégration de l’app_core : responsabilités, appels, supervision, cycle de vie et limites documentées."
+category: "technique"
+role: "guide"
+shared: false
+component: "masterlib"
+---
+
 # Utiliser MasterLib dans une application
 
 Ce guide décrit les API présentes dans le dépôt. Il sert de point de repère pour

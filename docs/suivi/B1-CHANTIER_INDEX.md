@@ -1,3 +1,12 @@
+---
+id: "b1"
+title: "Index de lecture par chantier Dxx"
+description: "Référentiel des chantiers et de leurs fiches techniques, sources, tests et points d’entrée de lecture."
+category: "suivi"
+role: "referentiel"
+shared: false
+---
+
 # Index de lecture par chantier Dxx
 
 2026-12-19 — Carte de navigation P0004, construite à partir de la revue du 18 décembre et de l'inventaire Git vérifié. Aucun nouveau constat de validation. Les fichiers sont des points d'entrée, pas une liste exhaustive des fichiers à modifier. Les tests cités sont ceux à consulter ou à rejouer selon le périmètre ; leur présence ne valide pas les cas encore ouverts. Les chemins sans préfixe désignent MasterLib ; `RR:` désigne ReineRouge. Le détail de l'état courant, des critères et des reports reste dans [CARNET_ROUTE.md](../suivi/CARNET_ROUTE.md). Les règles de test sont dans [METHODE_VALIDATION.md](../methodes/METHODE_VALIDATION.md).

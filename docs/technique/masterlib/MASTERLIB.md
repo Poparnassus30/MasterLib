@@ -1,3 +1,13 @@
+---
+id: "masterlib"
+title: "MasterLib"
+description: "Description du socle générique, cartographie des composants et critères de validation propres à MasterLib."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterlib"
+---
+
 # MasterLib
 
 2026-12-18 — Bibliothèque et socle technique générique des applications métier. Le [guide d’intégration](UTILISER_MASTERLIB.md) décrit les responsabilités actuellement documentées et les points d’entrée de l’application.

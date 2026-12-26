@@ -1,3 +1,12 @@
+---
+id: "regles_developpement"
+title: "Règles générales de développement"
+description: "Invariants communs d’architecture, de sécurité, de développement et de versionnement."
+category: "methode"
+role: "regle"
+shared: true
+---
+
 # Règles générales de développement
 
 2026-12-19 — Révision proposée P0003. Règles transversales destinées aux humains et agents IA ; elles complètent les contraintes particulières du projet. Les changements de règles restent soumis à l'accord de Nicolas.

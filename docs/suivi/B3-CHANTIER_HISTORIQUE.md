@@ -1,3 +1,12 @@
+---
+id: "b3"
+title: "Historique des chantiers et des patchs — MasterLib"
+description: "Journal chronologique des patchs et chantiers : numéro, révision, dates, environnements, Dxx, sous-chantiers, Exxxx, descriptions, preuves, publications, versions, tags, compatibilités et déploiements attestés."
+category: "suivi"
+role: "historique"
+shared: false
+---
+
 # Historique des chantiers et des patchs — MasterLib
 
 2026-12-26 — P0028 (proposition documentaire). Fusion des deux journaux, sans perte des informations saisies auparavant. Ce fichier est le journal chronologique unique des patchs et de leurs relations aux diagnostics, chantiers, sous-chantiers et anomalies. Il est destiné à la consultation humaine, aux recherches ciblées et, ultérieurement, à une ingestion structurée par MasterData (non implémentée).
@@ -2238,3 +2247,17 @@ Les citations ci-dessous restituent les passages d'origine modifiés en plus des
 > - P0027 documentaire : décision du 21/12/2026, actualisation du carnet et ajout de D23. Priorité D19c MasterContext (analyse des anomalies et fractalisation à cadrer) ; puis quatre lots fonctionnels distincts, dans l’ordre : (a) D18 annulation individuelle, (b) D23 progression générique, (c) D05f.4c coordinateur unique supervisé sans slot module propre, (d) D05f.4c CLI/Rich/Web et validation complète. `master diag` / IHM / demande métier autorisée ; registre, inventaire, UML, traces, incidents, Benchmark, contextes et rapport compilé (2 MD + ZIP). Enregistrement temporairement ON, restauration du choix antérieur. [Contrat détaillé](../technique/masterihm/MASTERIHM_WEB.md#d05f4--diagnostic-général-et-contextes).
 > - P0028 et suivants : D19c en priorité, puis lots fonctionnels ci-dessus puis D08, D09b, D10 et autres selon analyse ; numéros attribués uniquement lors de la production. D22 ne déclenche aucune suppression et n’est pas ajouté aux critères alpha-5 sans arbitrage explicite. Pour chaque lot : analyse et périmètre, test ciblé et régression, publication signée Nicolas.
 <!-- fin-source -->
+
+### Publication P0031 — 26/12/2026
+
+Nicolas a publié P0031 : [11fc204f7288d606b83a70f69ee016472ae26201](https://github.com/Poparnassus30/MasterLib/commit/11fc204f7288d606b83a70f69ee016472ae26201), 26/12/2026 12:28:07 UTC, parent `fcf9bb6779c48eb295ee5decf74c10b91677823d`, arbre `8af54912412d05128a92dca79e23da7f70aa7d0c`. Signature GitHub vérifiée (valid) ; A1, B2 et B3 sont les trois chemins modifiés. Aucune date d'application locale ou validation terrain déduite ; aucun nouveau tag.
+
+## P0032 | DOC | D : D19 | Sous : D19c (préparation documentaire) | E : — | 2026-12-26 (proposition) | En-têtes documentaires et contextes ciblés
+
+- **État :** proposition MasterLib uniquement, validation/application/publication Nicolas à venir. D19c reste prioritaire ; pas de nouvelle fonctionnalité ni de tag.
+- **Base vérifiée :** MasterLib dev `11fc204f7288d606b83a70f69ee016472ae26201`, arbre `8af54912412d05128a92dca79e23da7f70aa7d0c`, signature vérifiée sur GitHub.
+- **Décision Nicolas :** donner une identité et une description exploitables par machine à chaque document, centraliser les paramètres variables et les chemins dans les INI, envisager une génération générale et des contextes ciblés, notamment `master context masterbus`. Ne pas adapter le moteur maintenant ; le dépôt ReineRouge sera traité plus tard.
+- **Bilan documentaire :** 32 fichiers Markdown existants portent un en-tête YAML ; les fiches de MasterBus partagent component=masterbus avec des ids distincts. La méthode documentaire expose la convention et MASTERCONTEXT décrit le cadrage cible ; B2 reçoit deux lignes cumulatives et B3 conserve ses anciennes preuves. Les 28 autres corps Markdown sont conservés à l'identique, dont les carnets et le README de travail. `docs.ini` centralise racines et références par id, conserve le lien Google et supprime les anciennes déclarations redondantes ; leurs descriptions sont reprises dans les en-têtes B1/B3. `mastercontext.ini` conserve le budget historique et pose trois intentions de profils. Aucun fichier ajouté, supprimé ou déplacé. Manifeste `context.json`, code, tests, ressources, archives, autres fichiers et dépôt ReineRouge inchangés. Google B2 n'est pas modifié dans ce patch ; rapprocher ces deux événements lors de la vérification de publication.
+- **Limites :** la divergence transitoire des quatre répliques communes avec ReineRouge est volontaire ; l'ancien moteur ne lit ni le YAML ni les INI. Le manifeste obsolète demeure bloquant ; les futures commandes et index ne sont pas implémentés. Les anciens liens et le brouillon vision/readme restent à consolider séparément. Ne pas traiter la classification comme un état d'implémentation.
+- **Contrôles de livraison :** vérification des blobs Git des fichiers de base ; parsing indépendant YAML/INI, unicité des ids, résolution des références logiques et sélection des trois fiches MasterBus ; conservation des corps et du journal ; application/réversion du diff sur copie locale reconstruite à partir des blobs vérifiés. Comparaison de la génération historique générale et ciblée sur cette copie ; échec préexistant attendu sur le chemin obligatoire obsolète. Aucun test runtime, aucune validation de la future CLI.
+- **Suite :** valider la fondation, puis comparer toutes les sélections de context.json aux relations documentaires, définir la découverte et les profils, les preuves et les droits, avant de modifier MasterContext. Le journal de publication et les répliques ReineRouge seront rapprochés ultérieurement.

@@ -1,3 +1,12 @@
+---
+id: "a1"
+title: "Carnet de route — MasterLib"
+description: "Objectifs actuels et futurs, priorités, dépendances, périmètres des versions et critères de passage."
+category: "suivi"
+role: "planification"
+shared: false
+---
+
 # Carnet de route — MasterLib
 
 **Rôle :** A1 fixe la feuille de route actuelle et future de MasterLib : objectifs, priorités, dépendances, périmètres des versions et critères de passage. Les faits datés, anciennes décisions, preuves, résultats et publications sont conservés dans [B3 — Historique](B3-CHANTIER_HISTORIQUE.md) ; les événements et états des sous-chantiers dans [B2 — Suivi](B2-CHANTIER_EN_COURS.md) ; les identifiants, fiches, sources et tests dans [B1 — Index](B1-CHANTIER_INDEX.md). Une ancienne décision remplacée est transférée à B3 avec sa provenance, pas effacée.

@@ -1,3 +1,12 @@
+---
+id: "regles_app_core"
+title: "Règles du contrat app_core"
+description: "Contrat public du socle pour les applications métier, frontières et règles de consommation."
+category: "methode"
+role: "regle"
+shared: false
+---
+
 # Règles du contrat app_core
 
 2026-12-19 — P0008-r2 : règles publiques de toute application utilisant MasterLib. MasterLib en est propriétaire ; chaque application définit ses règles métier dans son dépôt. Lire les règles générales et [le guide d'intégration](../technique/masterlib/UTILISER_MASTERLIB.md). Le contrat cible D09 n'est pas encore implémenté dans tous ses modes.

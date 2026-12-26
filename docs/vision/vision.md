@@ -1,3 +1,12 @@
+---
+id: "vision"
+title: "Vision de MasterLib"
+description: "Objectifs, philosophie de fractalisation, séparation des responsabilités et présentation générale du socle."
+category: "vision"
+role: "vision"
+shared: false
+---
+
 # 0) Documentation — MasterLib
 2026-12-19 — P0008-r2 : documentation propriétaire du dépôt. Quatre méthodes/règles générales communes ; règles spécifiques, analyses, chantiers, patchs et versions indépendants. Voir [METHODE_DOCUMENTATION.md](methodes/METHODE_DOCUMENTATION.md).
 

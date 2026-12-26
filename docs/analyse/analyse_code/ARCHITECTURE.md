@@ -1,3 +1,12 @@
+---
+id: "architecture"
+title: "Architecture — MasterLib"
+description: "Cartographie globale, composants, responsabilités, dépendances et orientation vers les chantiers."
+category: "analyse"
+role: "architecture"
+shared: false
+---
+
 # Architecture — MasterLib
 
 2026-12-19 — P0008-r2 : document propre à MasterLib. Les observations et références croisées antérieures restent des preuves datées ; les évolutions métier relèvent du dépôt ReineRouge.

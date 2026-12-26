@@ -1,3 +1,12 @@
+---
+id: "methode_documentation"
+title: "Méthode documentaire et archivage"
+description: "Propriété des informations, règles de rédaction, références responsables, validation et conservation des preuves et archives."
+category: "methode"
+role: "methode"
+shared: true
+---
+
 # Méthode documentaire et archivage
 
 2026-12-19 — P0006 publié ; P0008-r2 précise la propriété documentaire. Les sources Git sont la mémoire technique ; le README oriente, cette méthode définit où écrire et comment conserver.
@@ -52,6 +61,29 @@ MasterContext lit les sources versionnées sélectionnées au HEAD, avec révisi
 4. Consigner le tag, le périmètre, la date, les SHA et les archives dans [SUIVI_VERSIONS.md](../suivi/SUIVI_VERSIONS.md). Aucun tag prématuré, aucune suppression d’archive, réécriture de Git ou effacement de preuve.
 
 La réduction des listes actives se fait après archivage vérifié, jamais par effacement de preuves au cours du cycle. Les changements de présentation conservent les textes obsolètes dans des blocs historiques.
+
+## 6. En-têtes documentaires et configuration (26/12/2026 — P0032)
+
+Fondation documentaire D19c : chaque Markdown sous la racine documentaire active porte un en-tête YAML Front Matter (premier bloc du fichier, délimité par deux lignes `---`), indépendant de son chemin. Les archives de versions figées ne sont pas réécrites. Cette convention est mise en place dans MasterLib ; ReineRouge sera mise à niveau ultérieurement. Aucun moteur de lecture des en-têtes n'est ajouté par ce patch.
+
+| Champ | Type | Règle |
+| --- | --- | --- |
+| id | chaîne | Identifiant stable unique dans le projet, minuscules ASCII, chiffres, point, tiret ou underscore ; ne pas le modifier au renommage ou déplacement. |
+| title | chaîne | Intitulé humain court, représentatif du document. |
+| description | chaîne | Résumé de ce que contient le document, y compris les limites importantes ; ne pas y recopier le contenu. |
+| category | chaîne | Famille documentaire : vision, methode, analyse, suivi ou technique. |
+| role | chaîne | Responsabilité de la source, indépendamment du contexte demandé : vision, brouillon, methode, regle, analyse_code, architecture, diagnostic_erreur, planification, referentiel, registre, historique, reference_technique ou guide. |
+| component | chaîne facultative | Identifiant stable du composant concerné ; obligatoire pour une fiche technique ou un guide de composant. Plusieurs fiches d'un même composant partagent cette valeur. |
+| shared | booléen | Vrai uniquement pour les quatre répliques communes intentionnelles ; ce n'est pas une permission de diffusion. |
+
+Exemple : les fiches MASTERBUS, MASTERBUS_TRACE et MASTERBUS_SECURITE ont des id distincts et le même component `masterbus`. Les en-têtes ne contiennent ni chemin, ni version, ni date Git, ni liste manuelle de Dxx/Exxxx/Pxxxx, ni priorité ou caractère obligatoire propres à une vue. Les relations restent détenues par les documents responsables (A1/B1/B2/B3, analyses, fiches techniques). La découverte, les chemins effectifs, les sections et la provenance seront dérivés à partir d'une révision Git figée ; aucune relation ne sera inventée si une preuve manque.
+
+- `docs.ini` centralise les paramètres variables : racines et chemins de configuration relatifs à la racine du dépôt, références documentaires par id et liens externes. Les descriptions sont maintenues dans les en-têtes ; pas de liste manuelle de toutes les fiches.
+- `mastercontext.ini` définit les intentions des profils et limites de génération à terme ; il ne redéfinit pas les chemins. Les politiques d'inclusion ne sont pas des propriétés des documents.
+- `context.json` reste provisoirement le manifeste manuel du moteur existant (schéma 1). Ne pas le remplacer par un index généré avant l'adaptation et les tests du moteur ; traiter les sélections et relations héritées sans perte.
+- Lors d'un ajout, vérifier unicité de l'id, validité des champs et responsabilité ; lors d'un déplacement, vérifier les liens explicites et ne changer qu'une éventuelle racine ou référence dans l'INI. Une description ne doit être mise à jour que si le contenu ou sa responsabilité évolue. Les changements purement mécaniques de métadonnées sont traçables par Git.
+
+La classification ne valide ni une fonctionnalité ni l'accès à une information. Les documents historiques ou de travail restent consultables, mais ne deviennent pas des instructions actives. Les règles communes doivent à terme rester identiques dans les deux dépôts ; pendant la migration MasterLib seule, le moteur historique peut rapporter leur divergence. Les autres conventions d'archivage, de contrôle et de publication restent applicables.
 
 ## Historique de la rédaction précédente (non actif)
 

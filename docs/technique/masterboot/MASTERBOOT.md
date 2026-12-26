@@ -1,3 +1,13 @@
+---
+id: "masterboot"
+title: "MasterBoot"
+description: "Démarrage et arrêt des instances, commandes CLI, catalogue des modules et étude de purge."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterboot"
+---
+
 # MasterBoot
 
 2026-12-19 — Entrée CLI de MasterLib ; prépare le workspace, résout le projet et déclenche/contrôle le runtime. Les commandes de contrôle utilisent le noyau et ses interfaces locales ; les jobs passent par les contrats de MasterService. Pas de traitement métier dans le boot.

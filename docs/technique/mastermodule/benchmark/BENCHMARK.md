@@ -1,3 +1,13 @@
+---
+id: "benchmark"
+title: "Module Benchmark — D17"
+description: "Contrat et modes d’utilisation du Benchmark, protocole de mesure, campagnes terrain, résultats et limites."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "mastermodule"
+---
+
 # Module Benchmark — D17
 
 2026-12-19 — P0007 introduit l’instrument autonome dans `src/mastermodule/module/module_benchmark/`. P0010 a publié son admission comme job déclaré via le contrat D09a publié en P0009. Une seule implémentation de la collecte Linux ; aucun package MasterTools. Le profil MasterLib reste facultatif et ServiceIhm reste la source des métriques internes.

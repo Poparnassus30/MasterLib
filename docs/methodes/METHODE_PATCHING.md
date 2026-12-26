@@ -1,3 +1,12 @@
+---
+id: "methode_patching"
+title: "Méthode de patching"
+description: "Procédure de préparation, vérification, application, validation et publication signée des patchs."
+category: "methode"
+role: "methode"
+shared: true
+---
+
 # Méthode de patching
 
 2026-12-19 — P0008-r2 : méthode générale commune, P0003/P0006 publiés. Nicolas valide le périmètre, les résultats terrain, les commits signés, pushs et tags.

@@ -1,3 +1,13 @@
+---
+id: "masterihm"
+title: "MasterIhm"
+description: "Service de supervision, registre, projection des états, workers, dépendances, récupération et observateurs."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterihm"
+---
+
 # MasterIhm
 
 2026-12-18 — ServiceIhm produit un snapshot commun du noyau, du registre, du transport et des incidents. Les interfaces de supervision Rich et web consomment les informations exposées ; la supervision ne constitue pas le pilotage métier.

@@ -1,3 +1,13 @@
+---
+id: "masterbus_securite"
+title: "Sécurité locale de MasterBus"
+description: "Profils, droits, clients, refus et limites de sécurité locale ; horizon de l’authentification distante."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterbus"
+---
+
 # Sécurité locale de MasterBus
 
 ## Périmètre du correctif D04

@@ -1,3 +1,12 @@
+---
+id: "regles_masterlib"
+title: "Règles propres à MasterLib"
+description: "Invariants du socle générique : supervision, transports, modules, services, permissions et contrats à préserver."
+category: "methode"
+role: "regle"
+shared: false
+---
+
 # Règles propres à MasterLib
 
 2026-12-19 — P0008-r2 : règles propres à MasterLib, exigences D09 convenues. Les règles décrivent les responsabilités et le contrat cible ; elles ne déclarent pas les chantiers implémentés.

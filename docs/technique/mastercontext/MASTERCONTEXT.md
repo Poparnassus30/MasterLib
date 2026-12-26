@@ -1,3 +1,13 @@
+---
+id: "mastercontext"
+title: "MasterContext — générateur autonome"
+description: "Contrat du moteur documentaire, adaptateur job, provenance Git, sélection, limites et cadrage D19c des contextes fractalisés."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "mastercontext"
+---
+
 # MasterContext — générateur autonome
 
 2026-12-19 — P0005 a publié une première brique réutilisable hors runtime, sans LLM, sans nouveau service ni modification du noyau. `src/mastercontext/context.py` définit `AIContext` et les métadonnées immuables ; `builder.py` assemble les sources documentaires au commit Git indiqué. `tools/build_ia_context.py` est un point d'accès autonome, sans dépendance supplémentaire. P0006 précise le protocole de mise à jour des documents dans [METHODE_DOCUMENTATION.md](../../methodes/METHODE_DOCUMENTATION.md) : le moteur assemble, l'agent maintient les sources selon leur référence responsable.
@@ -56,6 +66,27 @@ Constats rapportés à reproduire, non encore qualifiés de bugs du code :
 Direction retenue : fractaliser le contexte — entrée générale compacte, navigation vers les chantiers/composants et contextes ciblés plus détaillés, avec identité/version et limites explicites à chaque niveau. Concevoir les niveaux, critères de sélection/déduplication, frontière compact/détaillé et preuves avant de choisir une structure de fichiers ou un format. Préserver les sources de vérité Git, l’historique, les méthodes communes, l’autonomie du moteur et le contrat intégré D19a (deux MD versionnés, droits, annulation et copie). Aucune nouvelle règle, suppression documentaire, dépendance ou mise en œuvre n’est approuvée par ce seul cadrage.
 
 Prochain lot : examiner `docs/context.json`, `src/mastercontext/`, `tools/build_ia_context.py`, les méthodes et le contexte d’origine ; reproduire les cas avec tests et budget contrôlés, séparer défauts de rendu, politiques de sélection et dette documentaire, convenir du périmètre avec Nicolas. Vérifier les profils général/ciblés, provenance et omissions, budgets mono et multi-dépôts et non-régression du job `context`. Le diagnostic général consommera ensuite le mécanisme validé.
+
+### D19c — P0032 : fondation documentaire et vues par composant (26/12/2026)
+
+Décision de cadrage Nicolas : rendre les documents lisibles par une machine et par un humain, sans multiplier les points de maintenance. Les paramètres variables (dont les chemins) restent centralisés dans les INI ; chaque fiche possède son identité, sa description et sa responsabilité suivant la [méthode documentaire](../../methodes/METHODE_DOCUMENTATION.md). Le manifeste existant reste inchangé pendant cette étape. Aucun comportement du moteur, du job, du CLI, du Kernel ou du Bus n'est modifié.
+
+**Vues cibles, à concevoir et valider avant implémentation :**
+
+| Demande envisagée | Résultat envisagé |
+| --- | --- |
+| `master context` | Contexte général MasterLib et APP_CORE : préserver le contrat actuel des deux artefacts séparés. |
+| `master context masterbus` | Contexte ciblé MasterBus, avec références techniques, règles nécessaires, sources et tests à lire, dépendances justifiées et état du chantier utile. |
+| `master context masterkernel` | Même mécanisme générique pour MasterKernel, sans déclaration manuelle d'un nouveau fichier de contexte. |
+| `master context D19c` | Extension envisagée de la sélection par chantier/sous-chantier, après définition du contrat ; le moteur historique n'accepte que Dxx. |
+
+Le contexte général présente la vision, les règles incontournables, l'architecture et la feuille de route, avec un index permettant d'approfondir. Pour un composant, sélectionner les fiches par `component` et leurs identifiants, puis exploiter B1 (chantiers, liens aux sources et tests), B2 (sous-chantiers et événements utiles), A1 (priorités actuelles), l'analyse des erreurs (incidents pertinents) et B3 seulement pour les preuves historiques nécessaires. Exemple MasterBus : MASTERBUS.md, MASTERBUS_TRACE.md et MASTERBUS_SECURITE.md partagent component=masterbus ; les références B1/B2 et les dépendances doivent être vérifiées, pas déduites d'un simple mot-clé. Les détails de MasterKernel, MasterStruct ou MasterService sont ajoutés uniquement pour les contrats nécessaires à la demande. Les relations existantes du manifeste seront comparées à cette indexation ; ne pas perdre de sélection obligatoire.
+
+L'index documentaire cible (éventuel `context.json` généré, format à arbitrer) contiendra les chemins détectés, les identifiants, métadonnées, sections et liens vérifiables. Les profils de `mastercontext.ini` sont des intentions de sélection, pas un moteur déjà opérationnel. L'assemblage doit distinguer information de référence, état, preuve historique, constat et hypothèse, signaler toute omission, et respecter les révisions, budgets, permissions et invariants du contrat D19a. Identité inconnue, doublon d'id, référence ambiguë, champ invalide ou source obligatoire absente : échec explicite, pas de contexte silencieusement incomplet. Les fichiers d'archive et le brouillon de README ne sont pas des règles actives.
+
+ReineRouge pourra à terme demander une vue ciblée avant une proposition d'optimisation, charger les sources et tests associés et transmettre une sélection à un cortex spécialisé. La lecture d'un contexte n'accorde ni droit de modification ni droit de commit/push ; validation, permissions et supervision existantes restent inchangées. Forme exacte des commandes, API programmatique, nom et nombre d'artefacts ciblés, niveaux de détail, résolution des relations, accès au code et éventuel cache restent à arbitrer. Les commandes historiques et leurs sorties ne sont pas redéfinies ici.
+
+**Transition :** `docs/context.json` est toujours lu par le moteur au HEAD ; des chemins du manifeste sont devenus obsolètes après P0031, ce qui empêche déjà sa construction générale. Les nouveaux en-têtes et INI ne sont pas interprétés par le moteur actuel et peuvent augmenter son budget ou entraîner un avertissement de divergence des documents communs avec ReineRouge (dépôt laissé inchangé sur décision Nicolas). La remise en fonctionnement et la migration du manifeste sont des travaux distincts de P0032.
 
 ## Historique P0005 — description d'origine
 

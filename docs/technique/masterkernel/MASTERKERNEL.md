@@ -1,3 +1,13 @@
+---
+id: "masterkernel"
+title: "MasterKernel"
+description: "Noyau superviseur, processus, threads, registre, cycle de vie, arrêt dégradé et dépendances."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterkernel"
+---
+
 # MasterKernel
 
 2026-12-19 — Responsable de la supervision du socle et du processus métier. Le runtime construit `System`, les chemins, le contexte et `Kernel`, sans importer le traitement métier dans le noyau. Le noyau orchestre démarrage, vérification, relance bornée et arrêt des composants ; Rich reste un observateur externe inscrit. Le registre est l'état observé, non un ordonnanceur.

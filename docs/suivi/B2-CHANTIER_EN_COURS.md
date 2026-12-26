@@ -1,3 +1,12 @@
+---
+id: "b2"
+title: "Suivi des sous-chantiers et événements de chantier"
+description: "Registre cumulatif des sous-chantiers, événements, diagnostics associés, états, patchs, dates et preuves."
+category: "suivi"
+role: "registre"
+shared: false
+---
+
 # B2 — Suivi des sous-chantiers et événements de chantier
 
 > **Règle de conservation (26/12/2026, P0030).** RÈGLE — Journal cumulatif : ne supprimer, remplacer, réordonner ni réutiliser aucune ligne ou ID historique. À chaque évolution, ajouter une ligne datée par patch × chantier × sous-chantier / diagnostic concerné ; nouvelle correction = nouvelle ligne liée, sans écraser l’ancienne. Les dates inconnues restent vides ; une proposition, un commit et une validation terrain sont trois faits distincts. L’ID d’un événement est unique ; utiliser le couple chantier/sous-chantier et la référence du patch ou du commit, complété si nécessaire par la nature de l’événement.
@@ -107,3 +116,5 @@ Amorçage du 26/12/2026 : 65 lignes existantes du tableau Google (A4:I68) repris
 | D19-D19c-P0030 | D19 | D19c | Initialisation de B2 et rapprochement Google Sheets / Git | P0030 (proposé) | Proposé — préparation documentaire |  | 65 lignes de départ conservées, 21 lignes de rapprochement ajoutées ; publication Nicolas attendue. | B2-CHANTIER_EN_COURS.md | 2026-12-26 |  |  |  | 2026-12-26 |  | Événement patch |
 | D19-D19c-P0030-publication | D19 | D19c | Publication de l’amorçage du registre B2 | P0030 | Publié — préparation documentaire |  | Commit signé et vérifié ; B2/B3 conformes au patch. Aucune validation D19c. | B3-CHANTIER_HISTORIQUE.md | 2026-12-26 | 2026-12-26 |  |  | 2026-12-26 | https://github.com/Poparnassus30/MasterLib/commit/fcf9bb6779c48eb295ee5decf74c10b91677823d | Événement patch |
 | D19-D19c-P0031 | D19 | D19c | Séparation du carnet de route actif A1 et de l’historique B3 | P0031 (proposé) | Proposé — préparation documentaire |  | 24 sections historiques transférées, anciennes étapes achevées conservées ; aucune clôture D19c. Publication Nicolas attendue. | B3-CHANTIER_HISTORIQUE.md | 2026-12-26 |  |  |  | 2026-12-26 |  | Événement patch |
+| D19-D19c-P0031-publication | D19 | D19c | Publication de la séparation A1 / B3 | P0031 | Publié — préparation documentaire |  | Commit dev signé et vérifié ; trois documents de suivi modifiés. Aucune validation D19c. | B3-CHANTIER_HISTORIQUE.md | 2026-12-26 | 2026-12-26 |  |  | 2026-12-26 | https://github.com/Poparnassus30/MasterLib/commit/11fc204f7288d606b83a70f69ee016472ae26201 | Événement patch |
+| D19-D19c-P0032 | D19 | D19c | En-têtes documentaires, INI centralisés et cadrage des contextes par composant | P0032 (proposé) | Proposé — préparation documentaire |  | 32 en-têtes ; aucune modification du moteur, du manifeste historique ou de ReineRouge. | B3-CHANTIER_HISTORIQUE.md | 2026-12-26 |  |  |  | 2026-12-26 |  | Événement patch |

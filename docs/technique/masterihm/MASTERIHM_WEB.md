@@ -1,3 +1,13 @@
+---
+id: "masterihm_web"
+title: "IHM web de supervision MasterLib"
+description: "Serveur web local, registre, UML, traces, modélisation, permissions et cadrage du diagnostic général."
+category: "technique"
+role: "reference_technique"
+shared: false
+component: "masterihm"
+---
+
 # IHM web de supervision MasterLib
 
 ## Périmètre
